@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- For trying the cloud switch against a stand-in server on this computer, over USB. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+    <application android:usesCleartextTraffic="true" android:label="Dash switch test" tools:replace="android:label" />
+</manifest>
