@@ -33,7 +33,7 @@ The icon is Dash's (`web/public/icon.svg`): white on `#2f5be0`. `drawable/ic_lau
 
 - `debug`: for daily use while developing
 - `switchTest`: installs beside the real app and may use plain HTTP, for the stand-in server
-- `release`: refuses a web build that has the demo guard on. No signing key is set up
+- `release`: refuses a web build that has the demo guard on. Signed with the key named in `keystore.properties`, or unsigned without that file
 
 ## Tests
 

@@ -1,5 +1,10 @@
 apply plugin: 'com.android.application'
 
+// The release key's details, in a file git ignores. Without it, a release build comes out unsigned.
+def keystoreFile = rootProject.file('keystore.properties')
+def keystore = new Properties()
+if (keystoreFile.exists()) keystoreFile.withReader('UTF-8') { keystore.load(it) }
+
 android {
     namespace = "com.athul.dash"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -16,6 +21,16 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        release {
+            if (keystoreFile.exists()) {
+                storeFile file(keystore['storeFile'])
+                storePassword keystore['storePassword']
+                keyAlias keystore['keyAlias']
+                keyPassword keystore['storePassword']
+            }
+        }
+    }
     buildTypes {
         // A second app beside the real one; see src/switchTest/AndroidManifest.xml.
         switchTest {
@@ -24,6 +39,7 @@ android {
             matchingFallbacks = ['debug']
         }
         release {
+            if (keystoreFile.exists()) signingConfig signingConfigs.release
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }

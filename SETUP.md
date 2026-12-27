@@ -27,7 +27,31 @@ Turn on USB debugging on the phone, connect it, then from `android/`:
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-`-r` keeps the app's data. This is a debug build. A release build needs your own signing key, which this repo doesn't set up.
+`-r` keeps the app's data. This is a debug build, for your own use only.
+
+## Release
+
+1. Make a signing key once, outside the repo, and back it up with its password. Android only installs an update signed with the same key.
+
+   ```bash
+   keytool -genkeypair -v -keystore dash-upload.jks -alias dash -keyalg RSA -keysize 4096 -validity 10000
+   ```
+
+2. Make `android/keystore.properties`, which git ignores:
+
+   ```properties
+   storeFile=/path/to/dash-upload.jks
+   keyAlias=dash
+   storePassword=
+   ```
+
+   Write a backslash in the password twice. Without this file the release build comes out unsigned.
+
+3. Raise `versionCode` and `versionName` in `android/app/build.gradle`.
+4. Build the web code as above, then run `./gradlew :app:assembleRelease`. The app is `app/build/outputs/apk/release/app-release.apk`. For Play, `:app:bundleRelease` makes the `.aab`.
+5. Tag the commit you built from, so the release matches its source.
+
+A release can't install over a debug build, as their keys differ. Make a backup in Dash first, then uninstall the debug build, which deletes its data.
 
 ## Cloud sync (optional)
 
