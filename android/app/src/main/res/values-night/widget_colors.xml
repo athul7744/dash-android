@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The tokens in the web app's globals.css. -->
+    <color name="widget_bg">#121216</color>
+    <color name="widget_text">#fafafa</color>
+    <color name="widget_muted">#a3a3ad</color>
+    <color name="widget_field">#1b1b20</color>
+    <color name="widget_overdue">#fca5a5</color>
+    <color name="widget_tasks">#7ea2ff</color>
+    <color name="widget_tasks_tint">#131d3b</color>
+    <color name="widget_on_tasks">#050506</color>
+    <color name="widget_tracker">#2dd4bf</color>
+    <color name="widget_notes">#fbab2c</color>
+    <color name="widget_notes_tint">#31210a</color>
+    <color name="widget_quotes">#fb7185</color>
+    <color name="widget_quotes_tint">#3a1219</color>
+    <color name="widget_bookmarks">#38bdf8</color>
+    <color name="widget_bookmarks_tint">#0a2738</color>
+    <!-- One picture for each theme; the launcher shows the right one. -->
+    <style name="WidgetLightOnly"><item name="android:visibility">gone</item></style>
+    <style name="WidgetDarkOnly"><item name="android:visibility">visible</item></style>
+</resources>

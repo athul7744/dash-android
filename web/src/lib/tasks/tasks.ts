@@ -12,9 +12,9 @@ import { cancelUpdate, debouncedUpdate } from "@/lib/shared/debounced-update";
  * anything ordering or displaying by it has to handle NULL rather than assume
  * every completed row has a timestamp.
  */
-export function setTaskState(id: string, nextState: string) {
+export function setTaskState(id: string, nextState: string, at: Date = new Date()) {
   debouncedUpdate(id, "state", nextState);
-  debouncedUpdate(id, "completed_at", nextState === "completed" ? new Date().toISOString() : null);
+  debouncedUpdate(id, "completed_at", nextState === "completed" ? at.toISOString() : null);
 }
 
 /** Drop a pending state write for a task (it never changed after all). */

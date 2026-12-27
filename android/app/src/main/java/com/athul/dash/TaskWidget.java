@@ -1,51 +1,60 @@
 package com.athul.dash;
 
-import android.app.PendingIntent;
-import android.appwidget.AppWidgetManager;
-import android.appwidget.AppWidgetProvider;
-import android.content.ComponentName;
 import android.content.Context;
-import android.content.Intent;
-import android.util.Log;
+import android.graphics.Paint;
+import android.net.Uri;
 import android.widget.RemoteViews;
+import com.athul.dash.WidgetLogic.Task;
+import java.util.Calendar;
+import java.util.List;
 
-public class TaskWidget extends AppWidgetProvider {
+/** Tasks due today or overdue, each with a tick. */
+public class TaskWidget extends DashWidget {
 
-    private static final String TAG = "DashWidget";
+    private static final int HEADER_DP = 66;
+    private static final int ROW_DP = 40;
 
     @Override
-    public void onUpdate(Context context, AppWidgetManager manager, int[] ids) {
-        PendingResult pending = goAsync();
-        new Thread(() -> {
-            try {
-                draw(context, manager, ids);
-            } finally {
-                pending.finish();
+    RemoteViews build(Context context, WidgetData data, Size size, Calendar now) {
+        if (data == null) return message(context, R.string.widget_open_first, "/");
+        List<Task> tasks = WidgetLogic.withTicks(data.today(now), WidgetActions.ticks(context));
+        int left = WidgetLogic.openCount(tasks);
+        long today = WidgetLogic.midnight(now, 0);
+
+        RemoteViews views = views(context, R.layout.widget_tasks);
+        views.setOnClickPendingIntent(android.R.id.background, open(context, "/tasks"));
+        views.setOnClickPendingIntent(R.id.widget_add, open(context, "/tasks?new=1"));
+        views.setTextViewText(R.id.widget_count, left == 0 ? "" : context.getString(R.string.tasks_left, left));
+        views.removeAllViews(R.id.widget_rows);
+        show(views, R.id.widget_empty, tasks.isEmpty());
+
+        float scale = Math.max(1, context.getResources().getConfiguration().fontScale);
+        int fits = Math.max(1, (int) ((size.height - HEADER_DP) / (ROW_DP * scale)));
+        for (Task task : tasks.subList(0, Math.min(fits, tasks.size()))) {
+            RemoteViews row = views(context, R.layout.widget_task_row);
+            row.setTextViewText(R.id.task_title, task.title.isEmpty() ? context.getString(R.string.task_untitled) : task.title);
+            row.setImageViewResource(R.id.task_tick, task.done ? R.drawable.ic_widget_done : R.drawable.ic_widget_open);
+            row.setContentDescription(
+                R.id.task_tick,
+                context.getString(task.done ? R.string.task_untick : R.string.task_tick, task.title)
+            );
+            row.setOnClickPendingIntent(
+                R.id.task_tick,
+                tap(context, new Uri.Builder().scheme("task").opaquePart(task.id + (task.done ? "/open" : "/done")).build())
+            );
+            if (task.done) {
+                row.setInt(R.id.task_title, "setPaintFlags", Paint.ANTI_ALIAS_FLAG | Paint.STRIKE_THRU_TEXT_FLAG);
+                row.setFloat(R.id.task_title, "setAlpha", 0.55f);
             }
-        }).start();
-    }
-
-    static void refresh(Context context) {
-        AppWidgetManager manager = AppWidgetManager.getInstance(context);
-        draw(context, manager, manager.getAppWidgetIds(new ComponentName(context, TaskWidget.class)));
-    }
-
-    private static void draw(Context context, AppWidgetManager manager, int[] ids) {
-        String text;
-        try {
-            String title = TaskStore.newestOpenTask(context);
-            text = title == null ? context.getString(R.string.widget_empty) : title;
-            Log.i(TAG, "read ok, open task found: " + (title != null) + ", widgets: " + ids.length);
-        } catch (Exception e) {
-            Log.e(TAG, "read failed", e);
-            text = context.getString(R.string.widget_error);
+            show(row, R.id.task_overdue, !task.done && task.due < today);
+            views.addView(R.id.widget_rows, row);
         }
-        RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.task_widget);
-        views.setTextViewText(R.id.widget_task, text);
-        views.setOnClickPendingIntent(
-            R.id.widget_root,
-            PendingIntent.getActivity(context, 0, new Intent(context, MainActivity.class), PendingIntent.FLAG_IMMUTABLE)
-        );
-        manager.updateAppWidget(ids, views);
+        return views;
+    }
+
+    @Override
+    void onTap(Context context, Uri what) {
+        String[] parts = what.getSchemeSpecificPart().split("/");
+        WidgetActions.tick(context, parts[0], "done".equals(parts[1]));
     }
 }

@@ -3,6 +3,7 @@
 
     <application
         android:allowBackup="false"
+        android:description="@string/app_description"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
@@ -24,11 +25,39 @@
 
         </activity>
 
-        <receiver android:name=".TaskWidget" android:exported="false">
+        <receiver android:name=".TaskWidget" android:exported="false" android:label="@string/tasks_name">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/task_widget_info" />
+        </receiver>
+
+        <receiver android:name=".RingWidget" android:exported="false" android:label="@string/ring_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/ring_widget_info" />
+        </receiver>
+
+        <receiver android:name=".MoodWidget" android:exported="false" android:label="@string/mood_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/mood_widget_info" />
+        </receiver>
+
+        <receiver android:name=".QuoteWidget" android:exported="false" android:label="@string/quote_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/quote_widget_info" />
+        </receiver>
+
+        <receiver android:name=".QuickAddWidget" android:exported="false" android:label="@string/quick_add_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/quick_add_widget_info" />
         </receiver>
 
         <provider

@@ -6,11 +6,13 @@ import { IS_ANDROID_BUILD } from "@/lib/shared/storage-mode";
 import { ThemeProvider } from "@/components/theme-provider";
 import { PowerSyncProvider } from "@/components/powersync-provider";
 import { CaptureProvider } from "@/components/capture/CaptureProvider";
+import { WidgetLinks } from "@/components/capture/WidgetLinks";
 import { DailyBackupWatcher } from "@/components/DailyBackupWatcher";
 import { AppUpdateWatcher } from "@/components/AppUpdateWatcher";
 import { FlushOnHide } from "@/components/FlushOnHide";
 import { CommandPaletteProvider } from "@/components/command/CommandPaletteProvider";
 import { KeyboardInset } from "@/components/shell/KeyboardInset";
+import { AndroidBack } from "@/components/AndroidBack";
 import { SystemBarsTheme } from "@/components/SystemBarsTheme";
 import { PreventZoom } from "@/components/PreventZoom";
 import { ToastProvider } from "@/components/toast/ToastProvider";
@@ -89,6 +91,7 @@ export default function RootLayout({
           disableTransitionOnChange
         >
           <SystemBarsTheme />
+          <AndroidBack />
           <PowerSyncProvider>
             {/* Outermost of the three: the capture sheet and the command
                 palette's entity popup both render cards that toast, and a
@@ -100,6 +103,7 @@ export default function RootLayout({
               <AppUpdateWatcher />
               <DailyBackupWatcher />
               <CaptureProvider>
+                <WidgetLinks />
                 <CommandPaletteProvider>
                   {/* App Shell Layout structure will be placed here or inside individual pages */}
                   {/* Phone headers clear the status bar themselves; the wide layout's don't. */}
