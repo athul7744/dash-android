@@ -1,0 +1,455 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import type { Editor } from "@tiptap/core";
+
+import {
+  useLinkedNoteReferences,
+  useNotePageWithBlocks,
+  usePageAttachments,
+  type NoteBlockRow,
+} from "@/hooks/use-notes";
+import { useBacklinks } from "@/hooks/use-links";
+import { usePropertyDefinitions } from "@/hooks/use-property-definitions";
+import { useSettledTimestamp } from "@/hooks/use-settled-timestamp";
+import { useEntityTags, useOptimisticTagIds } from "@/hooks/use-entity-tags";
+
+import { NoteFoot } from "./NoteFoot";
+import { LINKED_FROM_ID, NoteOutlineMargin, NoteOutlineSheet, type OutlineTarget } from "./NoteOutline";
+import { NotesEditorContent } from "./NotesEditorContent";
+import { EmptyState } from "@/components/shell/EmptyState";
+import { NotesEditorMainSkeleton } from "@/components/notes/NotesPageSkeleton";
+import { openInsertMenu, startLink, toggleChecklist } from "@/lib/notes/editor/note-tools";
+import { buildNoteBlockTree, flattenNoteBlockTree } from "@/lib/notes/notes-tree";
+import { useNotePageActions } from "./useNotePageActions";
+import { buildOutlineEntries, formatTimestampLabel, normalizePageEmoji, parseProperties, resolveNoteTags } from "./utils";
+import { useAllTags } from "@/hooks/use-tags";
+
+// ─── Types ───────────────────────────────────────────────────────────────────
+
+/** One open note. Mounted afresh for each page (`key`), so its drafts never cross over. */
+export type NotePageShellProps = {
+  pageId: string;
+  notePageTitles: string[];
+  notePageEmojiByTitle?: Record<string, string | null>;
+  notePageIdByTitle: Map<string, string>;
+  onNavigateToPage: (pageId: string, title?: string) => void;
+  onCloseDeleteDialog: () => void;
+  onDeleteSuccess: () => void;
+  onPeekPageReference?: (title: string, rect: DOMRect) => void;
+  onStateChange?: (handle: NotePageShellHandle) => void;
+  onUndoStateChange?: (state: { canUndo: boolean; canRedo: boolean }) => void;
+  /** What scrolls the note, for the outline to follow. */
+  scrollRef: RefObject<HTMLDivElement | null>;
+  isOutlineOpen: boolean;
+  onOutlineOpenChange: (open: boolean) => void;
+  /** Shows the outline in the margin once there is room beside the note. */
+  outlineMarginClassName?: string;
+};
+
+// ─── Component ───────────────────────────────────────────────────────────────
+
+export function NotePageShell({
+  pageId,
+  notePageTitles,
+  notePageEmojiByTitle = {},
+  notePageIdByTitle,
+  onNavigateToPage,
+  onCloseDeleteDialog,
+  onDeleteSuccess,
+  onPeekPageReference,
+  onStateChange,
+  onUndoStateChange,
+  scrollRef,
+  isOutlineOpen,
+  onOutlineOpenChange,
+  outlineMarginClassName,
+}: NotePageShellProps) {
+  // ─── Queries (gate rendering) ──────────────────────────────────────────────
+  const { page, blocks: selectedBlocks, isLoading: isLoadingPage } = useNotePageWithBlocks(pageId);
+  const { attachments, isLoading: isLoadingAttachments } = usePageAttachments(pageId);
+  const { references: linkedReferences } = useLinkedNoteReferences(pageId);
+  // Notes are left out: `linkedReferences` has them, with the text around each link.
+  const backlinks = useBacklinks(pageId);
+  const linkedItems = useMemo(() => backlinks.filter((item) => item.kind !== "note"), [backlinks]);
+  const linkedCount = linkedReferences.length + linkedItems.length;
+  const { isLoading: isLoadingPropertyDefs } = usePropertyDefinitions();
+  const { tags: availableTags } = useAllTags();
+
+  // ─── Page-level derived state ──────────────────────────────────────────────
+  const pageProperties = useMemo(
+    () => parseProperties(page?.properties ?? null),
+    [page?.properties]
+  );
+  const entityTags = useEntityTags(useMemo(() => [pageId], [pageId]));
+  const pageTagIds = useMemo(() => entityTags.get(pageId) ?? [], [entityTags, pageId]);
+  const pageTags = useMemo(
+    () => resolveNoteTags(pageTagIds, availableTags),
+    [pageTagIds, availableTags]
+  );
+  const pageEmoji = useMemo(
+    () => normalizePageEmoji(pageProperties.emoji),
+    [pageProperties.emoji]
+  );
+  const pageSummary = typeof pageProperties.summary === "string" ? pageProperties.summary : null;
+  // Memoized so the forwarded shell handle keeps a stable identity across renders.
+  const createdTimestamp = useMemo(() => formatTimestampLabel(page?.created_at ?? null), [page?.created_at]);
+
+  // ─── Draft state ───────────────────────────────────────────────────────────
+  const [pageTitleDraft, setPageTitleDraft] = useState("");
+  const [pageTitleError, setPageTitleError] = useState<string | null>(null);
+  const [pageEmojiDraft, setPageEmojiDraft] = useState<string | null | undefined>(undefined);
+  const [isEmojiPickerOpen, setIsEmojiPickerOpen] = useState(false);
+  const [summaryDraft, setSummaryDraft] = useState("");
+  // Seeded from entity_tags via a stable joined key (resyncs on page switch and
+  // when membership lands); the setter drives optimistic edits.
+  const [selectedTagIdsDraft, setSelectedTagIdsDraft] = useOptimisticTagIds(pageTagIds);
+
+  // ─── Hydration on page data arrival ────────────────────────────────────────
+  const hydratedPageIdRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!page || page.id !== pageId) return;
+    if (hydratedPageIdRef.current === pageId) return;
+
+    hydratedPageIdRef.current = pageId;
+    setPageTitleDraft(page.title ?? "");
+    setPageTitleError(null);
+    setPageEmojiDraft(undefined);
+    setSummaryDraft(pageSummary ?? "");
+  }, [page, pageId, pageSummary]);
+
+  // The draft stands in until the page has it, then gives way.
+  if (page && pageEmojiDraft !== undefined && pageEmojiDraft === pageEmoji) setPageEmojiDraft(undefined);
+
+  // ─── Ordered blocks (read-only: outline, copy-document, block count) ─────────
+  // The single editor owns editing + undo; the shell only needs the page's
+  // blocks in document order for the outline and copy actions.
+  const selectedBlockMap = useMemo(
+    () => new Map(selectedBlocks.map((block) => [block.id, block])),
+    [selectedBlocks],
+  );
+  const orderedVisibleBlockIds = useMemo(() => {
+    const byRank = [...selectedBlocks].sort((a, b) => (a.sort_rank ?? "").localeCompare(b.sort_rank ?? ""));
+    return flattenNoteBlockTree(buildNoteBlockTree(byRank));
+  }, [selectedBlocks]);
+  const displayBlocks = useMemo(
+    () => orderedVisibleBlockIds.map((id) => selectedBlockMap.get(id)).filter(Boolean) as NoteBlockRow[],
+    [orderedVisibleBlockIds, selectedBlockMap],
+  );
+
+  // ─── Single-document editor undo/redo ───────────────────────────────────────
+  // Undo/redo is the single editor's ONE native ProseMirror history — both
+  // Ctrl+Z and the toolbar buttons drive it, so they can't diverge.
+  const [singleEditor, setSingleEditor] = useState<Editor | null>(null);
+  const [singleUndo, setSingleUndo] = useState({ canUndo: false, canRedo: false });
+  const singleEditorRef = useRef<Editor | null>(null);
+  useEffect(() => {
+    singleEditorRef.current = singleEditor;
+  }, [singleEditor]);
+
+  // Track the editor's history availability reactively (can().undo() is a plain
+  // query, so recompute on every transaction).
+  useEffect(() => {
+    if (!singleEditor) return;
+    const sync = () => {
+      const next = { canUndo: singleEditor.can().undo(), canRedo: singleEditor.can().redo() };
+      setSingleUndo((prev) => (prev.canUndo === next.canUndo && prev.canRedo === next.canRedo ? prev : next));
+    };
+    singleEditor.on("transaction", sync);
+    return () => {
+      singleEditor.off("transaction", sync);
+    };
+  }, [singleEditor]);
+
+  const effectiveCanUndo = singleEditor ? singleUndo.canUndo : false;
+  const effectiveCanRedo = singleEditor ? singleUndo.canRedo : false;
+
+  const runUndo = useCallback(() => {
+    singleEditorRef.current?.commands.undo();
+  }, []);
+  const runRedo = useCallback(() => {
+    singleEditorRef.current?.commands.redo();
+  }, []);
+
+  // Whether the caret has ever been in this note. Until it has, the editor's
+  // selection is only where the document happens to start, and a tool that
+  // worked there would write above everything.
+  const hasCaretRef = useRef(false);
+  useEffect(() => {
+    hasCaretRef.current = false;
+    if (!singleEditor) return;
+    const onFocus = () => {
+      hasCaretRef.current = true;
+    };
+    singleEditor.on("focus", onFocus);
+    return () => {
+      singleEditor.off("focus", onFocus);
+    };
+  }, [singleEditor]);
+
+  const runTool = useCallback((tool: (editor: Editor, atCaret: boolean) => void) => {
+    const editor = singleEditorRef.current;
+    if (editor) tool(editor, hasCaretRef.current);
+  }, []);
+
+  const goToOutlineTarget = useCallback((target: OutlineTarget) => {
+    if (target === "top") {
+      scrollRef.current?.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+    if (target === "linked-from") {
+      document.getElementById(LINKED_FROM_ID)?.scrollIntoView({ behavior: "smooth", block: "start" });
+      return;
+    }
+    const editor = singleEditorRef.current;
+    if (!editor) return;
+    let pos: number | null = null;
+    editor.state.doc.descendants((node, p) => {
+      if (pos !== null) return false;
+      if (node.type.name === "block" && node.attrs.blockId === target.blockId) {
+        pos = p;
+        return false;
+      }
+      return true;
+    });
+    if (pos === null) return;
+    // Where there is a keyboard on the desk, the caret goes there too. On a phone
+    // that would raise one over the heading just asked for.
+    if (window.matchMedia("(min-width: 640px)").matches) {
+      editor.chain().setTextSelection(pos + 2).focus(null, { scrollIntoView: false }).run();
+    }
+    (editor.view.nodeDOM(pos) as HTMLElement | null)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [scrollRef]);
+
+  // Propagate undo/redo availability to the parent (shell owns the store lifecycle).
+  useEffect(() => {
+    onUndoStateChange?.({ canUndo: effectiveCanUndo, canRedo: effectiveCanRedo });
+  }, [effectiveCanUndo, effectiveCanRedo, onUndoStateChange]);
+
+  // ─── Settled timestamp ─────────────────────────────────────────────────────
+  const stableUpdatedTimestamp = useSettledTimestamp(page);
+
+  // ─── Page actions ──────────────────────────────────────────────────────────
+  const activePageEmoji = pageEmojiDraft !== undefined ? pageEmojiDraft : pageEmoji;
+
+  const {
+    commitPageTitleDraft,
+    handleCopyDocument,
+    handleDeletePage,
+    handleSelectPageEmoji,
+    handleSummaryChange,
+    handleTagIdsChange,
+    handleToggleFavorite,
+  } = useNotePageActions({
+    selectedPageId: pageId,
+    selectedPage: page,
+    selectedPageProperties: pageProperties,
+    selectedPageSummary: pageSummary,
+    selectedPageTags: pageTags,
+    pageTitleDraft,
+    activePageEmoji,
+    orderedVisibleBlockIds,
+    selectedBlockMap,
+    setPageTitleDraft,
+    setPageTitleError,
+    setPageEmojiDraft,
+    setIsEmojiPickerOpen,
+    onCloseDeleteDialog,
+    onDeleteSuccess,
+  });
+
+  // ─── Outline ───────────────────────────────────────────────────────────────
+  const pageOutline = useMemo(
+    () => buildOutlineEntries(displayBlocks),
+    [displayBlocks]
+  );
+
+  // ─── Loading gate ──────────────────────────────────────────────────────────
+  const isReady = Boolean(page && page.id === pageId && !isLoadingPage && !isLoadingPropertyDefs);
+
+  // ─── Global Ctrl+Z / Ctrl+Y keyboard shortcuts for page-level undo/redo ───
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      if (!isReady) return;
+
+      const isUndo = (e.ctrlKey || e.metaKey) && !e.shiftKey && e.key === "z";
+      const isRedo = (e.ctrlKey || e.metaKey) && (e.key === "y" || (e.shiftKey && e.key === "z") || (e.shiftKey && e.key === "Z"));
+
+      if (!isUndo && !isRedo) return;
+
+      // If a Tiptap editor is focused and can handle undo/redo itself, let it
+      const activeEl = document.activeElement;
+      const prosemirror = activeEl?.closest(".ProseMirror");
+      if (prosemirror) return; // Tiptap handles it
+
+      e.preventDefault();
+      if (isUndo) {
+        runUndo();
+      } else {
+        runRedo();
+      }
+    };
+
+    document.addEventListener("keydown", handler);
+    return () => document.removeEventListener("keydown", handler);
+  }, [isReady, runUndo, runRedo]);
+
+  const handleSelectedTagIdsChange = (nextTagIds: string[]) => {
+    setSelectedTagIdsDraft(nextTagIds);
+    handleTagIdsChange(nextTagIds);
+  };
+
+  // ─── What the bars around the note need ────────────────────────────────────
+  // The parent draws the bars from this handle, held in its state. The actions
+  // are new functions on every render, so they go through a ref: passed straight
+  // in, they would give the handle a new identity each time and loop.
+  const latestActionsRef = useRef({ handleToggleFavorite, handleCopyDocument, handleDeletePage, handleSelectedTagIdsChange });
+  useEffect(() => {
+    latestActionsRef.current = { handleToggleFavorite, handleCopyDocument, handleDeletePage, handleSelectedTagIdsChange };
+  });
+
+  const actions = useMemo(() => ({
+    toggleFavorite: () => latestActionsRef.current.handleToggleFavorite(),
+    copyDocument: () => latestActionsRef.current.handleCopyDocument(),
+    deletePage: () => latestActionsRef.current.handleDeletePage(),
+    setTagIds: (tagIds: string[]) => latestActionsRef.current.handleSelectedTagIdsChange(tagIds),
+    insertBlock: () => runTool(openInsertMenu),
+    startLink: () => runTool(startLink),
+    toggleChecklist: () => runTool(toggleChecklist),
+    undo: runUndo,
+    redo: runRedo,
+  }), [runTool, runUndo, runRedo]);
+
+  const isFavorite = pageProperties.favorite === true;
+  const shellHandle = useMemo<NotePageShellHandle>(() => ({
+    pageId,
+    isReady,
+    isFavorite,
+    title: pageTitleDraft,
+    tagIds: selectedTagIdsDraft,
+    updatedTimestamp: stableUpdatedTimestamp,
+    ...actions,
+  }), [pageId, isReady, isFavorite, pageTitleDraft, selectedTagIdsDraft, stableUpdatedTimestamp, actions]);
+
+  useEffect(() => {
+    onStateChange?.(shellHandle);
+  }, [shellHandle, onStateChange]);
+
+  const handleOpenPageReference = useCallback((title: string) => {
+    const targetPageId = notePageIdByTitle.get(title.trim().toLocaleLowerCase());
+    if (targetPageId) {
+      onNavigateToPage(targetPageId, title.trim());
+    }
+  }, [notePageIdByTitle, onNavigateToPage]);
+
+  // ─── Render ────────────────────────────────────────────────────────────────
+  // The page isn't here: deleted, or not synced to this device yet. It takes the
+  // place of this message if it arrives.
+  if (!isLoadingPage && !page) {
+    return (
+      <div className="mx-auto max-w-[720px] px-4 py-10 sm:px-10">
+        <EmptyState>This note isn&apos;t on this device.</EmptyState>
+      </div>
+    );
+  }
+  if (!isReady) {
+    return (
+      <div className={NOTE_COLUMN}>
+        <NotesEditorMainSkeleton />
+      </div>
+    );
+  }
+
+  const title = pageTitleDraft || page!.title || "Untitled";
+
+  return (
+    <>
+      <div className={NOTE_COLUMN}>
+        <NotesEditorContent
+          pageId={pageId}
+          attachments={attachments}
+          pageProperties={pageProperties}
+          selectedTagIdsDraft={selectedTagIdsDraft}
+          titleDraft={pageTitleDraft}
+          titleError={pageTitleError}
+          summaryDraft={summaryDraft}
+          emoji={activePageEmoji}
+          isEmojiPickerOpen={isEmojiPickerOpen}
+          notePageTitles={notePageTitles}
+          notePageEmojiByTitle={notePageEmojiByTitle}
+          onTitleChange={(value) => {
+            setPageTitleDraft(value);
+            setPageTitleError(null);
+          }}
+          onCommitTitle={commitPageTitleDraft}
+          onSummaryChange={(value) => {
+            setSummaryDraft(value);
+            handleSummaryChange(value);
+          }}
+          onEmojiPickerOpenChange={setIsEmojiPickerOpen}
+          onSelectEmoji={handleSelectPageEmoji}
+          onSelectedTagIdsChange={handleSelectedTagIdsChange}
+          onOpenPageReference={handleOpenPageReference}
+          onPeekPageReference={onPeekPageReference}
+          onSingleEditorChange={setSingleEditor}
+          foot={
+            // Under a note still loading, it would show first and then jump down.
+            singleEditor ? (
+              <NoteFoot
+                pageId={pageId}
+                title={page!.title ?? ""}
+                pageProperties={pageProperties}
+                linkedReferences={linkedReferences}
+                linkedItems={linkedItems}
+                attachments={attachments}
+                isLoadingAttachments={isLoadingAttachments}
+                createdAt={createdTimestamp?.absolute ?? null}
+                blockCount={displayBlocks.length}
+                onOpenPage={onNavigateToPage}
+              />
+            ) : null
+          }
+        />
+        <NoteOutlineMargin
+          outline={pageOutline}
+          linkedCount={linkedCount}
+          onPick={goToOutlineTarget}
+          scrollRef={scrollRef}
+          className={outlineMarginClassName}
+        />
+      </div>
+      <NoteOutlineSheet
+        open={isOutlineOpen}
+        onOpenChange={onOutlineOpenChange}
+        title={title}
+        outline={pageOutline}
+        linkedCount={linkedCount}
+        onPick={goToOutlineTarget}
+      />
+    </>
+  );
+}
+
+/** The note at reading width, with a margin beside it for the outline where there is room. */
+const NOTE_COLUMN =
+  "mx-auto flex max-w-[1040px] items-start justify-center gap-[50px] pt-3.5 pb-10 sm:px-10 sm:pt-6 [&>:first-child]:w-full [&>:first-child]:max-w-[720px]";
+
+/** What the bars around an open note show, and the actions their buttons run. */
+export type NotePageShellHandle = {
+  pageId: string;
+  isReady: boolean;
+  isFavorite: boolean;
+  title: string;
+  tagIds: string[];
+  updatedTimestamp: { relative: string; absolute: string } | null;
+  toggleFavorite: () => void;
+  copyDocument: () => Promise<void>;
+  deletePage: () => void;
+  setTagIds: (tagIds: string[]) => void;
+  insertBlock: () => void;
+  startLink: () => void;
+  toggleChecklist: () => void;
+  undo: () => void;
+  redo: () => void;
+};

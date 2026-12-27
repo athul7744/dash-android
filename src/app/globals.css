@@ -1,0 +1,1972 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "katex/dist/katex.min.css";
+
+/* The design boards are pictures, not screens: no classes to build from them. */
+@source not "../../docs";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-app: var(--app-accent);
+  --color-app-tint: var(--app-tint);
+  --color-on-app: var(--on-app);
+  --color-field: var(--field-surface);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-sans);
+  --font-serif: var(--font-serif);
+  --font-mono: var(--font-geist-mono);
+  --font-heading: var(--font-heading);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+/* Hide scrollbars globally while keeping scroll functionality */
+* {
+  scrollbar-width: none;
+}
+*::-webkit-scrollbar {
+  display: none;
+}
+
+:root {
+  --app-gutter-x: 1rem;
+  /* Phone chrome, measured up from the bottom edge: the app bar, then whatever
+     toasts are showing, then the main button. `--toast-lift` is set by
+     ToastProvider and is 0 while nothing is showing. */
+  --app-bar-bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);
+  --app-bar-top: calc(var(--app-bar-bottom) + 56px);
+  --main-button-bottom: calc(var(--app-bar-top) + 10px);
+  --mobile-bottom-fab-clearance: calc(var(--main-button-bottom) + 72px);
+  /* Motion tokens — mirror src/lib/shared/motion.ts (the single source of truth). */
+  --motion-duration-fast: 120ms;
+  --motion-duration-base: 200ms;
+  --motion-duration-slow: 400ms;
+  --motion-ease-standard: cubic-bezier(0.2, 0.9, 0.2, 1);
+  --motion-ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --motion-stagger-step: 24ms;
+  --background: #fafafa;
+  --foreground: #0c0c0f;
+  --card: #ffffff;
+  --card-foreground: #0c0c0f;
+  --popover: #ffffff;
+  --popover-foreground: #0c0c0f;
+  --primary: #2f5be0;
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: #ececf0;
+  --secondary-foreground: oklch(0.205 0 0);
+  --muted: #ececf0;
+  --muted-foreground: #5c5c68;
+  --accent: #e4e4e9;
+  --accent-foreground: oklch(0.205 0 0);
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: rgb(12 12 15 / 11%);
+  --input: rgb(12 12 15 / 18%);
+  --field-surface: #edf1f2;
+  --ring: oklch(0.708 0 0);
+  --chart-1: oklch(0.87 0 0);
+  --chart-2: oklch(0.556 0 0);
+  --chart-3: oklch(0.439 0 0);
+  --chart-4: oklch(0.371 0 0);
+  --chart-5: oklch(0.269 0 0);
+  --radius: 0.625rem;
+  --sidebar: oklch(0.985 0 0);
+  --sidebar-foreground: oklch(0.145 0 0);
+  --sidebar-primary: #2f5be0;
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.97 0 0);
+  --sidebar-accent-foreground: oklch(0.205 0 0);
+  --sidebar-border: oklch(0.922 0 0);
+  --sidebar-ring: oklch(0.708 0 0);
+  /* Skeleton loaders — sheen is the shimmer highlight (lighter than --muted).
+     See the .skeleton* utilities below. */
+  --skeleton-sheen: oklch(0.995 0 0);
+}
+
+@media (min-width: 768px) {
+  :root {
+    --app-gutter-x: 1.5rem;
+  }
+}
+
+.dark {
+  --background: #050506;
+  --foreground: #fafafa;
+  --card: #121216;
+  --card-foreground: oklch(0.985 0 0);
+  --popover: #17171b;
+  --popover-foreground: oklch(0.985 0 0);
+  --primary: #7ea2ff;
+  --primary-foreground: #050506;
+  --secondary: #1b1b20;
+  --secondary-foreground: oklch(0.985 0 0);
+  --muted: #1b1b20;
+  --muted-foreground: #a3a3ad;
+  --accent: #26262c;
+  --accent-foreground: oklch(0.985 0 0);
+  --destructive: oklch(0.704 0.191 22.216);
+  --border: rgb(255 255 255 / 10%);
+  --input: rgb(255 255 255 / 20%);
+  --field-surface: #171c1e;
+  --ring: oklch(0.556 0 0);
+  --chart-1: oklch(0.87 0 0);
+  --chart-2: oklch(0.556 0 0);
+  --chart-3: oklch(0.439 0 0);
+  --chart-4: oklch(0.371 0 0);
+  --chart-5: oklch(0.269 0 0);
+  --sidebar: oklch(0.205 0 0);
+  --sidebar-foreground: oklch(0.985 0 0);
+  --sidebar-primary: #7ea2ff;
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.269 0 0);
+  --sidebar-accent-foreground: oklch(0.985 0 0);
+  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-ring: oklch(0.556 0 0);
+  --skeleton-sheen: oklch(0.24 0 0);
+}
+
+
+/* ── App accents ──
+   `data-app` names whose accent applies below it: `bg-app`, `text-app`,
+   `bg-app-tint` and `text-on-app` all read these. AppHeader stamps the current
+   app on <body>, so a dialog portalled out of the page still wears it; a tile
+   for another app's item sets its own. */
+:root {
+  --app-accent: #2f5be0;
+  --app-tint: #e4ebfd;
+  --on-app: #ffffff;
+}
+.dark {
+  --app-accent: #7ea2ff;
+  --app-tint: #131d3b;
+  --on-app: #050506;
+}
+[data-app="home"] { --app-accent: #2f5be0; --app-tint: #e4ebfd; }
+.dark [data-app="home"] { --app-accent: #7ea2ff; --app-tint: #131d3b; }
+[data-app="tasks"] { --app-accent: #2f5be0; --app-tint: #e4ebfd; }
+.dark [data-app="tasks"] { --app-accent: #7ea2ff; --app-tint: #131d3b; }
+[data-app="tracker"] { --app-accent: #0a766c; --app-tint: #d5f3ec; }
+.dark [data-app="tracker"] { --app-accent: #2dd4bf; --app-tint: #082c27; }
+[data-app="notes"] { --app-accent: #a55608; --app-tint: #fdeecb; }
+.dark [data-app="notes"] { --app-accent: #fbab2c; --app-tint: #31210a; }
+/* The journal is a note, but wears a yellow of its own wherever it is written. */
+[data-app="journal"] { --app-accent: #9e5e00; --app-tint: #fef3c2; }
+.dark [data-app="journal"] { --app-accent: #facc15; --app-tint: #2e2607; }
+[data-app="quotes"] { --app-accent: #cb1a41; --app-tint: #fde5e6; }
+.dark [data-app="quotes"] { --app-accent: #fb7185; --app-tint: #3a1219; }
+[data-app="bookmarks"] { --app-accent: #026fa7; --app-tint: #daeffb; }
+.dark [data-app="bookmarks"] { --app-accent: #38bdf8; --app-tint: #0a2738; }
+[data-app="events"] { --app-accent: #9d33cf; --app-tint: #f6e6fb; }
+.dark [data-app="events"] { --app-accent: #d694ff; --app-tint: #2c1838; }
+[data-app="day"] { --app-accent: #35791a; --app-tint: #e2f4d6; }
+.dark [data-app="day"] { --app-accent: #86dc5a; --app-tint: #152b12; }
+[data-app="year"] { --app-accent: #c02679; --app-tint: #fde4f0; }
+.dark [data-app="year"] { --app-accent: #f97fbf; --app-tint: #381529; }
+[data-app="graph"] { --app-accent: #b94110; --app-tint: #fde7da; }
+.dark [data-app="graph"] { --app-accent: #ff8a4c; --app-tint: #381b0c; }
+[data-app="trash"] { --app-accent: #475569; --app-tint: #e7eaef; }
+.dark [data-app="trash"] { --app-accent: #94a3b8; --app-tint: #1b1f27; }
+[data-app="tags"] { --app-accent: #5c5c68; --app-tint: #ececf0; }
+.dark [data-app="tags"] { --app-accent: #a3a3ad; --app-tint: #1b1b20; }
+
+/* ── Texture and movement ── */
+
+/* Hatching means "nothing here": empty hours, empty lists, days still to come.
+   `--hatch` sets the line colour. */
+.hatch {
+  background-image: repeating-linear-gradient(135deg, var(--hatch, color-mix(in oklab, var(--foreground) 11%, transparent)) 0 1px, transparent 1px 8px);
+}
+
+/* A slow drift of three soft colours. Transform only, so it stays cheap on a
+   phone; the three durations share no small multiple, so it never visibly loops. */
+@keyframes driftA {
+  from { transform: translate3d(-22%, -12%, 0) scale(1); }
+  to { transform: translate3d(62%, 46%, 0) scale(1.35); }
+}
+@keyframes driftB {
+  from { transform: translate3d(26%, 34%, 0) scale(1.25); }
+  to { transform: translate3d(-68%, -24%, 0) scale(0.85); }
+}
+@keyframes driftC {
+  from { transform: translate3d(-24%, 22%, 0) scale(0.9); }
+  to { transform: translate3d(72%, -46%, 0) scale(1.3); }
+}
+.drift-blob { opacity: calc(var(--drift-strength, 0.4) * 0.65); }
+.dark .drift-blob { opacity: var(--drift-strength, 0.4); }
+.drift-a { animation: driftA 9s ease-in-out infinite alternate; }
+.drift-b { animation: driftB 11s ease-in-out infinite alternate; }
+.drift-c { animation: driftC 14s ease-in-out infinite alternate; }
+body[data-drift="off"] .drift-blob { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .drift-blob { animation: none !important; }
+}
+
+/* A sheet's title ends in the app's dot, like the app's own name does. */
+.app-dot::after {
+  content: "." / "";
+  color: var(--app-accent);
+}
+
+/* ── Selectable display / heading font ──
+   Drives the `font-heading` utility. Declared on <body> (not :root) because
+   the per-font vars (--font-fraunces, …) are defined there by next/font, and
+   custom properties resolve var() against the declaring element. Default is
+   Fraunces (no attribute); Settings sets [data-display-font] on <body>. */
+body {
+  --font-heading: var(--font-fraunces), Georgia, serif;
+}
+
+/* ── Installed-app behaviour ──────────────────────────────────────────────────
+   The tells that give a standalone PWA away as a browser. None of these change
+   how the app looks; they remove things the browser adds. */
+
+html,
+body {
+  /* The loudest one: on Android a downward swipe at the top of any scroller
+     fires pull-to-refresh and *reloads the app*. On iOS the rubber band drags
+     the page off its background. Neither happens in a native app. */
+  overscroll-behavior: none;
+  /* The grey flash on every tap. */
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* An inner scroller keeps its own bounce but never hands the overscroll to the
+   document, so reaching the end of a list can't pull the page. */
+main,
+[data-scroll-container] {
+  overscroll-behavior: contain;
+}
+
+/* Long-pressing a link or image opens the browser's own menu ("Open in new
+   tab", "Save image") — the clearest possible statement that this is a web
+   page. Our own controls cover what those offer. */
+body {
+  -webkit-touch-callout: none;
+}
+
+/* Chrome isn't selectable; content is. A long press on a button or a tab should
+   act on it, not raise text-selection handles — but a note, a quote, a task
+   title and anything else you wrote stays selectable and copyable, which is the
+   line native apps draw too. */
+button,
+label,
+summary,
+[role="button"],
+[role="tab"],
+[role="menuitem"],
+[role="option"] {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* …and typing surfaces always are, whatever wraps them. */
+input,
+textarea,
+[contenteditable="true"],
+.ProseMirror {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
+body[data-display-font="hanken"] {
+  --font-heading: var(--font-hanken), system-ui, sans-serif;
+}
+body[data-display-font="lora"] {
+  --font-heading: var(--font-serif), Georgia, serif;
+}
+body[data-display-font="bricolage"] {
+  --font-heading: var(--font-bricolage), system-ui, sans-serif;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground overflow-x-hidden;
+    overflow-x: clip;
+    /* Allow scrolling/panning but disable pinch-zoom and double-tap zoom. */
+    touch-action: pan-x pan-y;
+  }
+  html {
+    @apply font-sans overflow-x-hidden;
+    overflow-x: clip;
+    touch-action: pan-x pan-y;
+  }
+}
+
+/* ── Smooth Transitions ── */
+
+::view-transition-old(root) { display: none; }
+::view-transition-new(root) { animation: none; }
+
+@keyframes daySlideOut {
+  to { opacity: 0; transform: translateX(var(--day-shift)); }
+}
+
+@keyframes daySlideIn {
+  from { opacity: 0; transform: translateX(var(--day-shift)); }
+}
+
+::view-transition-old(.day-prev),
+::view-transition-old(.day-next) {
+  animation: daySlideOut var(--motion-duration-base) var(--motion-ease-exit) both;
+}
+
+::view-transition-new(.day-prev),
+::view-transition-new(.day-next) {
+  animation: daySlideIn var(--motion-duration-base) var(--motion-ease-standard) both;
+}
+
+::view-transition-old(.day-prev),
+::view-transition-new(.day-next) { --day-shift: 24px; }
+
+::view-transition-old(.day-next),
+::view-transition-new(.day-prev) { --day-shift: -24px; }
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(.day-prev),
+  ::view-transition-new(.day-prev),
+  ::view-transition-old(.day-next),
+  ::view-transition-new(.day-next) { animation: none; }
+}
+
+/* Fade-slide in for task cards and subtasks */
+@keyframes fadeSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Fade out for deleting elements */
+/* Gentle pulse for syncing indicator */
+@keyframes gentlePulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+@keyframes notesSearchPopupAnchorIn {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes notesSearchPopupAnchorOut {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+/* Utility classes — all timed via the shared motion tokens above. */
+.animate-fade-slide-in {
+  animation: fadeSlideIn var(--motion-duration-slow) var(--motion-ease-standard) both;
+}
+
+.animate-gentle-pulse {
+  animation: gentlePulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+/* Stagger children animations */
+.animate-stagger > * {
+  animation: fadeSlideIn var(--motion-duration-slow) var(--motion-ease-standard) both;
+}
+.animate-stagger > *:nth-child(1) { animation-delay: calc(var(--motion-stagger-step) * 0); }
+.animate-stagger > *:nth-child(2) { animation-delay: calc(var(--motion-stagger-step) * 1); }
+.animate-stagger > *:nth-child(3) { animation-delay: calc(var(--motion-stagger-step) * 2); }
+.animate-stagger > *:nth-child(4) { animation-delay: calc(var(--motion-stagger-step) * 3); }
+.animate-stagger > *:nth-child(5) { animation-delay: calc(var(--motion-stagger-step) * 4); }
+.animate-stagger > *:nth-child(6) { animation-delay: calc(var(--motion-stagger-step) * 5); }
+.animate-stagger > *:nth-child(7) { animation-delay: calc(var(--motion-stagger-step) * 6); }
+.animate-stagger > *:nth-child(8) { animation-delay: calc(var(--motion-stagger-step) * 7); }
+.animate-stagger > *:nth-child(9) { animation-delay: calc(var(--motion-stagger-step) * 8); }
+.animate-stagger > *:nth-child(10) { animation-delay: calc(var(--motion-stagger-step) * 9); }
+
+/* ── Skeleton loaders ──────────────────────────────────────────────────────
+   One vocabulary for every loading placeholder, all on the house easing curve.
+   `.skeleton`         — the default: a light band sweeps across the box (shimmer).
+   `.skeleton-wave`    — container: direct children breathe opacity in a top-down
+                          staggered wave (long scroll lists). Bones inside stay static.
+   Reduced motion is handled by the global block below — both fall to static. */
+@keyframes skeletonSweep {
+  from { background-position: 130% 0; }
+  to { background-position: -30% 0; }
+}
+@keyframes skeletonBreathe {
+  0%, 100% { opacity: 0.45; }
+  50% { opacity: 1; }
+}
+
+/* Radius is left to the caller (a rounded-* utility on the component) so it
+   stays overridable — this rule is unlayered and would otherwise beat them. */
+.skeleton {
+  background-color: var(--muted);
+  background-image: linear-gradient(100deg, transparent 30%, var(--skeleton-sheen) 50%, transparent 70%);
+  background-size: 220% 100%;
+  background-repeat: no-repeat;
+  animation: skeletonSweep 1.7s var(--motion-ease-standard) infinite;
+}
+
+.skeleton-wave > * {
+  animation: skeletonBreathe 1.8s ease-in-out infinite;
+}
+.skeleton-wave > *:nth-child(1) { animation-delay: calc(var(--motion-stagger-step) * 0); }
+.skeleton-wave > *:nth-child(2) { animation-delay: calc(var(--motion-stagger-step) * 2); }
+.skeleton-wave > *:nth-child(3) { animation-delay: calc(var(--motion-stagger-step) * 4); }
+.skeleton-wave > *:nth-child(4) { animation-delay: calc(var(--motion-stagger-step) * 6); }
+.skeleton-wave > *:nth-child(5) { animation-delay: calc(var(--motion-stagger-step) * 8); }
+.skeleton-wave > *:nth-child(6) { animation-delay: calc(var(--motion-stagger-step) * 10); }
+.skeleton-wave > *:nth-child(7) { animation-delay: calc(var(--motion-stagger-step) * 12); }
+.skeleton-wave > *:nth-child(8) { animation-delay: calc(var(--motion-stagger-step) * 14); }
+/* Bones nested inside a wave card don't shimmer — the parent carries the
+   motion. A bone that is itself a direct wave child still breathes via the
+   rule above. */
+.skeleton-wave > * .skeleton {
+  background-image: none;
+  animation: none;
+}
+
+/* Dash's ring while the day loads: a light going round the band. The band's edges
+   are the ring's own (`RING` in day-ring.ts: 136 and 166 of 170). It turns by
+   transform, so it keeps going while the page is busy opening the database. */
+.ring-sweep {
+  background: conic-gradient(transparent 35%, var(--app-accent));
+  mask: radial-gradient(closest-side, transparent 79.7%, #000 80.3% 97.3%, transparent 97.9%);
+  animation: ringSweep 1.6s linear infinite;
+}
+@keyframes ringSweep {
+  to { transform: rotate(1turn); }
+}
+
+/* Skeleton→content handoff: content settles in when it replaces the skeleton. */
+.skeleton-settle-in {
+  animation: fadeSlideIn var(--motion-duration-slow) var(--motion-ease-standard) both;
+}
+
+/* Smooth all property transitions by default on interactive elements */
+.transition-smooth {
+  transition-property: background-color, border-color, color, box-shadow, opacity, transform;
+  transition-duration: var(--motion-duration-base);
+  transition-timing-function: var(--motion-ease-standard);
+}
+
+.notes-search-popup-anchor {
+  transform-origin: top center;
+  will-change: transform, opacity;
+}
+
+.notes-search-popup-anchor[data-open] {
+  animation: notesSearchPopupAnchorIn var(--motion-duration-base) var(--motion-ease-standard) both;
+}
+
+.notes-search-popup-anchor[data-closed] {
+  animation: notesSearchPopupAnchorOut var(--motion-duration-fast) var(--motion-ease-exit) both;
+}
+
+/*
+ * Respect the OS "reduce motion" setting for every CSS-driven animation/
+ * transition. Motion components honor this separately via useReducedMotion.
+ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.note-ref-token {
+  font-weight: 550;
+}
+
+/* RefField (card link inputs): empty-state placeholder via a node decoration. */
+.ref-field .ProseMirror .is-empty::before,
+.ref-field .ProseMirror.is-empty::before {
+  content: attr(data-placeholder);
+  color: color-mix(in oklab, var(--color-muted-foreground) 80%, transparent);
+  pointer-events: none;
+  height: 0;
+  float: left;
+}
+
+/* Reference chip node view — "link underline": no fill, accent glyph + text,
+   dotted underline in the entity's accent (driven by an inline `--chip`). */
+.entity-ref-chip {
+  /* Inline (not flex) so the label sits on the text baseline; the glyph is
+     nudged to meet it. Underline lives on the label only, never the icon. */
+  cursor: pointer;
+  white-space: nowrap;
+  font-weight: 550;
+  color: color-mix(in oklab, var(--chip, var(--color-primary)) 74%, var(--color-foreground));
+}
+.entity-ref-chip > svg {
+  display: inline-block;
+  vertical-align: -0.15em;
+  margin-right: 0.28em;
+}
+.entity-ref-chip > span {
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  text-decoration-color: color-mix(in oklab, var(--chip, var(--color-primary)) 55%, transparent);
+  text-underline-offset: 3px;
+}
+.entity-ref-chip:hover > span {
+  text-decoration-style: solid;
+}
+.entity-ref-chip:focus-visible {
+  outline: 2px solid var(--color-ring);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+
+/* A whole block the caret is on: a divider, an image, a query, a formula. */
+.note-block-content > .ProseMirror-selectednode {
+  border-radius: 0.5rem;
+  outline: 2px solid color-mix(in oklab, var(--color-ring) 70%, transparent);
+  outline-offset: 3px;
+}
+
+/* Links in the editor: look like links (they don't open on click — the
+   floating toolbar on hover/tap does open/copy/edit/unlink). */
+.ProseMirror a[href] {
+  color: color-mix(in oklab, var(--color-primary) 80%, var(--color-foreground));
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  text-decoration-color: color-mix(in oklab, var(--color-primary) 45%, transparent);
+  cursor: text;
+}
+
+/*
+ * Floating link toolbar — anchored to a link on hover/tap, positioned outside
+ * the text flow (fixed) so it never reflows the paragraph. Appended to <body>.
+ */
+.note-link-toolbar {
+  position: fixed;
+  z-index: 50;
+  display: none;
+  align-items: center;
+  gap: 0.125rem;
+  padding: 0.25rem;
+  border-radius: 1.125rem;
+  border: 1px solid var(--color-border);
+  background: var(--color-popover);
+  box-shadow: 0 8px 24px -8px rgb(0 0 0 / 0.28);
+  opacity: 0;
+  transform: translateY(-2px);
+  transition: opacity 0.12s ease, transform 0.12s ease;
+}
+
+.note-link-toolbar.is-open {
+  opacity: 1;
+  transform: none;
+}
+
+.note-link-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.125rem;
+}
+
+.note-link-ctl {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  border-radius: 999px;
+  font-size: 0.95rem;
+  color: var(--color-muted-foreground);
+  cursor: pointer;
+  transition: color 0.12s, background-color 0.12s;
+}
+
+.note-link-ctl:hover {
+  color: color-mix(in oklab, var(--color-primary) 80%, var(--color-foreground));
+  background: var(--color-accent);
+}
+
+.note-link-ctl.is-copied {
+  color: var(--color-emerald-600, #059669);
+}
+
+@media (max-width: 639px) {
+  .note-link-ctl { width: 2.75rem; height: 2.75rem; }
+}
+
+/* Edit form (shown when the pencil is clicked). */
+.note-link-form {
+  display: none;
+  flex-direction: column;
+  gap: 0.375rem;
+  min-width: 15rem;
+  padding: 0.125rem;
+}
+
+.note-link-input {
+  width: 100%;
+  height: 1.9rem;
+  padding: 0 0.5rem;
+  font-size: 0.8125rem;
+  color: var(--color-foreground);
+  background: var(--color-input, transparent);
+  border: 1px solid color-mix(in oklab, var(--color-border) 70%, transparent);
+  border-radius: 0.375rem;
+  outline: none;
+}
+
+.note-link-input:focus {
+  border-color: color-mix(in oklab, var(--color-primary) 55%, var(--color-border));
+}
+
+.note-link-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.375rem;
+}
+
+.note-link-form-cancel,
+.note-link-form-save {
+  height: 1.75rem;
+  padding: 0 0.75rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  border-radius: 0.375rem;
+  cursor: pointer;
+  transition: opacity 0.12s, background-color 0.12s;
+}
+
+.note-link-form-cancel {
+  color: var(--color-muted-foreground);
+  background: transparent;
+  border: 0;
+}
+
+.note-link-form-cancel:hover {
+  background: var(--color-accent);
+  color: var(--color-foreground);
+}
+
+.note-link-form-save {
+  color: var(--color-primary-foreground);
+  background: var(--color-primary);
+  border: 0;
+}
+
+.note-link-form-save:hover {
+  opacity: 0.9;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .note-link-toolbar {
+    transition: none;
+    transform: none;
+  }
+}
+
+.note-ref-token-page {
+  color: color-mix(in oklab, var(--color-primary) 78%, var(--color-foreground));
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  text-decoration-color: color-mix(in oklab, var(--color-primary) 55%, transparent);
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.note-date-token {
+  /* "Link underline" register in tracker teal — dates are time, so they wear the
+     time app's colour and match the entity chips' link treatment (no fill).
+     Inline (not flex) so the date text stays on the baseline. */
+  font-weight: 500;
+  white-space: nowrap;
+  /* It opens that day, so it reads as something to press. */
+  cursor: pointer;
+  color: color-mix(in oklab, var(--color-teal-500) 76%, var(--color-foreground));
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  text-decoration-color: color-mix(in oklab, var(--color-teal-500) 55%, transparent);
+  text-underline-offset: 3px;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+.note-date-token::before {
+  content: "";
+  display: inline-block;
+  width: 0.9em;
+  height: 0.9em;
+  vertical-align: -0.15em;
+  margin-right: 0.28em;
+  background: currentColor;
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 2v4'/%3E%3Cpath d='M16 2v4'/%3E%3Crect width='18' height='18' x='3' y='4' rx='2'/%3E%3Cpath d='M3 10h18'/%3E%3C/svg%3E");
+  mask-size: contain;
+  mask-repeat: no-repeat;
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 2v4'/%3E%3Cpath d='M16 2v4'/%3E%3Crect width='18' height='18' x='3' y='4' rx='2'/%3E%3Cpath d='M3 10h18'/%3E%3C/svg%3E");
+  -webkit-mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+}
+
+.dark .note-date-token {
+  color: color-mix(in oklab, var(--color-teal-400) 82%, var(--color-foreground));
+  text-decoration-color: color-mix(in oklab, var(--color-teal-400) 55%, transparent);
+}
+
+/* Collapse the `{`/`}` delimiters that mark a date token to zero width. Not
+   `display:none`: a non-rendered inline element has no caret positions around
+   it, so the browser can't place the cursor after a trailing `}` and the caret
+   gets trapped inside the token. Keeping the glyphs in flow at zero width keeps
+   those positions reachable while hiding the braces. */
+.note-date-token-edge {
+  font-size: 0;
+}
+
+/* ── Link preview card ───────────────────────────────────────────────────────
+   A `linkEmbed` block: the whole card is the anchor. Sized so the thumbnail is
+   a fixed rail and the text takes the rest — a long title wraps to two lines and
+   stops, so cards in a list stay the same height. */
+.note-link-embed {
+  position: relative;
+  margin: 0.5rem 0;
+}
+
+/* The card's own actions, over its top-right corner. Hidden until the card is
+   hovered or one of them has focus, so the card stays a card when you're just
+   reading — the same bargain the block grip makes. */
+.note-link-embed-actions {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.125rem;
+  padding: 0.125rem;
+  border: 1px solid color-mix(in oklab, var(--color-border) 60%, transparent);
+  border-radius: 0.5rem;
+  background: color-mix(in oklab, var(--color-popover) 92%, transparent);
+  backdrop-filter: blur(6px);
+  box-shadow: 0 4px 14px -8px rgb(15 23 42 / 0.5);
+  opacity: 0;
+  transition: opacity 0.12s ease;
+}
+
+.note-link-embed:hover > .note-link-embed-actions,
+.note-link-embed-actions:focus-within {
+  opacity: 1;
+}
+
+.note-link-embed-actions button {
+  display: grid;
+  place-items: center;
+  height: 1.5rem;
+  width: 1.5rem;
+  border-radius: 0.375rem;
+  color: var(--color-muted-foreground);
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.note-link-embed-actions button:hover {
+  background: var(--color-accent);
+  color: var(--color-foreground);
+}
+
+/* The edit form stands in for the card, so the block keeps its place in the
+   document while you change where it points. */
+.note-link-embed-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  border: 1px solid color-mix(in oklab, var(--color-border) 65%, transparent);
+  border-radius: 0.75rem;
+  background: color-mix(in oklab, var(--color-card) 50%, transparent);
+}
+
+.note-link-embed-form input {
+  width: 100%;
+  border: 1px solid color-mix(in oklab, var(--color-border) 60%, transparent);
+  border-radius: 0.5rem;
+  background: var(--color-background);
+  padding: 0.375rem 0.5rem;
+  font-size: 0.875rem;
+  outline: none;
+}
+
+.note-link-embed-form input:focus-visible {
+  border-color: var(--color-ring);
+}
+
+.note-link-embed-form input:disabled {
+  opacity: 0.6;
+}
+
+.note-link-embed-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.375rem;
+}
+
+.note-link-embed-form-actions button {
+  border-radius: 0.5rem;
+  padding: 0.3rem 0.7rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--color-muted-foreground);
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.note-link-embed-form-actions button:hover:not(:disabled) {
+  background: var(--color-accent);
+  color: var(--color-foreground);
+}
+
+.note-link-embed-form-actions button:disabled {
+  opacity: 0.5;
+}
+
+/* Reduced motion still needs the actions to appear — only the fade goes. */
+@media (prefers-reduced-motion: reduce) {
+  .note-link-embed-actions,
+  .note-link-embed-actions button {
+    transition: none;
+  }
+}
+
+/* The editor tints and underlines every anchor (`.ProseMirror a[href]`), which
+   is right for a link in a sentence and wrong for a card. Scoped under
+   `.ProseMirror` so it outranks those rules rather than racing them by order. */
+.ProseMirror a.note-link-embed-card,
+.ProseMirror a.note-link-embed-card:hover {
+  color: inherit;
+  text-decoration: none;
+}
+
+.note-link-embed-card {
+  display: flex;
+  align-items: stretch;
+  gap: 0.875rem;
+  /* Floor the height so a card with no description can't squeeze the thumbnail
+     into a sliver, which crops an og banner to nothing. */
+  min-height: 6.5rem;
+  overflow: hidden;
+  border: 1px solid color-mix(in oklab, var(--color-border) 65%, transparent);
+  border-radius: 0.75rem;
+  background: color-mix(in oklab, var(--color-card) 50%, transparent);
+  text-decoration: none;
+  color: inherit;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.note-link-embed-card:hover {
+  border-color: var(--color-border);
+  background: color-mix(in oklab, var(--color-accent) 40%, transparent);
+}
+
+.note-link-embed-body {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.75rem 0 0.75rem 0.875rem;
+}
+
+.note-link-embed-host {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.75rem;
+  color: var(--color-muted-foreground);
+}
+
+.note-link-embed-title {
+  color: var(--color-foreground);
+  font-weight: 600;
+  line-height: 1.35;
+  /* Two lines, so a wordy title can't set the height of every card in a list. */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+.note-link-embed-description {
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--color-muted-foreground);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+/* An og:image is almost always a ~1.9:1 banner whose logo and headline run its
+   full width, so the rail is wide enough to stay near that shape: a narrower one
+   centre-crops a third off each side and takes the words with it. */
+.note-link-embed-thumb {
+  position: relative;
+  flex: 0 0 auto;
+  width: 11rem;
+  align-self: stretch;
+  background: color-mix(in oklab, var(--color-muted) 60%, transparent);
+}
+
+/* Pinned to the rail, so it fills whatever height the card's text gives it.
+   Scoped under `.ProseMirror` to outrank that stylesheet's own `img` rule, which
+   ties on specificity and would otherwise win on source order: its `height:auto`
+   makes a *replaced* element take its intrinsic height and ignore `bottom` —
+   the gap — and its radius rounds the image inside a square rail. */
+.ProseMirror .note-link-embed-thumb img,
+.note-link-embed-thumb img {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  width: 100%;
+  max-width: none;
+  border-radius: 0;
+  object-fit: cover;
+  display: block;
+}
+
+/* On a narrow column the thumbnail rail would leave the text no room, so the
+   card stacks and the image becomes a banner. */
+@media (max-width: 30rem) {
+  .note-link-embed-card {
+    flex-direction: column-reverse;
+    gap: 0;
+  }
+
+  .note-link-embed-body {
+    padding: 0.75rem 0.875rem;
+  }
+
+  .note-link-embed-thumb {
+    width: 100%;
+    /* Stacked, there is room to show the banner at its own shape. */
+    aspect-ratio: 1.91;
+    height: auto;
+    align-self: auto;
+  }
+}
+
+.ProseMirror h1,
+.ProseMirror h2,
+.ProseMirror h3,
+.ProseMirror h4,
+.ProseMirror h5,
+.ProseMirror p,
+.ProseMirror blockquote {
+  margin: 0;
+}
+
+.ProseMirror {
+  --note-body-ink: color-mix(in oklab, var(--color-foreground) 94%, var(--color-background));
+  color: var(--note-body-ink);
+}
+
+/* Single-document editor: indent each nesting level once. Applied per nested
+   block so depth compounds naturally (each child sits 1.5rem right of its
+   parent's content). Note: `content-visibility` was removed here because its
+   paint containment clipped the margin-positioned block grip; revisit perf via
+   lazy heavy-NodeView rendering instead. */
+.note-block .note-block {
+  margin-left: 1.5rem;
+}
+
+/* Nested blocks read as a list: a bullet in the indent gutter on nested
+   *paragraph* blocks. Headings, tasks (checkbox), quotes (left border),
+   dividers, images, and code keep their own leading affordance and stay
+   un-bulleted. Read-only previews reuse the same DOM, so they inherit this. */
+.note-block .note-block > .note-block-content:has(> p)::before {
+  content: "";
+  position: absolute;
+  left: -0.55rem;
+  top: calc((var(--note-first-line, 1.734rem) - 5px) / 2);
+  height: 5px;
+  width: 5px;
+  border-radius: 50%;
+  background: color-mix(in oklab, var(--color-foreground) 42%, transparent);
+  pointer-events: none;
+  transition: opacity 0.12s ease;
+}
+/* On hover the block grip reveals over the bullet's spot — let it take over. */
+.note-block .note-block:hover > .note-block-content:has(> p)::before {
+  opacity: 0;
+}
+
+/* Block wrapper + hover-reveal grip (plain-DOM NodeView). */
+.note-block {
+  position: relative;
+  /* First-line height of this block's own leading element, used to vertically
+     center the grip/bullet on the first line. Default = paragraph (1.02rem ×
+     1.7, .notes-reading). Re-declared here (not just inherited) so a heading
+     parent's override below doesn't leak into its nested child blocks. */
+  --note-first-line: 1.734rem;
+}
+/* Per-heading centering height. NOT the full (loose) line-height — serif
+   headings sit high in their line box, so centering on the line box drops the
+   grip below the glyphs (worse as line-height loosens h2→h5). Instead center on
+   a normalized cap region = font-size × ~1.25 (the tight ratio h1 already uses
+   and that reads correctly). Matches the block's own leading element only, so
+   nested child blocks keep the paragraph default. */
+.note-block:has(> .note-block-content > h1) { --note-first-line: 1.875rem; }  /* 1.5rem   × 1.25 */
+.note-block:has(> .note-block-content > h2) { --note-first-line: 1.5625rem; } /* 1.25rem  × 1.25 */
+.note-block:has(> .note-block-content > h3) { --note-first-line: 1.406rem; }  /* 1.125rem × 1.25 */
+.note-block:has(> .note-block-content > h4) { --note-first-line: 1.25rem; }   /* 1rem     × 1.25 */
+.note-block:has(> .note-block-content > h5) { --note-first-line: 1.15rem; }   /* 0.92rem  × 1.25 */
+.note-block-grip {
+  position: absolute;
+  left: -1.5rem;
+  /* Center the 1.25rem grip box on the block's first line. */
+  top: calc((var(--note-first-line, 1.734rem) - 1.25rem) / 2);
+  display: grid;
+  place-items: center;
+  height: 1.25rem;
+  width: 1.25rem;
+  border-radius: 0.3rem;
+  color: color-mix(in oklab, currentColor 45%, transparent);
+  opacity: 0;
+  cursor: pointer;
+  outline: none;
+  transition: opacity 0.12s ease, background-color 0.12s ease, color 0.12s ease;
+}
+.note-block-grip:focus,
+.note-block-grip:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+.note-block:hover > .note-block-grip,
+.note-block-grip:focus-visible {
+  opacity: 1;
+}
+.note-block-grip:hover {
+  background: var(--color-accent);
+  color: var(--color-foreground);
+}
+/* Read-only previews (PagePeekPopover, backlinks): no interactive grips. */
+.note-readonly .note-block-grip {
+  display: none;
+}
+
+/* Blocks whose leading element isn't a single text line: pin the grip to the
+   first row/line/rule instead of centering on a line-box. */
+.note-block:has(> .note-block-content > hr) > .note-block-grip {
+  top: 0.14rem; /* rule sits ~0.75rem down via padding-top */
+}
+.note-block:has(> .note-block-content > table) > .note-block-grip {
+  top: 0.8rem; /* 0.5rem table margin + first-row cell padding */
+}
+.note-block:has(> .note-block-content > .code-block-wrapper) > .note-block-grip {
+  top: 0.6rem; /* 0.5rem wrapper margin + toolbar row */
+}
+.note-block:has(> .note-block-content > .note-query-block) > .note-block-grip {
+  top: 0.5rem; /* no spacing CSS; align near the block's top */
+}
+/* Task line: center the grip on the checkbox (1.05rem tall, 0.3rem down →
+   center ~0.825rem), not the taller text line, so it doesn't hang below it. */
+.note-block:has(> .note-block-content > .note-task-line) > .note-block-grip {
+  top: 0.2rem;
+}
+
+/* Task line (one checkbox per block). Consecutive task blocks read as a list. */
+.note-task-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+.note-task-checkbox {
+  flex: none;
+  margin-top: 0.3rem;
+  height: 1.05rem;
+  width: 1.05rem;
+  border-radius: 0.3rem;
+  border: 1.5px solid color-mix(in oklab, currentColor 35%, transparent);
+  background: transparent;
+  cursor: pointer;
+  transition: background-color 0.12s ease, border-color 0.12s ease;
+}
+.note-task-checkbox:hover {
+  border-color: color-mix(in oklab, currentColor 55%, transparent);
+}
+.note-task-line.is-checked .note-task-checkbox {
+  /* Green is "done" in every app. */
+  background-color: var(--color-emerald-600);
+  border-color: transparent;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
+  background-size: 0.8rem;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+.note-task-text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.note-task-line.is-checked .note-task-text {
+  color: var(--color-muted-foreground);
+  text-decoration: line-through;
+}
+/* Sticky section headings: stick the heading element itself (not the block
+   wrapper, which spans the whole section incl. children) so only the heading
+   line pins while its section scrolls. */
+@media (min-width: 640px) {
+  .note-block-content > h1,
+  .note-block-content > h2,
+  .note-block-content > h3,
+  .note-block-content > h4,
+  .note-block-content > h5 {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    /* Inside a colored block, pin against the block's color (set below), not the
+       page background — otherwise the heading gets a black strip on desktop. */
+    background: var(--note-block-bg, var(--color-background));
+  }
+}
+
+.ProseMirror p {
+  color: var(--note-body-ink);
+  line-height: 1.6;
+}
+
+/* Weekly journal: warm serif for a distinct "journal" feel, scoped so /notes
+   editor typography is unaffected. */
+.journal-surface .ProseMirror {
+  font-family: var(--font-serif), Georgia, serif;
+  font-size: 1.02rem;
+  line-height: 1.7;
+  /* Drop the editor's grip-gutter padding (the shared `pl-7`) so the text sits
+     flush with the journal's label / date. Also keeps filled entries aligned
+     with the empty prompt. */
+  padding-left: 0;
+}
+/* Journals are simple writing surfaces — no per-block menu, so hide the grip
+   (and reclaim its gutter entirely). */
+.journal-surface .note-block-grip {
+  display: none;
+}
+
+/* Notes editor: a warmer, reading-oriented treatment for the writing app.
+   Prose and lists get the serif reading face with comfortable leading;
+   in-document headings keep the display face; code/query/math stay mono
+   (their own rules win). Scoped to the editor content, so notes chrome
+   (nav rail, overview, breadcrumbs) stays sans. */
+.notes-reading .ProseMirror p,
+.notes-reading .ProseMirror li {
+  font-family: var(--font-serif), Georgia, serif;
+  font-size: 1.02rem;
+  line-height: 1.7;
+}
+.notes-reading .ProseMirror :is(h1, h2, h3, h4, h5) {
+  font-family: var(--font-heading), Georgia, serif;
+}
+
+/* An open note, as against the journal: larger text, set flush with the title,
+   with the block grips hanging in the page's margin. */
+.note-sheet .ProseMirror {
+  padding-left: 0;
+}
+.note-sheet .ProseMirror p,
+.note-sheet .ProseMirror li {
+  font-size: 1.125rem;
+  line-height: 1.6;
+}
+.note-sheet .note-block { --note-first-line: 1.8rem; }
+.note-sheet .note-block:has(> .note-block-content > h1) { --note-first-line: 2.1rem; margin-top: 1.25rem; }
+.note-sheet .note-block:has(> .note-block-content > h2) { --note-first-line: 1.95rem; margin-top: 1.125rem; }
+.note-sheet .note-block:has(> .note-block-content > h3) { --note-first-line: 1.65rem; margin-top: 0.875rem; }
+.note-sheet .note-block:has(> .note-block-content > h4) { --note-first-line: 1.45rem; margin-top: 0.625rem; }
+.note-sheet .note-block:has(> .note-block-content > h5) { --note-first-line: 1.3rem; margin-top: 0.5rem; }
+.note-sheet .ProseMirror > .note-block:first-child { margin-top: 0; }
+.note-sheet .ProseMirror h1 { font-size: 1.75rem; }
+.note-sheet .ProseMirror h2 { font-size: 1.5625rem; }
+.note-sheet .ProseMirror h3 { font-size: 1.3125rem; }
+.note-sheet .ProseMirror h4 { font-size: 1.125rem; }
+.note-sheet .ProseMirror h5 { font-size: 1rem; }
+.note-sheet .ProseMirror :is(h1, h2, h3, h4, h5) {
+  --note-heading-bottom-space: 0.375rem;
+}
+.note-sheet .ProseMirror :is(h1, h2, h3, h4, h5)::after {
+  display: none;
+}
+.note-sheet .note-task-checkbox {
+  margin-top: 0.3rem;
+  height: 1.2rem;
+  width: 1.2rem;
+}
+.note-sheet .note-block:has(> .note-block-content > .note-task-line) > .note-block-grip {
+  top: 0.275rem;
+}
+.note-sheet .note-banner {
+  margin-bottom: 0;
+  border-radius: 18px;
+}
+/* The page's own margin is narrower on a phone, and the grip has to fit in it. */
+@media (max-width: 639px) {
+  .note-sheet .note-block-grip { left: -1.25rem; }
+}
+@media (min-width: 640px) {
+  .note-sheet .note-banner { height: 190px; border-radius: 22px; }
+}
+
+.ProseMirror h1,
+.ProseMirror h2,
+.ProseMirror h3,
+.ProseMirror h4,
+.ProseMirror h5 {
+  --note-heading-bottom-space: 12px;
+  --note-heading-accent: var(--color-foreground);
+  --note-heading-divider-opacity: 0.24;
+  --note-heading-divider-gap: 10px;
+  color: var(--note-heading-accent);
+  margin-bottom: var(--note-heading-bottom-space);
+}
+
+.ProseMirror h1::after,
+.ProseMirror h2::after,
+.ProseMirror h3::after,
+.ProseMirror h4::after,
+.ProseMirror h5::after {
+  content: "";
+  display: block;
+  height: 0;
+  margin-top: var(--note-heading-divider-gap);
+  border-top: 1px solid var(--note-heading-accent);
+  opacity: var(--note-heading-divider-opacity);
+}
+
+.ProseMirror h1 {
+  font-size: 1.5rem;
+  line-height: 1.25;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  --note-heading-divider-opacity: 0.18;
+  --note-heading-divider-gap: 11px;
+}
+
+.ProseMirror h2 {
+  font-size: 1.25rem;
+  line-height: 1.3;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  --note-heading-divider-opacity: 0.20;
+  --note-heading-divider-gap: 10px;
+}
+
+.ProseMirror h3 {
+  font-size: 1.125rem;
+  line-height: 1.35;
+  font-weight: 600;
+  --note-heading-divider-opacity: 0.22;
+  --note-heading-divider-gap: 8px;
+}
+
+.ProseMirror h4 {
+  font-size: 1rem;
+  line-height: 1.4;
+  font-weight: 600;
+  --note-heading-divider-opacity: 0.24;
+  --note-heading-divider-gap: 7px;
+}
+
+.ProseMirror h5 {
+  font-size: 0.92rem;
+  line-height: 1.45;
+  font-weight: 600;
+  --note-heading-divider-opacity: 0.28;
+  --note-heading-divider-gap: 6px;
+}
+
+.ProseMirror blockquote {
+  border-left: 2px solid color-mix(in oklab, var(--color-foreground) 16%, transparent);
+  padding-left: 0.75rem;
+  color: var(--color-muted-foreground);
+}
+
+.ProseMirror hr {
+  border: 0;
+  height: auto;
+  margin: 0;
+  padding-top: calc(0.75rem - 1px);
+  padding-bottom: 0.75rem;
+}
+
+.ProseMirror hr::after {
+  content: "";
+  display: block;
+  height: 0;
+  border-top: 1px solid var(--note-hr-accent, var(--color-foreground));
+  opacity: var(--note-hr-opacity, 0.24);
+}
+
+.ProseMirror hr + p:has(> .ProseMirror-trailingBreak:only-child) {
+  font-size: 0;
+  line-height: 0;
+  min-height: 0.75rem;
+  margin: 0;
+}
+
+.ProseMirror code {
+  border: 1px solid color-mix(in oklab, var(--color-foreground) 12%, transparent);
+  border-radius: 0.25rem;
+  background: color-mix(in oklab, var(--color-foreground) 8%, var(--color-background));
+  padding: 0.08rem 0.38rem;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.9em;
+  color: color-mix(in oklab, var(--color-foreground) 92%, var(--color-primary));
+}
+
+.ProseMirror .code-block-wrapper {
+  position: relative;
+  margin: 0.5rem 0;
+  border: 1px solid color-mix(in oklab, var(--color-foreground) 12%, transparent);
+  border-radius: 0.5rem;
+  background: color-mix(in oklab, var(--color-foreground) 6%, var(--color-background));
+}
+
+.ProseMirror .code-block-toolbar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem 0.5rem;
+  border-bottom: 1px solid color-mix(in oklab, var(--color-foreground) 8%, transparent);
+  user-select: none;
+}
+
+.ProseMirror .code-block-lang-trigger {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  border: none;
+  background: transparent;
+  color: color-mix(in oklab, var(--color-foreground) 56%, var(--color-background));
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.75rem;
+  padding: 0.15rem 0.4rem;
+  border-radius: 0.25rem;
+  cursor: pointer;
+  outline: none;
+  line-height: 1.2;
+}
+
+.ProseMirror .code-block-lang-trigger:hover {
+  background: color-mix(in oklab, var(--color-foreground) 8%, transparent);
+  color: color-mix(in oklab, var(--color-foreground) 72%, var(--color-background));
+}
+
+.ProseMirror .code-block-lang-dropdown {
+  position: absolute;
+  top: 100%;
+  left: 0.25rem;
+  z-index: 50;
+  margin-top: 0.2rem;
+  width: 11rem;
+  max-height: 14rem;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid color-mix(in oklab, var(--color-foreground) 14%, transparent);
+  border-radius: 0.5rem;
+  background: var(--color-popover);
+  box-shadow: 0 4px 16px color-mix(in oklab, var(--color-foreground) 12%, transparent);
+  overflow: hidden;
+}
+
+.ProseMirror .code-block-lang-search {
+  width: 100%;
+  border: none;
+  border-bottom: 1px solid color-mix(in oklab, var(--color-foreground) 10%, transparent);
+  background: transparent;
+  color: var(--color-foreground);
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.75rem;
+  padding: 0.4rem 0.5rem;
+  outline: none;
+}
+
+.ProseMirror .code-block-lang-search::placeholder {
+  color: color-mix(in oklab, var(--color-foreground) 36%, var(--color-background));
+}
+
+.ProseMirror .code-block-lang-list {
+  overflow-y: auto;
+  padding: 0.2rem;
+}
+
+.ProseMirror .code-block-lang-option {
+  display: block;
+  width: 100%;
+  border: none;
+  background: transparent;
+  color: color-mix(in oklab, var(--color-foreground) 80%, var(--color-background));
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.72rem;
+  padding: 0.3rem 0.45rem;
+  border-radius: 0.25rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ProseMirror .code-block-lang-option:hover,
+.ProseMirror .code-block-lang-option[data-active="true"] {
+  background: color-mix(in oklab, var(--color-foreground) 10%, transparent);
+  color: var(--color-foreground);
+}
+
+.ProseMirror .code-block-lang-option[data-selected="true"] {
+  color: var(--color-primary);
+}
+
+.ProseMirror .code-block-copy-btn {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: transparent;
+  color: color-mix(in oklab, var(--color-foreground) 48%, var(--color-background));
+  padding: 0.2rem;
+  border-radius: 0.25rem;
+  cursor: pointer;
+  transition: color 0.15s, background 0.15s;
+}
+
+.ProseMirror .code-block-copy-btn:hover {
+  background: color-mix(in oklab, var(--color-foreground) 10%, transparent);
+  color: color-mix(in oklab, var(--color-foreground) 80%, var(--color-background));
+}
+
+.ProseMirror pre {
+  margin: 0;
+  overflow-x: auto;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  padding: 0.75rem 0.9rem;
+}
+
+.ProseMirror pre code {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  padding: 0;
+  color: inherit;
+  font-size: 0.82rem;
+}
+
+.ProseMirror pre code.hljs {
+  display: block;
+  color: color-mix(in oklab, var(--color-foreground) 92%, var(--color-background));
+}
+
+.ProseMirror pre .hljs-comment,
+.ProseMirror pre .hljs-quote {
+  color: color-mix(in oklab, var(--color-foreground) 46%, var(--color-background));
+  font-style: italic;
+}
+
+.ProseMirror pre .hljs-keyword,
+.ProseMirror pre .hljs-selector-tag,
+.ProseMirror pre .hljs-subst {
+  color: color-mix(in oklab, var(--color-primary) 78%, var(--color-foreground));
+}
+
+.ProseMirror pre .hljs-title,
+.ProseMirror pre .hljs-title.class_,
+.ProseMirror pre .hljs-title.function_,
+.ProseMirror pre .hljs-section,
+.ProseMirror pre .hljs-selector-id {
+  color: color-mix(in oklab, #60a5fa 78%, var(--color-foreground));
+}
+
+.ProseMirror pre .hljs-string,
+.ProseMirror pre .hljs-attr,
+.ProseMirror pre .hljs-selector-attr,
+.ProseMirror pre .hljs-selector-class,
+.ProseMirror pre .hljs-template-variable {
+  color: color-mix(in oklab, #34d399 78%, var(--color-foreground));
+}
+
+.ProseMirror pre .hljs-number,
+.ProseMirror pre .hljs-literal,
+.ProseMirror pre .hljs-variable,
+.ProseMirror pre .hljs-symbol,
+.ProseMirror pre .hljs-bullet {
+  color: color-mix(in oklab, #f59e0b 80%, var(--color-foreground));
+}
+
+.ProseMirror pre .hljs-built_in,
+.ProseMirror pre .hljs-type,
+.ProseMirror pre .hljs-doctag {
+  color: color-mix(in oklab, #f472b6 76%, var(--color-foreground));
+}
+
+.ProseMirror pre .hljs-meta,
+.ProseMirror pre .hljs-meta .hljs-keyword,
+.ProseMirror pre .hljs-tag {
+  color: color-mix(in oklab, #a78bfa 76%, var(--color-foreground));
+}
+
+.ProseMirror pre .hljs-emphasis {
+  font-style: italic;
+}
+
+.ProseMirror pre .hljs-strong {
+  font-weight: 700;
+}
+
+.ProseMirror a {
+  color: color-mix(in oklab, var(--color-primary) 78%, var(--color-foreground));
+  text-decoration: underline;
+  text-decoration-color: color-mix(in oklab, var(--color-primary) 42%, transparent);
+  text-underline-offset: 0.14em;
+}
+
+.ProseMirror ul[data-type="taskList"] {
+  margin: 0;
+  padding-left: 0;
+  list-style: none;
+}
+
+.ProseMirror ul[data-type="taskList"] li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin: 0;
+}
+
+.ProseMirror ul[data-type="taskList"] li > label {
+  margin-top: 0.22rem;
+  flex: 0 0 auto;
+}
+
+.ProseMirror ul[data-type="taskList"] li > div {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.ProseMirror table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  margin: 0.5rem 0;
+  border: 1px solid color-mix(in oklab, var(--color-foreground) 12%, transparent);
+  border-radius: 0.5rem;
+  overflow: hidden;
+}
+
+.ProseMirror th,
+.ProseMirror td {
+  border-bottom: 1px solid color-mix(in oklab, var(--color-foreground) 12%, transparent);
+  border-right: 1px solid color-mix(in oklab, var(--color-foreground) 12%, transparent);
+  padding: 0.45rem 0.6rem;
+  vertical-align: top;
+  text-align: left;
+}
+
+.ProseMirror th:last-child,
+.ProseMirror td:last-child {
+  border-right: none;
+}
+
+.ProseMirror tr:last-child td,
+.ProseMirror tr:last-child th {
+  border-bottom: none;
+}
+
+.ProseMirror th {
+  background: color-mix(in oklab, var(--color-foreground) 4%, var(--color-background));
+  font-weight: 600;
+}
+
+.ProseMirror img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border-radius: 0.9rem;
+}
+
+/* ── Inline images ───────────────────────────────────────── */
+
+.note-image {
+  position: relative;
+}
+
+.note-image-selected img,
+.note-image-selected .note-image-placeholder {
+  outline: 2px solid color-mix(in oklab, var(--color-ring) 70%, transparent);
+  outline-offset: 2px;
+}
+
+/* Stands in for the image while its bytes resolve, or when they're gone. */
+.note-image-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 8rem;
+  overflow: hidden;
+  border: 1px dashed color-mix(in oklab, var(--color-border) 80%, transparent);
+  border-radius: 0.9rem;
+  background: color-mix(in oklab, var(--color-foreground) 3%, var(--color-background));
+  color: var(--color-muted-foreground);
+  font-size: 0.8125rem;
+}
+
+.note-image-shimmer {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in oklab, var(--color-foreground) 6%, transparent),
+    transparent
+  );
+  animation: note-image-shimmer 1.4s ease-in-out infinite;
+}
+
+@keyframes note-image-shimmer {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .note-image-shimmer {
+    animation: none;
+  }
+}
+
+/* Description control — revealed by hover or by selecting the image. */
+.note-image-alt-button,
+.note-image-alt-input {
+  position: absolute;
+  bottom: 0.5rem;
+  left: 0.5rem;
+  max-width: calc(100% - 1rem);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  border: 1px solid color-mix(in oklab, var(--color-border) 70%, transparent);
+  border-radius: 999px;
+  padding: 0.25rem 0.625rem;
+  background: color-mix(in oklab, var(--color-background) 85%, transparent);
+  backdrop-filter: blur(4px);
+  color: var(--color-muted-foreground);
+  font-size: 0.75rem;
+  line-height: 1.1;
+}
+
+.note-image-alt-button {
+  opacity: 0;
+  transition: opacity 150ms ease;
+}
+
+/* Selecting the image reveals it too — the only route on a touch screen, and it
+   keeps the control keyboard-reachable. */
+.note-image:hover .note-image-alt-button,
+.note-image-selected .note-image-alt-button,
+.note-image-alt-button:focus-visible {
+  opacity: 1;
+}
+
+/* Where there's no hover at all, keep it quietly present rather than hidden
+   behind an interaction the pointer can't perform, and give it a real tap target. */
+@media (hover: none) {
+  .note-image-alt-button {
+    opacity: 0.55;
+    padding: 0.5rem 0.75rem;
+  }
+}
+
+.note-image-alt-input {
+  min-width: 12rem;
+  border-radius: 0.5rem;
+  color: var(--color-foreground);
+  outline: none;
+}
+
+.note-image-alt-input:focus-visible {
+  border-color: color-mix(in oklab, var(--color-ring) 70%, transparent);
+}
+
+/* ── Page banner ─────────────────────────────────────────── */
+
+.note-banner {
+  position: relative;
+  overflow: hidden;
+  height: 8rem;
+  margin-bottom: 0.75rem;
+  border-radius: 0.9rem;
+  background: color-mix(in oklab, var(--color-foreground) 4%, var(--color-background));
+}
+
+@media (min-width: 640px) {
+  .note-banner { height: 11rem; }
+}
+
+.note-banner img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  /* object-position carries the stored crop, so it's set inline per page. */
+  user-select: none;
+}
+
+/* While repositioning, the image follows the pointer instead of the page. */
+.note-banner-repositioning {
+  cursor: grab;
+  touch-action: none;
+}
+
+.note-banner-repositioning:active {
+  cursor: grabbing;
+}
+
+.note-banner-placeholder {
+  position: relative;
+  overflow: hidden;
+  height: 100%;
+}
+
+.note-banner-controls {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  display: flex;
+  gap: 0.375rem;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.note-banner:hover .note-banner-controls,
+.note-banner-controls:focus-within,
+.note-banner-repositioning .note-banner-controls {
+  opacity: 1;
+}
+
+/* Touch has no hover, so the controls stay faintly visible and easier to hit. */
+@media (hover: none) {
+  .note-banner-controls {
+    opacity: 0.75;
+  }
+
+  .note-banner-controls button {
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .note-banner-controls { transition: none; }
+}
+
+/* ── Math (KaTeX) ────────────────────────────────────────── */
+
+.math-inline-node {
+  display: inline;
+  cursor: pointer;
+  vertical-align: baseline;
+}
+
+.math-inline-node .math-rendered {
+  display: inline;
+}
+
+.math-inline-node .math-rendered .katex {
+  font-size: 1em;
+}
+
+.math-inline-input {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.85em;
+  background: color-mix(in oklab, var(--color-foreground) 6%, var(--color-background));
+  border: 1px solid color-mix(in oklab, var(--color-foreground) 16%, transparent);
+  border-radius: 0.35rem;
+  padding: 0.1rem 0.4rem;
+  color: var(--color-foreground);
+  outline: none;
+  min-width: 5ch;
+}
+
+.math-inline-input:focus {
+  border-color: color-mix(in oklab, var(--color-foreground) 30%, transparent);
+}
+
+.math-block-node {
+  display: block;
+  cursor: pointer;
+  margin: 0.75rem 0;
+  padding: 0.75rem 1rem;
+  background: color-mix(in oklab, var(--color-foreground) 3%, var(--color-background));
+  border: 1px solid color-mix(in oklab, var(--color-foreground) 8%, transparent);
+  border-radius: 0.5rem;
+  text-align: center;
+}
+
+.math-block-node .math-rendered .katex-display {
+  margin: 0;
+}
+
+.math-block-input {
+  display: block;
+  width: 100%;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.85em;
+  background: color-mix(in oklab, var(--color-foreground) 6%, var(--color-background));
+  border: 1px solid color-mix(in oklab, var(--color-foreground) 16%, transparent);
+  border-radius: 0.35rem;
+  padding: 0.5rem 0.6rem;
+  color: var(--color-foreground);
+  outline: none;
+  resize: vertical;
+  min-height: 3.5rem;
+}
+
+.math-block-input:focus {
+  border-color: color-mix(in oklab, var(--color-foreground) 30%, transparent);
+}
+
+.katex-error {
+  color: var(--color-destructive, #ef4444);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.85em;
+}
+
+/* Block colors — subtle backgrounds for colored blocks (Notion-style) */
+[class*="block-color-"] {
+  border-left: 3px solid;
+  border-radius: 0.375rem;
+  padding: 0.375rem 0.5rem 0.375rem 0.625rem;
+}
+
+/* Override tree line inside colored blocks for better contrast */
+[class*="block-color-"] > .border-l { border-color: color-mix(in oklab, currentColor 25%, transparent) !important; }
+
+/* Sticky headings inside colored blocks should inherit the block background, not bg-background */
+[class*="block-color-"] > article.bg-background {
+  background: inherit !important;
+  box-shadow: none !important;
+}
+
+/* Each color exposes `--note-block-bg` so descendants (e.g. sticky headings)
+   can pin against the block's own color instead of the page background. */
+.block-color-gray { --note-block-bg: oklch(0.97 0.005 250); background: var(--note-block-bg); border-color: oklch(0.75 0.02 250); }
+.block-color-brown { --note-block-bg: oklch(0.96 0.02 55); background: var(--note-block-bg); border-color: oklch(0.65 0.08 50); }
+.block-color-orange { --note-block-bg: oklch(0.97 0.03 65); background: var(--note-block-bg); border-color: oklch(0.78 0.12 55); }
+.block-color-yellow { --note-block-bg: oklch(0.98 0.035 95); background: var(--note-block-bg); border-color: oklch(0.85 0.12 90); }
+.block-color-green { --note-block-bg: oklch(0.97 0.03 155); background: var(--note-block-bg); border-color: oklch(0.72 0.12 155); }
+.block-color-blue { --note-block-bg: oklch(0.97 0.025 240); background: var(--note-block-bg); border-color: oklch(0.68 0.10 240); }
+.block-color-purple { --note-block-bg: oklch(0.97 0.025 300); background: var(--note-block-bg); border-color: oklch(0.68 0.12 295); }
+.block-color-pink { --note-block-bg: oklch(0.97 0.03 350); background: var(--note-block-bg); border-color: oklch(0.72 0.12 345); }
+
+.dark .block-color-gray { --note-block-bg: oklch(0.20 0.006 250); background: var(--note-block-bg); border-color: oklch(0.50 0.02 250); }
+.dark .block-color-brown { --note-block-bg: oklch(0.20 0.018 55); background: var(--note-block-bg); border-color: oklch(0.50 0.08 50); }
+.dark .block-color-orange { --note-block-bg: oklch(0.21 0.028 55); background: var(--note-block-bg); border-color: oklch(0.60 0.14 55); }
+.dark .block-color-yellow { --note-block-bg: oklch(0.22 0.028 90); background: var(--note-block-bg); border-color: oklch(0.70 0.14 90); }
+.dark .block-color-green { --note-block-bg: oklch(0.20 0.021 155); background: var(--note-block-bg); border-color: oklch(0.55 0.12 155); }
+.dark .block-color-blue { --note-block-bg: oklch(0.20 0.021 245); background: var(--note-block-bg); border-color: oklch(0.55 0.12 245); }
+.dark .block-color-purple { --note-block-bg: oklch(0.20 0.025 300); background: var(--note-block-bg); border-color: oklch(0.55 0.14 295); }
+.dark .block-color-pink { --note-block-bg: oklch(0.20 0.025 345); background: var(--note-block-bg); border-color: oklch(0.55 0.14 345); }
+/* ── Horizontal scroller affordance ──
+   Scrollbars are hidden app-wide, so this fade is the only cue that a row has
+   more to show. Both bands track the scroller's own scroll position: a band is
+   zero at its own end and grows as the user scrolls away from it, so a row whose
+   content fits shows neither. */
+@property --pill-fade-start {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --pill-fade-end {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+.pill-scroller {
+  --pill-fade-size: 2rem;
+  /* Gradient directions and positions are physical; flip them for RTL below. */
+  --pill-fade-dir: right;
+  --pill-fade-start-pos: 0;
+  --pill-fade-end-pos: 100%;
+  /* Keep a focused pill clear of the bands. */
+  scroll-padding-inline: var(--pill-fade-size);
+  mask:
+    linear-gradient(black, black) no-clip subtract,
+    linear-gradient(to var(--pill-fade-dir), black, transparent) var(--pill-fade-start-pos) 0 / var(--pill-fade-start) 100% no-repeat no-clip,
+    linear-gradient(to var(--pill-fade-dir), transparent, black) var(--pill-fade-end-pos) 0 / var(--pill-fade-end) 100% no-repeat no-clip;
+  transition: --pill-fade-start 150ms ease-out, --pill-fade-end 150ms ease-out;
+}
+
+.pill-scroller:dir(rtl) {
+  --pill-fade-dir: left;
+  --pill-fade-start-pos: 100%;
+  --pill-fade-end-pos: 0;
+}
+
+/* `useScrollAffordance` marks the ends that still have content. An observer
+   rather than `animation-timeline: scroll()`: the scroll-driven version left a
+   band painted after the row stopped overflowing (the timeline keeps its last
+   progress until the next scroll), which showed a fade on the wrong side. */
+.pill-scroller.more-start { --pill-fade-start: var(--pill-fade-size); }
+.pill-scroller.more-end { --pill-fade-end: var(--pill-fade-size); }
