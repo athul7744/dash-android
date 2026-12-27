@@ -1,0 +1,220 @@
+"use client";
+
+import { type ReactNode, useEffect, useLayoutEffect, useState } from "react";
+import Link from "next/link";
+import { ArrowLeft, Search, Settings } from "lucide-react";
+
+import { SyncIndicator } from "@/components/SyncIndicator";
+import { SearchIndexProgressBar } from "@/components/SearchIndexProgressBar";
+import { SettingsDialog } from "@/components/SettingsDialog";
+import { useCommandPalette } from "@/components/command/CommandPaletteProvider";
+import { ImportLogseqDialog } from "@/components/notes/page/ImportLogseqDialog";
+import { AppLinks, MoreMenu, PhoneAppBar } from "@/components/shell/AppBar";
+import { EntityTile } from "@/components/shell/EntityTile";
+import { MainButton, type MainAction } from "@/components/shell/MainButton";
+import { OPEN_SETTINGS_EVENT, dispatchOpenSettings } from "@/components/shell/open-settings";
+import { useMounted } from "@/hooks/use-mounted";
+import { APPS, type AppConfig } from "@/lib/shared/apps";
+import { cn } from "@/lib/shared/utils";
+
+interface AppHeaderProps {
+  /** The app or destination this screen belongs to: its name, icon and accent. */
+  app: AppConfig;
+  /** Secondary actions, shown in the desktop header. */
+  actions?: ReactNode;
+  /** The same actions as menu items, shown first in the phone's More menu. */
+  mobileMenuItems?: ReactNode;
+  /** The screen's one filled button: floating on a phone, in the header on a desktop. */
+  mainAction?: MainAction;
+  /** Where the phone's back arrow goes. Set it one level down from an app's front page. */
+  back?: string | (() => void);
+  /** Content under the title row, such as a filter bar. */
+  children?: ReactNode;
+  /**
+   * `bar` draws the phone's title row here. `none` leaves it to the screen: a
+   * `HeroPanel` carries the title inside its own colour, and an open note has its
+   * own top bar.
+   */
+  phoneTitle?: "bar" | "none";
+  /** Replaces the phone's app links with this screen's tools. */
+  phoneTools?: ReactNode;
+}
+
+/** The phone's title row: the connection or a back arrow, the app's name, the More menu. */
+export function PhoneTitleRow({
+  app,
+  back,
+  menuItems,
+  className,
+}: {
+  app: AppConfig;
+  back?: AppHeaderProps["back"];
+  menuItems?: ReactNode;
+  className?: string;
+}) {
+  const backClass = "-ml-2 grid size-11 place-items-center rounded-full text-foreground outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring";
+
+  return (
+    <div data-app={app.id} className={cn("grid h-13 grid-cols-[minmax(max-content,1fr)_auto_minmax(44px,1fr)] items-center gap-1 sm:hidden", className)}>
+      <div className="flex items-center">
+        {typeof back === "string" ? (
+          <Link href={back} aria-label="Back" className={backClass}>
+            <ArrowLeft className="size-[21px]" aria-hidden />
+          </Link>
+        ) : back ? (
+          <button type="button" onClick={back} aria-label="Back" className={backClass}>
+            <ArrowLeft className="size-[21px]" aria-hidden />
+          </button>
+        ) : (
+          <SyncIndicator compact />
+        )}
+      </div>
+      <div className="flex min-w-0 items-center justify-center gap-2.5">
+        <EntityTile app={app.id} icon={app.icon} />
+        <h1 className="truncate font-heading text-[25px] leading-none font-bold tracking-tight text-foreground">
+          {app.name}
+          <span className="text-app">.</span>
+        </h1>
+      </div>
+      <div className="-mr-2.5 flex justify-end">
+        <MoreMenu items={menuItems} current={app.id} placement="phone" />
+      </div>
+    </div>
+  );
+}
+
+/** ⌘K on a Mac, Ctrl K elsewhere. Unknown until the browser says, so blank on the server. */
+export function SearchHint() {
+  const mounted = useMounted();
+  const mac = mounted && /Mac|iPhone|iPad/.test(navigator.platform);
+  return (
+    <kbd className="ml-auto rounded-full bg-accent px-2 py-0.5 font-sans text-xs font-medium text-muted-foreground">
+      {mounted ? (mac ? "⌘K" : "Ctrl K") : " "}
+    </kbd>
+  );
+}
+
+/**
+ * The frame around every screen. On a desktop: one header with the apps, search,
+ * the screen's actions and its main button. On a phone: a title row on top, and
+ * the app bar and main button at the bottom.
+ *
+ * The desktop header has to hold from 640px up, so as it narrows it gives up words
+ * before buttons: the search field when what is left can't hold it, the actions'
+ * labels below `xl`, the main
+ * button's label and Settings (it is in More) below `lg`, the current app's name
+ * and the sync word below `md`.
+ */
+export function AppHeader({
+  app,
+  actions,
+  mobileMenuItems,
+  mainAction,
+  back,
+  children,
+  phoneTitle = "bar",
+  phoneTools,
+}: AppHeaderProps) {
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
+  const openSearch = useCommandPalette();
+
+  // Every surface portalled to <body> (dialogs, sheets, menus) wears the app's accent.
+  useLayoutEffect(() => {
+    document.body.dataset.app = app.id;
+  }, [app.id]);
+
+  useEffect(() => {
+    const open = () => setSettingsOpen(true);
+    window.addEventListener(OPEN_SETTINGS_EVENT, open);
+    return () => window.removeEventListener(OPEN_SETTINGS_EVENT, open);
+  }, []);
+
+  // Dash and the six apps are in the bar; a destination (Day, Trash…) is not, so
+  // the desktop header names it beside the links instead.
+  const inBar = app.id === "home" || APPS.some((a) => a.id === app.id);
+  const PlaceIcon = app.icon;
+  const isHome = app.id === "home";
+
+  return (
+    <>
+      <header
+        data-app={app.id}
+        className={cn(
+          "sticky top-0 z-20 shrink-0 bg-background [touch-action:pan-y]",
+          // Dash's drift runs on behind the header.
+          isHome ? "sm:bg-transparent" : "sm:border-b sm:border-border",
+          phoneTitle === "bar" && "border-b border-border",
+        )}
+      >
+        {phoneTitle === "bar" ? (
+          <PhoneTitleRow app={app} back={back} menuItems={mobileMenuItems} className="px-4 pt-[env(safe-area-inset-top,0px)] box-content" />
+        ) : null}
+
+        <div className="hidden h-16 items-center gap-2 px-4 sm:flex lg:gap-3 lg:px-6">
+          <div className="-ml-2.5 flex items-center gap-2">
+            <AppLinks current={inBar ? app.id : undefined} placement="header" />
+            {!inBar ? (
+              <span className="flex h-[42px] items-center min-w-[42px] justify-center gap-2 rounded-full bg-app-tint text-app md:px-4">
+                <PlaceIcon className="size-[18px]" aria-hidden />
+                <span className="font-heading text-[17px] leading-none font-bold tracking-tight text-foreground max-md:sr-only">
+                  {app.name}
+                  <span className="text-app">.</span>
+                </span>
+              </span>
+            ) : null}
+            <SyncIndicator compact />
+          </div>
+          {/* Takes the room the rest leaves: the whole field when it fits there, else
+              its icon. Dash has its own search field in the middle of the page. */}
+          <div className="@container flex min-w-10 flex-1 justify-end">
+            {!isHome ? (
+              <button
+                type="button"
+                onClick={openSearch}
+                aria-label="Search everything"
+                title="Search everything"
+                className="flex h-10 w-10 shrink-0 items-center justify-center gap-2.5 rounded-full text-sm text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring @min-[15rem]:w-60 @min-[15rem]:justify-start @min-[15rem]:border @min-[15rem]:border-input @min-[15rem]:bg-field @min-[15rem]:pr-2 @min-[15rem]:pl-4"
+              >
+                <Search className="size-5 shrink-0 @min-[15rem]:size-4" aria-hidden />
+                <span className="hidden whitespace-nowrap @min-[15rem]:inline">Search everything</span>
+                <span className="ml-auto hidden @min-[15rem]:inline-flex"><SearchHint /></span>
+              </button>
+            ) : null}
+          </div>
+          {actions}
+          {mainAction ? <MainButton action={mainAction} placement="desktop" /> : null}
+          <div className="flex">
+            <button
+              type="button"
+              onClick={dispatchOpenSettings}
+              aria-label="Settings"
+              title="Settings"
+              className="grid size-10 place-items-center rounded-full text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring max-lg:hidden"
+            >
+              <Settings className="size-5" aria-hidden />
+            </button>
+            <MoreMenu current={app.id} placement="desktop" />
+          </div>
+        </div>
+
+        {children ? <div className="px-4 pb-3 sm:px-6 sm:py-3">{children}</div> : null}
+
+        {/* One-time search-index build indicator (renders nothing when idle). */}
+        <SearchIndexProgressBar />
+      </header>
+
+      {mainAction ? <MainButton action={mainAction} placement="phone" /> : null}
+      <PhoneAppBar current={inBar ? app.id : undefined} tools={phoneTools} />
+
+      <SettingsDialog
+        open={settingsOpen}
+        onOpenChange={setSettingsOpen}
+        onImportLogseq={() => setImportOpen(true)}
+      />
+      {/* Mounted only while open: it queries every page, definition and tag, and
+          this header is on every route. */}
+      {importOpen ? <ImportLogseqDialog open onOpenChange={setImportOpen} hideTrigger /> : null}
+    </>
+  );
+}

@@ -1,0 +1,174 @@
+/// <reference types="vitest/globals" />
+
+/**
+ * The open note's shell: it orders the page's blocks, builds the outline from
+ * them, and runs the tool bar's actions on the live editor. The editor itself is
+ * stubbed at `NotesEditorContent`; the tools get a real one from the test.
+ */
+
+import React, { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { Editor } from "@tiptap/core";
+
+import type { NotePageShellHandle } from "@/components/notes/page/NotePageShell";
+import type { NoteBlockRow, NotePageRow } from "@/hooks/use-notes";
+import { assembleDoc } from "@/lib/notes/editor/block-document";
+import { buildNoteEditorExtensions } from "@/lib/notes/editor/extensions";
+import { serializeNoteDocument } from "@/lib/notes/notes-content";
+
+(globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+let mockPageData: { page: NotePageRow | null; blocks: NoteBlockRow[]; isLoading: boolean } = { page: null, blocks: [], isLoading: true };
+const empty = { isLoading: false };
+
+vi.mock("@/hooks/use-notes", () => ({
+  useNotePageWithBlocks: () => mockPageData,
+  usePageAttachments: () => ({ attachments: [], ...empty }),
+  useLinkedNoteReferences: () => ({ references: [], ...empty }),
+  usePageTagMentions: () => ({ tags: [], ...empty }),
+}));
+vi.mock("@powersync/react", () => ({ useQuery: () => ({ data: [] }) }));
+vi.mock("@/hooks/use-property-definitions", () => ({ usePropertyDefinitions: () => ({ definitions: [], isLoading: false }) }));
+vi.mock("@/hooks/use-settled-timestamp", () => ({
+  useSettledTimestamp: () => null,
+}));
+vi.mock("@/lib/notes/notes", () => ({
+  deletePage: vi.fn(async () => undefined),
+  updatePageProperties: vi.fn(),
+  updatePageTitle: vi.fn(),
+  normalizeNotePageTitle: (t: string) => t.trim(),
+}));
+vi.mock("@/lib/powersync/db", () => ({ db: { execute: vi.fn(async () => undefined) } }));
+// Deleting a page raises an undo toast; the shell isn't rendered inside the provider here.
+vi.mock("@/components/toast/ToastProvider", () => ({ useToast: () => ({ toast: vi.fn() }) }));
+
+let liveEditor: Editor | null = null;
+vi.mock("@/components/notes/page/NotesEditorContent", () => ({
+  NotesEditorContent: ({ foot, onSingleEditorChange }: { foot: React.ReactNode; onSingleEditorChange: (editor: Editor | null) => void }) => {
+    React.useEffect(() => onSingleEditorChange(liveEditor), [onSingleEditorChange]);
+    return React.createElement("div", { "data-testid": "editor-content" }, foot);
+  },
+}));
+// A note that links here is among the references already, so it isn't counted twice.
+vi.mock("@/hooks/use-links", () => ({ useBacklinks: () => [{ kind: "note", id: "n", label: "N" }, { kind: "task", id: "t", label: "T" }, { kind: "quote", id: "q", label: "Q" }] }));
+vi.mock("@/components/notes/page/NoteFoot", () => ({
+  NoteFoot: ({ blockCount }: { blockCount: number }) => React.createElement("div", { "data-testid": "foot" }, blockCount),
+}));
+vi.mock("@/components/notes/NotesPageSkeleton", () => ({
+  NotesEditorMainSkeleton: () => React.createElement("div", { "data-testid": "skeleton" }),
+}));
+
+function page(id: string): NotePageRow {
+  return { id, user_id: "u1", title: "Project", properties: "{}", created_at: "2026-07-18T00:00:00.000Z", updated_at: "2026-07-18T00:00:00.000Z", deleted_at: null };
+}
+function block(id: string, node: unknown, over: Partial<NoteBlockRow> = {}): NoteBlockRow {
+  return { id, user_id: "u1", page_id: "page-1", parent_block_id: null, type: "text", content: serializeNoteDocument({ type: "doc", content: [node] }), sort_rank: "a0", updated_at: "2026-07-18T00:00:00.000Z", deleted_at: null, ...over };
+}
+
+async function renderShell() {
+  const { NotePageShell } = await import("@/components/notes/page/NotePageShell");
+  const container = document.createElement("div");
+  let handle: NotePageShellHandle | null = null;
+  let root: Root | null = null;
+  const scroller = { current: document.createElement("div") };
+  await act(async () => {
+    root = createRoot(container);
+    root.render(React.createElement(NotePageShell, {
+      pageId: "page-1",
+      notePageTitles: [],
+      notePageIdByTitle: new Map<string, string>(),
+      onNavigateToPage: vi.fn(),
+      onCloseDeleteDialog: vi.fn(),
+      onDeleteSuccess: vi.fn(),
+      onStateChange: (h: NotePageShellHandle) => { handle = h; },
+      scrollRef: scroller,
+      isOutlineOpen: false,
+      onOutlineOpenChange: vi.fn(),
+    }));
+  });
+  await act(async () => { await Promise.resolve(); });
+  return { container, root: root!, getHandle: () => handle };
+}
+
+afterEach(() => {
+  mockPageData = { page: null, blocks: [], isLoading: true };
+  liveEditor?.destroy();
+  liveEditor = null;
+});
+
+describe("NotePageShell (single-editor)", () => {
+  it("mounts the editor with the outline beside it and the foot under it", async () => {
+    mockPageData = {
+      page: page("page-1"),
+      isLoading: false,
+      blocks: [
+        block("b2", { type: "paragraph", content: [{ type: "text", text: "Intro" }] }, { sort_rank: "a1" }),
+        block("b1", { type: "heading", attrs: { level: 1 }, content: [{ type: "text", text: "Heading" }] }, { sort_rank: "a0" }),
+        block("b3", { type: "paragraph", content: [{ type: "text", text: "Nested" }] }, { parent_block_id: "b2", sort_rank: "a0" }),
+      ],
+    };
+    liveEditor = new Editor({ extensions: buildNoteEditorExtensions(), content: assembleDoc(mockPageData.blocks as never) as never });
+    const { container, root } = await renderShell();
+
+    // Reached the editor, not the loading skeleton.
+    expect(container.querySelector("[data-testid=editor-content]")).not.toBeNull();
+    expect(container.querySelector("[data-testid=skeleton]")).toBeNull();
+
+    expect(container.querySelector("[data-testid=foot]")?.textContent).toBe("3");
+    const outline = [...container.querySelectorAll('nav[aria-label="In this note"] button')].map((row) => row.textContent);
+    expect(outline).toEqual(["Heading", "Linked from 2"]);
+
+    await act(async () => { root.unmount(); });
+  });
+
+  it("shows the skeleton while the page is loading", async () => {
+    mockPageData = { page: null, blocks: [], isLoading: true };
+    const { container, root } = await renderShell();
+    expect(container.querySelector("[data-testid=skeleton]")).not.toBeNull();
+    expect(container.querySelector("[data-testid=editor-content]")).toBeNull();
+    await act(async () => { root.unmount(); });
+  });
+
+  it("holds the foot back until the text is there to stand under", async () => {
+    mockPageData = { page: page("page-1"), isLoading: false, blocks: [] };
+    const { container, root } = await renderShell();
+    expect(container.querySelector("[data-testid=editor-content]")).not.toBeNull();
+    expect(container.querySelector("[data-testid=foot]")).toBeNull();
+    await act(async () => { root.unmount(); });
+  });
+
+  it("says so when the page isn't on this device", async () => {
+    mockPageData = { page: null, blocks: [], isLoading: false };
+    const { container, root } = await renderShell();
+    expect(container.textContent).toContain("This note isn't on this device.");
+    await act(async () => { root.unmount(); });
+  });
+
+  it("runs the tools at the note's end until the caret has been in the text", async () => {
+    // Scrolling the caret into view measures it, which jsdom can't do.
+    Range.prototype.getClientRects = () => [new DOMRect()] as unknown as DOMRectList;
+    Range.prototype.getBoundingClientRect = () => new DOMRect();
+    const paragraph = (text: string) => ({ type: "paragraph", content: [{ type: "text", text }] });
+    const blocks = [block("b1", paragraph("one"), { sort_rank: "a0" }), block("b2", paragraph("two"), { sort_rank: "a1" })];
+    mockPageData = { page: page("page-1"), isLoading: false, blocks };
+    const element = document.createElement("div");
+    document.body.appendChild(element);
+    liveEditor = new Editor({ element, extensions: buildNoteEditorExtensions(), content: assembleDoc(blocks as never) as never });
+    const text = () => liveEditor!.state.doc.children.map((node) => `${node.firstChild!.type.name}:${node.textContent}`);
+
+    const { root, getHandle } = await renderShell();
+    act(() => getHandle()!.insertBlock());
+    expect(text()).toEqual(["paragraph:one", "paragraph:two", "paragraph:/"]);
+    act(() => getHandle()!.insertBlock());
+    expect(text()).toEqual(["paragraph:one", "paragraph:two", "paragraph:"]);
+
+    // Now it has been: the tool works on the caret's own line.
+    act(() => { liveEditor!.commands.setTextSelection(3); });
+    act(() => getHandle()!.toggleChecklist());
+    expect(text()[0]).toBe("taskLine:one");
+    act(() => { liveEditor!.commands.setTextSelection(5); });
+    act(() => getHandle()!.startLink());
+    expect(text()[0]).toBe("taskLine:one [[");
+    await act(async () => { root.unmount(); });
+  });
+});
