@@ -1,30 +1,92 @@
 # Dash for Android
 
-The Android shell for [Dash](https://github.com/athul7744/dash): tasks, time tracking, notes, quotes, bookmarks and events in one app.
+A personal productivity workspace for your phone. Tasks, time tracking, notes, quotes, bookmarks, and events, all in one place. It works offline, with no account and no server, and syncs across devices if you want it to.
 
-It works on its own. Everything stays on the phone, with no account and no server. If you want your data on more than one device, turn on cloud sync in **Settings → Storage** with your own Supabase and PowerSync projects.
+This is the Android app of [Dash](https://github.com/athul7744/dash), which runs in a browser.
 
-## Set up sync (optional)
+<p align="center">
+  <img src="web/docs/screenshots/dash-phone.webp" width="30%" alt="The home screen: a ring of the day’s hours around a greeting, with search and mood below">
+  <img src="web/docs/screenshots/dash-sections-phone.webp" width="30%" alt="The dashboard scrolled down to the quote of the day, a bookmark to revisit and today’s tasks">
+  <img src="web/docs/screenshots/light-dash-phone.webp" width="30%" alt="The home screen in light mode">
+</p>
 
-1. Follow sections 1 and 2 of Dash's [setup guide](https://github.com/athul7744/dash/blob/main/SETUP.md) to make the Supabase and PowerSync projects. You don't need Vercel or the push notifications section.
-2. In the app, open **Settings → Storage → Set up cloud sync** and enter the Supabase project URL, the publishable key and the PowerSync instance URL. Never enter a secret key.
-3. Sign in with the user you added in Supabase. The app shows what will happen to your data before it changes anything.
+## What It Does
 
-To change the server, key, PowerSync address or account later, use **Edit cloud sync** in the same place.
+### Widgets
 
-## Backup
+Long-press the home screen, choose **Widgets**, then **Dash**.
 
-Everything is under **Settings → Backup**:
+<p align="center">
+  <img src="docs/screenshots/widgets.webp" width="45%" alt="The five widgets in dark mode: quick add, mood, your day, today’s tasks and the quote of the day">
+</p>
 
-- **Back up now** saves one zip where you choose: this phone, Google Drive or any other place Android lists.
-- **Daily backup** keeps one file up to date, the first time you open Dash each day. Each backup replaces the last.
-- **Restore a backup** puts one back, on this phone or a new one. It is off while cloud sync is on.
+- **Today's tasks**: what is due and overdue, with a tick for each
+- **Your day**: today's tracked hours as a ring
+- **Mood**: one tap records today's mood, a second tap clears it
+- **Quote of the day**: the same quote Dash shows
+- **Quick add**: capture, or a new task, note, quote or bookmark
 
-The zip isn't encrypted.
+All can be resized, and they follow the phone's light or dark theme. A tick or a mood shows at once. If Dash is closed, it is saved and synced when you next open Dash.
 
-## Build
+### Dashboard and search
 
-You need Bun, JDK 21 and the Android SDK (platform 36). `web/` holds Dash's web code, which the app bundles; `android/` is the native project.
+The home screen opens on today: a ring of its 24 hours in the colors of what you logged, a search field, a row of dots to rate your mood, and one suggestion for what to do next. Scroll down for a quote, a bookmark to revisit, today's tasks, your hours and the week's journal.
+
+Search covers every task, note, bookmark, quote and event, including the words inside your notes, and forgives a small typo.
+
+### Tasks and tags
+
+Subtasks, tags, due dates and priorities, grouped by when they are due. Swipe a task right to finish it; Undo takes it back. One set of tags works across tasks, notes, bookmarks, events and highlighted days.
+
+<p align="center">
+  <img src="web/docs/screenshots/tasks-phone.webp" width="30%" alt="Open tasks grouped into overdue, today, upcoming and no date">
+  <img src="web/docs/screenshots/search-phone.webp" width="30%" alt="Search results for “run”, grouped into tasks, notes and bookmarks">
+  <img src="web/docs/screenshots/tag-phone.webp" width="30%" alt="The Travel tag, with its notes, tasks and bookmarks">
+</p>
+
+### Tracker
+
+Pick an activity and drag across the hours to log your time. Rate your mood each day, write a journal entry, and see a year of hours or moods at a glance.
+
+<p align="center">
+  <img src="web/docs/screenshots/tracker-week-phone.webp" width="30%" alt="A week of logged hours, colored by activity">
+  <img src="web/docs/screenshots/tracker-activity-phone.webp" width="30%" alt="A year of hours, one row a day">
+  <img src="web/docs/screenshots/tracker-mood-phone.webp" width="30%" alt="A year of moods, month by month">
+</p>
+
+### Notes
+
+Nested blocks, markdown shortcuts, slash commands, tables, code, math, images and files. Type `[[` in any item to link it to any other, and see the links as a graph.
+
+<p align="center">
+  <img src="web/docs/screenshots/notes-phone.webp" width="30%" alt="Notes in the gallery view">
+  <img src="web/docs/screenshots/note-phone.webp" width="30%" alt="A note with a banner, tags, headings and links">
+  <img src="web/docs/screenshots/graph-phone.webp" width="30%" alt="The graph of links between items">
+</p>
+
+### Quotes, bookmarks and events
+
+Keep lines worth remembering and links to read later; one of each comes back every day. An event keeps the history of something that repeats, works out when it is next due, and can add a task for it.
+
+<p align="center">
+  <img src="web/docs/screenshots/quotes-phone.webp" width="30%" alt="The quote of the day above the whole collection">
+  <img src="web/docs/screenshots/bookmarks-phone.webp" width="30%" alt="A bookmark to revisit above the saved links">
+  <img src="web/docs/screenshots/events-phone.webp" width="30%" alt="Events, each with how often it happens and when it is next due">
+</p>
+
+[Dash's README](https://github.com/athul7744/dash#readme) describes every feature in full. Two are for the web only: notifications, and sharing to Dash from another app.
+
+## How It Works
+
+Everything is saved in a database on the phone, so it is instant and needs no internet. You choose where else it goes:
+
+- **Nowhere**: the default. The header reads **Local**. Uninstalling Dash deletes everything, so keep a backup.
+- **A backup**: **Settings → Backup** saves one zip to the phone, Google Drive or any other place Android lists. **Daily backup** keeps one file up to date, the first time you open Dash each day. **Restore a backup** puts one back, on this phone or a new one; it is off while cloud sync is on. The zip isn't encrypted.
+- **Cloud sync**: **Settings → Storage** connects the app to your own Supabase and PowerSync projects. The app shows what will happen to your data before it changes anything. See [SETUP.md](SETUP.md#cloud-sync-optional).
+
+## Quick Start
+
+You need Bun, JDK 21 and the Android SDK (platform 36).
 
 ```bash
 cd web
@@ -35,19 +97,13 @@ cd ../android
 ./gradlew :app:assembleDebug
 ```
 
-No addresses or keys go into the build.
+See [SETUP.md](SETUP.md) for installing it, cloud sync and testing.
 
-## Test sync without a real account
+## Documentation
 
-`node scripts/fake-account.mjs` runs a stand-in account on this computer. Build with `./gradlew :app:assembleSwitchTest`, which installs beside the real app, and run `adb reverse tcp:4174 tcp:4174`. To try moving between two projects, start a second one as the script's first lines show. The script's first lines say what to enter.
-
-## Bring in changes from Dash
-
-`web/` is a copy of the [Dash](https://github.com/athul7744/dash) repo with the Android changes on top. To update it:
-
-```bash
-git subtree pull --prefix=web https://github.com/athul7744/dash.git main --squash
-```
+- [SETUP.md](SETUP.md): building, installing, cloud sync, and testing sync
+- [docs/PROJECT_GUIDE.md](docs/PROJECT_GUIDE.md): how the repo is laid out and what the native code does
+- [web/docs/PROJECT_GUIDE.md](web/docs/PROJECT_GUIDE.md): the app itself, for contributors
 
 ## License
 

@@ -19,6 +19,7 @@ This folder holds the project's Vitest suites and lightweight test helpers.
 - `tests/day/` — the day page.
 - `tests/highlights/` — the highlights registry, the year page, and pin placement.
 - `tests/shell/` — the app bar, menus, sheets, toasts, keyboard inset, and sign-in page.
+- `tests/widgets/` — the Android home-screen widgets: saving their taps, opening the screen they point at, and the rules their Java code repeats. `daily-quotes.csv` is also read by `WidgetLogicTest.java`.
 - `tests/tags/` — tag membership, tag edits, the tag pages, and the tag picker. `sqlite.helpers.ts` opens an in-memory SQLite with the tables of `AppSchema` (Node's own `node:sqlite`), so any suite whose point is its SQL can run that SQL for real.
 - `tests/setup/` — the jsdom setup and the guard that stops `bun test`.
 - `tests/shared/` — reusable fixtures, builders, and assertions shared across app groups (incl. the universal-capture classifier).
@@ -427,7 +428,7 @@ This folder holds the project's Vitest suites and lightweight test helpers.
   Covers quotes and bookmarks being listed newest first, in the query that applies the limit.
 
 - `tests/shell/sync-indicator.dom.test.tsx`
-  Covers the word the sync status reads in a header for each state, and its name where only the dot fits.
+  Covers the word the sync status reads in a header for each state, its name where only the dot fits, and offline mode showing only the search index.
 
 - `tests/shell/login.dom.test.tsx`
   Covers signing in and going where you were headed, and a refusal being announced.

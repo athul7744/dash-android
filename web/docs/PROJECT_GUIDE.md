@@ -79,7 +79,7 @@ Key runtime behavior:
 
 - `src/components/SyncIndicator.tsx`
   - Shows PowerSync's state as a dot and a word (Connected, Connecting, Syncing, Offline…) on every header. A retry after a failure still reads Offline. `compact` fits a header; `dotOnly` is for an open note's phone bar, which has no room for the word
-  - Its status popover also surfaces the search index state (`idle`/`building N/M`/`ready`/`unavailable`)
+  - Its status popover also surfaces the search index state (`idle`/`building N/M`/`ready`/`unavailable`). In offline mode it reads Local, and the popover has only the search index
 
 - `src/components/SettingsDialog.tsx`
   - One `Dialog`, so a bottom sheet on a phone. Groups in order: Appearance (theme), Display font, Notifications (web push), Motion (Moving background), Data (refused changes when there are any, check for updates, add starter activities and moods, import from Logseq, undo last import when there is one, Trash, reset local data), Account. The Android app has Storage (`src/components/settings/StorageSection.tsx`) in place of Notifications, updates and Account, and no reset while offline
@@ -847,6 +847,17 @@ A static export (`bun run build:android`, `NEXT_PUBLIC_BUILD_TARGET=android`) in
 **Storage modes** (`src/lib/shared/storage-mode.ts`): `offline`, the default, needs no account; `cloud` also connects PowerSync. Both use the same tables. The mode and the id that owns the rows are kept in the local-only `device_state` table, written in the same transaction that moves the rows, and copied to local storage because they are needed before the database opens. `initLocal` makes the copy match the database. `connectCloud` refuses unless the session is the device owner's.
 
 **The status and navigation bars**: the page draws behind them (`viewport-fit=cover`, Android build only), so anything at the top or bottom edge must clear `env(safe-area-inset-*)`. `SystemBarsTheme` sets their icon colour from Dash's theme, which can differ from the phone's.
+
+**The back button**: `MainActivity` first asks the page (`AndroidBack`) to close the top dialog, sheet or menu, which it does by sending Escape. With nothing open it goes back in history, and from the first screen it leaves Dash running in the background. A new overlay needs a `dialog`, `alertdialog`, `menu` or `listbox` role and must close on Escape.
+
+**The home-screen widgets** (`DashWidget.java` and the five classes that extend it; `src/lib/shared/widget.ts`): today's tasks, the day ring, mood, quote of the day, and quick add.
+
+- They read the database file themselves (`WidgetData`), so they work while Dash is closed. They never write to it, since a write from there would miss the upload queue
+- A tick or a mood goes into a list on the phone (`WidgetActions`) and shows at once. `applyWidgetActions()` saves it through the app's own code: at once if Dash is running, otherwise when it next opens. The task keeps the time of the tap
+- `startWidgets()` redraws a widget when its tables change. Android also redraws each one about every 30 minutes, which moves the ring's dot and brings in the new day
+- A tap that opens Dash carries a route from the list in `MainActivity`. `WidgetLinks` follows it while Dash runs; from closed, Android loads the route
+- Widgets follow the phone's theme, not Dash's. Their colours are in `values/widget_colors.xml` and `values-night/`, copied from `globals.css`
+- `Palette.java` and the quote pick in `WidgetLogic.java` repeat rules from the web code. `tests/widgets/native-copies.test.ts` fails if either side moves alone
 
 **The cloud switch** (`src/lib/cloud-switch/`, `src/components/settings/`):
 
