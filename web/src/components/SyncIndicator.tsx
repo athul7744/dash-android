@@ -97,7 +97,7 @@ export function SyncIndicator({ compact = false, dotOnly = false }: { compact?: 
   if (offlineOnly) {
     // Not a fault: this device was told to keep its data to itself.
     dotColor = "bg-muted-foreground";
-    label = "On device";
+    label = "Local";
   } else if (isConnecting) {
     dotColor = "bg-amber-500";
     label = "Connecting";
@@ -130,8 +130,13 @@ export function SyncIndicator({ compact = false, dotOnly = false }: { compact?: 
         {label === "Offline" && !compact && !dotOnly ? <WifiOff className="h-3 w-3" aria-hidden /> : null}
         {dotOnly ? null : <span className={cn("transition-opacity duration-500 ease-out", compact && "sm:max-md:hidden")}>{label}</span>}
       </PopoverTrigger>
-      <PopoverContent className="w-64 p-3" align="start">
-        <div className="flex flex-col gap-3">
+      <PopoverContent className={cn("p-3", offlineOnly ? "w-52" : "w-64")} align="start">
+        {offlineOnly ? (
+          <div className="flex justify-between gap-3 text-xs">
+            <span className="font-medium text-foreground">Search index</span>
+            <span className="capitalize text-muted-foreground">{searchIndexValue}</span>
+          </div>
+        ) : <div className="flex flex-col gap-3">
           <div className="flex flex-col gap-1">
             <p className="text-xs font-medium text-foreground">Sync status</p>
             <div className="flex items-center gap-2 text-xs text-muted-foreground">
@@ -139,7 +144,7 @@ export function SyncIndicator({ compact = false, dotOnly = false }: { compact?: 
               <span className="flex-1">
                 {syncing ? "Syncing changes…" : label}
               </span>
-              {offlineOnly ? null : <button
+              <button
                 onClick={() => reconnectCloud()}
                 type="button"
                 className="-my-2 -mr-2 grid size-11 place-items-center rounded-full text-muted-foreground transition-colors outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring sm:size-9"
@@ -147,7 +152,7 @@ export function SyncIndicator({ compact = false, dotOnly = false }: { compact?: 
                 aria-label="Reconnect"
               >
                 <RefreshCw className="h-4 w-4" />
-              </button>}
+              </button>
             </div>
             {lastSyncedAt && (
               <p className="text-[13px] text-muted-foreground ml-4">
@@ -181,7 +186,7 @@ export function SyncIndicator({ compact = false, dotOnly = false }: { compact?: 
               </div>
             ))}
           </div>
-        </div>
+        </div>}
       </PopoverContent>
     </Popover>
   );
