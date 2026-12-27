@@ -2,6 +2,7 @@ import { registerPlugin, type PluginListenerHandle } from "@capacitor/core";
 
 import { db } from "@/lib/powersync/db";
 import type { Task } from "@/lib/powersync/AppSchema";
+import { materializeDueEvents, materializeOccurrence } from "@/lib/events/materialize";
 import { flushAllUpdates } from "@/lib/shared/debounced-update";
 import { logger } from "@/lib/shared/logger";
 import { IS_ANDROID_BUILD } from "@/lib/shared/storage-mode";
@@ -20,6 +21,8 @@ interface WidgetAction {
   key: string;
   value: boolean | number | null;
   at: number;
+  /** `event id/yyyy-MM-dd` for a task that event had still to add. */
+  from?: string;
 }
 
 type WidgetKind = "tasks" | "tracker" | "quotes";
@@ -28,21 +31,37 @@ interface DashWidgetPlugin {
   refresh(options: { kind: WidgetKind }): Promise<void>;
   actions(): Promise<{ actions: WidgetAction[] }>;
   saved(options: { key: string; at: number }): Promise<void>;
-  addListener(event: "action", listener: () => void): Promise<PluginListenerHandle>;
+  /** The installed app's version, such as `1.1`. */
+  version(): Promise<{ version: string }>;
+  /** What to do while Dash is closed. */
+  plan(options: { sync: boolean; backup: boolean }): Promise<void>;
+  /** The work a "work" event asked for is done. */
+  worked(): Promise<void>;
+  addListener(event: "action" | "work", listener: () => void): Promise<PluginListenerHandle>;
   addListener(event: "open", listener: (data: { route: string }) => void): Promise<PluginListenerHandle>;
 }
 
 export const DashWidget = registerPlugin<DashWidgetPlugin>("DashWidget");
 
-/** What each widget shows. Blocks change on every pause in typing, so quotes wait longer. */
+/**
+ * What each widget shows. A change waits the whole throttle before it is told, so
+ * keep it short; the native side joins changes that come faster than it draws.
+ * Blocks change on every pause in typing, so quotes wait longer.
+ */
 const WATCHED: { kind: WidgetKind; tables: string[]; throttleMs: number }[] = [
-  { kind: "tasks", tables: ["tasks"], throttleMs: 500 },
-  { kind: "tracker", tables: ["time_logs", "activity_types", "daily_ratings", "moods"], throttleMs: 1000 },
-  { kind: "quotes", tables: ["blocks"], throttleMs: 10_000 },
+  { kind: "tasks", tables: ["tasks"], throttleMs: 50 },
+  { kind: "tracker", tables: ["time_logs", "activity_types", "daily_ratings", "moods"], throttleMs: 50 },
+  { kind: "quotes", tables: ["blocks"], throttleMs: 1000 },
 ];
 
-async function applyTask(id: string, done: boolean, at: Date): Promise<void> {
-  const task = await db.getOptional<Task>("SELECT * FROM tasks WHERE id = ?", [id]);
+async function applyTask(id: string, done: boolean, at: Date, from?: string): Promise<void> {
+  const find = () => db.getOptional<Task>("SELECT * FROM tasks WHERE id = ?", [id]);
+  let task = await find();
+  if (!task && done && from) {
+    const [eventId, day] = from.split("/");
+    await materializeOccurrence(eventId, day);
+    task = await find();
+  }
   const next = done ? "completed" : "pending";
   // Deleted, in the trash, or already so: there is nothing left to do.
   if (!task || task.state === next || !["pending", "completed"].includes(task.state ?? "")) return;
@@ -59,12 +78,15 @@ async function applyAll(): Promise<void> {
   if (actions.length === 0) return;
   // An edit still in memory must land first, or the rows read below are old.
   await flushAllUpdates();
-  for (const { key, value, at } of actions) {
+  // Oldest first: an event's next task follows from when the one before was done.
+  for (const { key, value, at, from } of actions.sort((a, b) => a.at - b.at)) {
     const [kind, id] = key.split(":");
     try {
-      if (kind === "task") await applyTask(id, value === true, new Date(at));
+      if (kind === "task") await applyTask(id, value === true, new Date(at), from);
       else if (kind === "mood") await setDailyRating(id, value as number | null);
       await flushAllUpdates();
+      // Logs it on its event before a later tap moves that event on.
+      if (from) await materializeDueEvents();
       await DashWidget.saved({ key, at });
     } catch (error) {
       logger.error("Failed to save a widget tap", error);
@@ -80,9 +102,17 @@ export function applyWidgetActions(): Promise<void> {
   return applying;
 }
 
+declare global {
+  interface Window {
+    /** `MainActivity` calls this the moment Dash leaves the screen. */
+    dashPause?: () => void;
+  }
+}
+
 /** Keeps the widgets current and saves their taps while Dash runs. Call once the database is open. Android only. */
 export function startWidgets(): void {
   if (!IS_ANDROID_BUILD) return;
+  window.dashPause = () => void flushAllUpdates();
   void applyWidgetActions();
   void DashWidget.addListener("action", () => void applyWidgetActions());
   // Android can hold back a page it has paused, so look again on return.

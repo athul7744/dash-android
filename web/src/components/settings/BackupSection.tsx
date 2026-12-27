@@ -17,7 +17,7 @@ import { RowAction, Rows, SettingsSection } from "./rows";
 const useDaily = () => parseDaily(useSyncExternalStore(onDailyBackupChange, storedDaily, () => null));
 
 function dailyHint(daily: DailyBackup | null): string {
-  if (!daily) return "Off. Saves a copy each day you open Dash.";
+  if (!daily) return "Off. Saves a copy each day.";
   if (daily.failure) return `The last try failed, ${formatWhen(daily.failure.at)}.`;
   return daily.savedAt ? `On ${daily.place}. Last saved ${formatWhen(daily.savedAt)}.` : `On ${daily.place}. Nothing saved yet.`;
 }
@@ -77,8 +77,8 @@ function Daily({ close }: { close: () => void }) {
         <>
           <DialogDescription>
             {daily
-              ? `Saves to one file on ${daily.place}, the first time you open Dash each day. ${daily.savedAt ? `Last saved ${formatWhen(daily.savedAt)}.` : "Nothing is saved yet."}`
-              : "Saves everything to one file, the first time you open Dash each day. Choose where it goes: this phone, Drive or another place. Each backup replaces the last."}
+              ? `Saves to one file on ${daily.place}, once a day, even while Dash is closed. ${daily.savedAt ? `Last saved ${formatWhen(daily.savedAt)}.` : "Nothing is saved yet."}`
+              : "Saves everything to one file, once a day, even while Dash is closed. Choose where it goes: this phone, Drive or another place. Each backup replaces the last."}
           </DialogDescription>
           {daily?.missing ? <p className="text-sm">{daily.missing} {daily.missing === 1 ? "file isn't" : "files aren't"} on this device and couldn&apos;t download, so the backup lacks {daily.missing === 1 ? "it" : "them"}.</p> : null}
           {daily?.failure || error ? <p role="alert" className="rounded-2xl bg-muted px-4 py-3 text-sm">{error || daily?.failure?.reason}</p> : null}

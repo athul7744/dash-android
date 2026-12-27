@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { PowerSyncContext } from '@powersync/react';
 import { db, initLocal, connectCloud } from '@/lib/powersync/db';
 import { logger } from '@/lib/shared/logger';
+import { startBackground } from '@/lib/shared/background';
 import { startWidgets } from '@/lib/shared/widget';
 import { AppBootSkeleton } from '@/components/AppBootSkeleton';
 
@@ -20,6 +21,7 @@ export function PowerSyncProvider({ children }: { children: React.ReactNode }) {
       .then(() => {
         setLocalReady(true);
         startWidgets();
+        startBackground();
         // Phase 2: Connect to cloud in background — doesn't block UI
         connectCloud().catch((err) =>
           logger.error("PowerSync cloud connect failed:", err)

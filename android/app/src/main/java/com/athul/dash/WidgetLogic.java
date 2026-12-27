@@ -19,12 +19,19 @@ final class WidgetLogic {
         final String title;
         final long due;
         final boolean done;
+        /** `event id/yyyy-MM-dd` for a task that event has still to add, else null. */
+        final String from;
 
         Task(String id, String title, long due, boolean done) {
+            this(id, title, due, done, null);
+        }
+
+        Task(String id, String title, long due, boolean done, String from) {
             this.id = id;
             this.title = title;
             this.due = due;
             this.done = done;
+            this.from = from;
         }
     }
 
@@ -79,7 +86,7 @@ final class WidgetLogic {
         for (Task task : tasks) {
             Boolean tick = ticks.get(task.id);
             boolean isDone = tick != null ? tick : task.done;
-            (isDone ? done : open).add(new Task(task.id, task.title, task.due, isDone));
+            (isDone ? done : open).add(new Task(task.id, task.title, task.due, isDone, task.from));
         }
         open.addAll(done);
         return open;

@@ -8,6 +8,7 @@ import { PowerSyncProvider } from "@/components/powersync-provider";
 import { CaptureProvider } from "@/components/capture/CaptureProvider";
 import { WidgetLinks } from "@/components/capture/WidgetLinks";
 import { DailyBackupWatcher } from "@/components/DailyBackupWatcher";
+import { ReleaseWatcher } from "@/components/ReleaseWatcher";
 import { AppUpdateWatcher } from "@/components/AppUpdateWatcher";
 import { FlushOnHide } from "@/components/FlushOnHide";
 import { CommandPaletteProvider } from "@/components/command/CommandPaletteProvider";
@@ -102,6 +103,7 @@ export default function RootLayout({
               {/* Inside the toast provider: an update offer is a toast. */}
               <AppUpdateWatcher />
               <DailyBackupWatcher />
+              <ReleaseWatcher />
               <CaptureProvider>
                 <WidgetLinks />
                 <CommandPaletteProvider>

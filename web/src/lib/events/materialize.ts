@@ -173,6 +173,39 @@ export async function trackCompletionLog(taskId: string): Promise<() => Promise<
   };
 }
 
+/**
+ * Makes the task of one occurrence, for a widget tick on a task the reconciler had
+ * still to make. The day is the one the widget showed, which may be past by now.
+ */
+export async function materializeOccurrence(eventId: string, key: string): Promise<void> {
+  // One at a time with the reconciler, which may be making the same task.
+  while (inFlight) await inFlight.catch(() => {});
+  inFlight = (async () => {
+    const row = await db.getOptional<{ content: string | null }>(`SELECT content FROM blocks WHERE id = ? AND type = ? AND deleted_at IS NULL LIMIT 1`, [eventId, EVENT_BLOCK_TYPE]);
+    const [year, month, day] = key.split("-").map(Number);
+    return row ? makeTask(eventId, parseEventContent(row.content), { key, occurrence: new Date(year, month - 1, day) }) : 0;
+  })().finally(() => {
+    inFlight = null;
+  });
+  await inFlight;
+}
+
+/** Returns how many tasks it made: none if another device or an earlier pass did. */
+async function makeTask(eventId: string, thing: EventContent, due: { key: string; occurrence: Date }): Promise<number> {
+  const taskId = scheduledTaskId(eventId, due.key);
+  const exists = await db.getOptional<{ id: string }>(`SELECT id FROM tasks WHERE id = ? LIMIT 1`, [taskId]);
+  if (!exists) {
+    await createTask({
+      id: taskId,
+      ...scheduledTaskFields(thing),
+      dueDate: due.occurrence,
+      tags: await eventTagIds(eventId),
+    });
+  }
+  await markMaterialized(eventId, due.key, taskId);
+  return exists ? 0 : 1;
+}
+
 async function runMaterialize(): Promise<number> {
   const userId = await getCurrentUserId();
   if (!userId) return 0;
@@ -197,8 +230,8 @@ async function runMaterialize(): Promise<number> {
 
     // (1) Complete → log: the last materialized task was finished.
     if (thing.lastTaskId && thing.lastMaterializedKey && thing.lastLoggedKey !== thing.lastMaterializedKey) {
-      const task = await db.getOptional<{ state: string; updated_at: string | null }>(
-        `SELECT state, updated_at FROM tasks WHERE id = ? LIMIT 1`,
+      const task = await db.getOptional<{ state: string; completed_at: string | null; updated_at: string | null }>(
+        `SELECT state, completed_at, updated_at FROM tasks WHERE id = ? LIMIT 1`,
         [thing.lastTaskId],
       );
       if (task?.state === "completed") {
@@ -206,7 +239,7 @@ async function runMaterialize(): Promise<number> {
         // source "task"; a scheduled task logs as "schedule".
         const source: OccurrenceSource = thing.lastMaterializedKey.startsWith("manual:") ? "task" : "schedule";
         const occId = completionLogId(subjectId, thing.lastMaterializedKey);
-        await logOccurrence(subjectId, { id: occId, at: task.updated_at ?? now.toISOString(), source, subjectKind });
+        await logOccurrence(subjectId, { id: occId, at: task.completed_at ?? task.updated_at ?? now.toISOString(), source, subjectKind });
         await markLogged(row.id, thing.lastMaterializedKey);
       }
     }
@@ -240,19 +273,7 @@ async function runMaterialize(): Promise<number> {
       if (prev && prev.state === "pending") continue;
     }
 
-    const taskId = scheduledTaskId(row.id, due.key);
-    const exists = await db.getOptional<{ id: string }>(`SELECT id FROM tasks WHERE id = ? LIMIT 1`, [taskId]);
-    if (!exists) {
-      await createTask({
-        id: taskId,
-        ...scheduledTaskFields(thing),
-        dueDate: due.occurrence,
-        tags: await eventTagIds(row.id),
-      });
-      created += 1;
-    }
-
-    await markMaterialized(row.id, due.key, taskId);
+    created += await makeTask(row.id, thing, due);
   }
 
   return created;

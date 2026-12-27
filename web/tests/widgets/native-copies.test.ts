@@ -4,6 +4,11 @@
 
 import { readFileSync } from "node:fs";
 
+import { v5 as uuidv5 } from "uuid";
+
+import { EVENTS_KEY } from "@/lib/events/events";
+import { dueOccurrence, type EventSchedule } from "@/lib/events/schedule";
+import { SYSTEM_PAGE_NAMESPACE, systemPageId } from "@/lib/notes/system-pages";
 import { pickDailyQuote } from "@/lib/quotes/daily";
 import type { Quote } from "@/lib/quotes/quotes";
 import { ITEM_COLOR_PALETTE } from "@/lib/shared/item-colors";
@@ -41,4 +46,26 @@ it("picks the quotes the native widget is tested against", () => {
     const quotes = Array.from({ length: Number(count) }, (_, i) => ({ id: String(i), favorite: i < Number(favorites) }) as Quote);
     expect(pickDailyQuote(quotes, new Date(y, m - 1, d, 12))?.id, line).toBe(pick);
   }
+});
+
+/**
+ * EventLogicTest.kt reads the same file. Each line: today, schedule, lead days, the
+ * last day made, the last day logged, then the day due and its task's id.
+ */
+it("finds the event tasks the native side is tested against", () => {
+  const day = (key: string) => { const [y, m, d] = key.split("-").map(Number); return new Date(y, m - 1, d, 15); };
+  const lines = readFileSync("tests/widgets/due-events.csv", "utf8").trim().split(/\r?\n/);
+  expect(lines.length).toBeGreaterThan(100);
+  for (const line of lines) {
+    const [today, freq, a, b, daysBefore, lastKey, last, ...wanted] = line.split(",");
+    const schedule = {
+      once: { freq, date: a }, weekly: { freq, weekday: +a }, monthly: { freq, day: +a }, yearly: { freq, month: +a, day: +b }, interval: { freq, days: +a },
+    }[freq] as EventSchedule;
+    const due = dueOccurrence({ schedule, daysBefore: +daysBefore, lastMaterializedKey: lastKey || null, lastOccurrence: last ? day(last) : null }, day(today));
+    expect([line, due?.key ?? "", due ? uuidv5(`event-1:${due.key}`, SYSTEM_PAGE_NAMESPACE) : ""]).toEqual([line, ...wanted]);
+  }
+});
+
+it("finds the events page where EventLogicTest.kt does", () => {
+  expect(systemPageId("user-1", "event", EVENTS_KEY)).toBe("aff9af76-c527-548f-aeaa-8c812fb52e92");
 });

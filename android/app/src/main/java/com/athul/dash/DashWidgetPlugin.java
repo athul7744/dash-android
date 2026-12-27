@@ -1,5 +1,7 @@
 package com.athul.dash;
 
+import android.content.Context;
+import android.content.pm.PackageManager;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -17,6 +19,8 @@ public class DashWidgetPlugin extends Plugin {
     @Override
     public void load() {
         running = this;
+        // Force-stopping an app cancels its alarms, so set them each time it opens.
+        Live.INSTANCE.start(getContext());
     }
 
     @Override
@@ -27,13 +31,7 @@ public class DashWidgetPlugin extends Plugin {
     /** Redraws the widgets that show `kind`: "tasks", "tracker" or "quotes". */
     @PluginMethod
     public void refresh(PluginCall call) {
-        String kind = call.getString("kind", "");
-        if ("tasks".equals(kind)) new TaskWidget().refresh(getContext());
-        if ("tracker".equals(kind)) {
-            new RingWidget().refresh(getContext());
-            new MoodWidget().refresh(getContext());
-        }
-        if ("quotes".equals(kind)) new QuoteWidget().refresh(getContext());
+        Live.INSTANCE.changed(getContext(), call.getString("kind", ""));
         call.resolve();
     }
 
@@ -59,9 +57,37 @@ public class DashWidgetPlugin extends Plugin {
         call.resolve();
     }
 
-    static void tellApp() {
+    /** Has a tap saved: by Dash if it runs, else by a run without a screen. */
+    static void tellApp(Context context) {
         DashWidgetPlugin plugin = running;
         if (plugin != null) plugin.notifyListeners("action", new JSObject());
+        Background.INSTANCE.soon(context);
+    }
+
+    /** Asks the page for what Background is for, now or once it listens. */
+    static void askToWork() {
+        DashWidgetPlugin plugin = running;
+        if (plugin != null) plugin.notifyListeners("work", new JSObject(), true);
+        else Background.INSTANCE.finished();
+    }
+
+    @PluginMethod
+    public void worked(PluginCall call) {
+        call.resolve();
+        getBridge().executeOnMainThread(Background.INSTANCE::finished);
+    }
+
+    /** The installed app's `version`, such as 1.1. */
+    @PluginMethod
+    public void version(PluginCall call) throws PackageManager.NameNotFoundException {
+        call.resolve(new JSObject().put("version", getContext().getPackageManager().getPackageInfo(getContext().getPackageName(), 0).versionName));
+    }
+
+    /** What to do while Dash is closed: `sync`, `backup`. */
+    @PluginMethod
+    public void plan(PluginCall call) {
+        Background.INSTANCE.plan(getContext(), call.getBoolean("sync", false), call.getBoolean("backup", false));
+        call.resolve();
     }
 
     /** Asks the web app to go to a route, now or once it listens. */

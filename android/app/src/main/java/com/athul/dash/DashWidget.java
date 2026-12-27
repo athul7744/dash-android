@@ -40,7 +40,10 @@ abstract class DashWidget extends AppWidgetProvider {
 
     @Override
     public void onUpdate(Context context, AppWidgetManager manager, int[] ids) {
-        inBackground(() -> draw(context, manager, ids));
+        inBackground(() -> {
+            draw(context, manager, ids);
+            Live.INSTANCE.plan(context);
+        });
     }
 
     @Override
@@ -58,22 +61,16 @@ abstract class DashWidget extends AppWidgetProvider {
         inBackground(() -> {
             onTap(context, what);
             refresh(context);
-            DashWidgetPlugin.tellApp();
+            Reminders.INSTANCE.update(context);
+            DashWidgetPlugin.tellApp(context);
         });
     }
 
     private void inBackground(Runnable work) {
-        PendingResult pending = goAsync();
-        new Thread(() -> {
-            try {
-                work.run();
-            } finally {
-                pending.finish();
-            }
-        }).start();
+        Live.INSTANCE.run(goAsync(), work);
     }
 
-    /** Redraws every placed widget of this kind. */
+    /** Redraws every placed widget of this kind. Call on Live's thread. */
     void refresh(Context context) {
         AppWidgetManager manager = AppWidgetManager.getInstance(context);
         draw(context, manager, manager.getAppWidgetIds(new ComponentName(context, getClass())));
@@ -126,7 +123,9 @@ abstract class DashWidget extends AppWidgetProvider {
 
     /** Calls onTap with `what`. */
     PendingIntent tap(Context context, Uri what) {
-        Intent intent = new Intent(context, getClass()).setAction(ACTION_TAP).setData(what);
+        Intent intent = new Intent(context, getClass()).setAction(ACTION_TAP).setData(what)
+            // Without this Android may hold a tap back while the phone is busy.
+            .addFlags(Intent.FLAG_RECEIVER_FOREGROUND);
         return PendingIntent.getBroadcast(context, 0, intent, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
     }
 }

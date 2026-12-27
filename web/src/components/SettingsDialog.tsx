@@ -34,6 +34,8 @@ import { formatRelativeTime } from "@/lib/shared/utils";
 import { ROW, ROW_ACTION, RowAction, Rows, RowText, SettingsSection } from "@/components/settings/rows";
 import { RejectedUploadsRow } from "@/components/settings/RejectedUploads";
 import { BackupSection } from "@/components/settings/BackupSection";
+import { RemindersSection } from "@/components/settings/RemindersSection";
+import { UpdatesSection } from "@/components/settings/UpdatesSection";
 import { StorageSection } from "@/components/settings/StorageSection";
 import { ResetLocalDataDialog } from "@/components/ResetLocalDataDialog";
 import { useToast } from "@/components/toast/ToastProvider";
@@ -85,12 +87,12 @@ export function SettingsDialog({ open, onOpenChange, onImportLogseq }: SettingsD
         <div className="-mx-1 flex min-h-0 flex-col gap-6 overflow-y-auto overscroll-contain px-1 pb-1 max-sm:pb-[calc(env(safe-area-inset-bottom,0px)+1.25rem)]">
           <AppearanceSection />
           <DisplayFontSection />
-          {/* Web push needs a browser; the Android app has none. */}
-          {IS_ANDROID_BUILD ? null : <NotificationsSection open={open} />}
+          {/* Web push needs a browser; the Android app makes its own reminders. */}
+          {IS_ANDROID_BUILD ? <RemindersSection /> : <NotificationsSection open={open} />}
           <MotionSection />
           {IS_ANDROID_BUILD ? <><StorageSection /><BackupSection /></> : null}
           <DataSection onClose={onClose} onImportLogseq={onImportLogseq} />
-          {IS_ANDROID_BUILD ? null : <AccountSection onClose={onClose} />}
+          {IS_ANDROID_BUILD ? <UpdatesSection /> : <AccountSection onClose={onClose} />}
         </div>
       </DialogContent>
     </Dialog>

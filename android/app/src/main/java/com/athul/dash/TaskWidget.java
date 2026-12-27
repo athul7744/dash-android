@@ -17,7 +17,7 @@ public class TaskWidget extends DashWidget {
     @Override
     RemoteViews build(Context context, WidgetData data, Size size, Calendar now) {
         if (data == null) return message(context, R.string.widget_open_first, "/");
-        List<Task> tasks = WidgetLogic.withTicks(data.today(now), WidgetActions.ticks(context));
+        List<Task> tasks = TodayTasks.INSTANCE.read(context, data, now);
         int left = WidgetLogic.openCount(tasks);
         long today = WidgetLogic.midnight(now, 0);
 
@@ -40,7 +40,7 @@ public class TaskWidget extends DashWidget {
             );
             row.setOnClickPendingIntent(
                 R.id.task_tick,
-                tap(context, new Uri.Builder().scheme("task").opaquePart(task.id + (task.done ? "/open" : "/done")).build())
+                tap(context, new Uri.Builder().scheme("task").opaquePart(task.id + (task.done ? "/open" : "/done") + (task.from == null ? "" : "/" + task.from)).build())
             );
             if (task.done) {
                 row.setInt(R.id.task_title, "setPaintFlags", Paint.ANTI_ALIAS_FLAG | Paint.STRIKE_THRU_TEXT_FLAG);
@@ -54,7 +54,7 @@ public class TaskWidget extends DashWidget {
 
     @Override
     void onTap(Context context, Uri what) {
-        String[] parts = what.getSchemeSpecificPart().split("/");
-        WidgetActions.tick(context, parts[0], "done".equals(parts[1]));
+        String[] parts = what.getSchemeSpecificPart().split("/", 3);
+        WidgetActions.tick(context, parts[0], "done".equals(parts[1]), parts.length > 2 ? parts[2] : null);
     }
 }

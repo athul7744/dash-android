@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reminder_tasks_channel">Tasks due today</string>
+    <string name="reminder_time_channel">Log your time</string>
+    <string name="reminder_due">%1$d due today</string>
+    <string name="reminder_overdue">%1$d overdue</string>
+    <string name="reminder_both">%1$d due today, %2$d overdue</string>
+    <string name="reminder_done">Done</string>
+    <string name="reminder_time_title">Log your time</string>
+    <string name="reminder_time_text">Nothing logged in the last 2 hours.</string>
+</resources>

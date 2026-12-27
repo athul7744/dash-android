@@ -3,6 +3,7 @@ package com.athul.dash;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
+import android.webkit.CookieManager;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebView;
@@ -10,11 +11,22 @@ import androidx.activity.OnBackPressedCallback;
 import com.getcapacitor.Bridge;
 import com.getcapacitor.BridgeActivity;
 import com.getcapacitor.BridgeWebViewClient;
+import com.getcapacitor.Plugin;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 
 public class MainActivity extends BridgeActivity {
+
+    static final List<Class<? extends Plugin>> PLUGINS = Arrays.asList(
+        DashWidgetPlugin.class,
+        WebFetchPlugin.class,
+        BackupPlugin.class,
+        RemindersPlugin.class
+    );
+
+    /** Dash has a page of its own, on screen or behind. */
+    static boolean alive;
 
     private static final List<String> WIDGET_ROUTES = Arrays.asList(
         "/?capture=1",
@@ -29,20 +41,36 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
-        registerPlugin(DashWidgetPlugin.class);
-        registerPlugin(WebFetchPlugin.class);
-        registerPlugin(BackupPlugin.class);
+        // Before this page opens the database.
+        Background.INSTANCE.yield();
+        alive = true;
+        registerPlugins(PLUGINS);
         super.onCreate(savedInstanceState);
-        getBridge().setWebViewClient(new RoutedClient(getBridge()));
         boolean fresh = savedInstanceState == null && (getIntent().getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0;
-        String route = fresh ? widgetRoute(getIntent()) : null;
-        if (route != null) getBridge().getWebView().loadUrl(getBridge().getLocalUrl() + route);
+        String route = fresh ? wantedRoute(getIntent()) : null;
+        route(getBridge(), route);
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
                 goBack();
             }
         });
+    }
+
+    /** Teaches a page the app's routes, and sends it to one of them, if any. */
+    static void route(Bridge bridge, String route) {
+        bridge.setWebViewClient(new RoutedClient(bridge));
+        if (route != null) bridge.getWebView().loadUrl(bridge.getLocalUrl() + route);
+    }
+
+    @Override
+    public void onDestroy() {
+        // Android may keep the process, and a run without a screen needs the database free.
+        Background.INSTANCE.finished();
+        getBridge().getWebView().destroy();
+        Background.INSTANCE.closeDatabase(getBridge());
+        super.onDestroy();
+        alive = false;
     }
 
     /** Closes what is open on the page, else goes to the previous screen, else leaves Dash running behind. */
@@ -55,11 +83,26 @@ public class MainActivity extends BridgeActivity {
         });
     }
 
+    /** Has the page save edits still in memory now. It learns that it is hidden about a second later, and the widgets would lag. */
+    @Override
+    public void onPause() {
+        super.onPause();
+        getBridge().getWebView().evaluateJavascript("window.dashPause && window.dashPause()", null);
+        // The sign-in is a cookie. Android writes those late, and may end Dash first.
+        CookieManager.getInstance().flush();
+    }
+
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
-        String route = widgetRoute(intent);
+        String route = wantedRoute(intent);
         if (route != null) ((DashWidgetPlugin) getBridge().getPlugin("DashWidget").getInstance()).open(route);
+    }
+
+    /** The screen a widget or a share from another app asks for, if any. */
+    private String wantedRoute(Intent intent) {
+        String shared = Share.route(this, intent);
+        return shared != null ? shared : widgetRoute(intent);
     }
 
     /** Where a widget asked to go. Any app can start this activity, so only known routes count. */

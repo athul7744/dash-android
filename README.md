@@ -26,7 +26,24 @@ Long-press the home screen, choose **Widgets**, then **Dash**.
 - **Quote of the day**: the same quote Dash shows
 - **Quick add**: capture, or a new task, note, quote or bookmark
 
-All can be resized, and they follow the phone's light or dark theme. A tick or a mood shows at once. If Dash is closed, it is saved and synced when you next open Dash.
+All can be resized, and they follow the phone's light or dark theme. A tick or a mood shows at once, and so does a change you make in Dash. With cloud sync on, a tick or mood uploads within seconds even while Dash is closed; without it, Dash saves it when you next open it.
+
+### Share from other apps
+
+In any app, tap **Share**, then **Dash**, to keep a link or some text as a bookmark, task, note or quote. Dash guesses which, fills in the form, and saves when you say so.
+
+### Reminders
+
+**Settings → Reminders** has two, both off at first:
+
+- **Tasks due today**: once a day at a time you choose, with anything overdue
+- **Log your time**: every 2 hours between two times you choose, if you logged nothing in them
+
+The phone makes them itself, so they need no server and work while Dash is closed.
+
+### New versions
+
+Dash asks GitHub once a day if a newer version is out, and shows a link when there is. Install it over the old one and your data stays. **Settings → Updates** turns this off.
 
 ### Dashboard and search
 
@@ -74,14 +91,14 @@ Keep lines worth remembering and links to read later; one of each comes back eve
   <img src="web/docs/screenshots/events-phone.webp" width="30%" alt="Events, each with how often it happens and when it is next due">
 </p>
 
-[Dash's README](https://github.com/athul7744/dash#readme) describes every feature in full. Two are for the web only: notifications, and sharing to Dash from another app.
+[Dash's README](https://github.com/athul7744/dash#readme) describes every feature in full. One is for the web only: push notifications sent from a server.
 
 ## How It Works
 
 Everything is saved in a database on the phone, so it is instant and needs no internet. You choose where else it goes:
 
 - **Nowhere**: the default. The header reads **Local**. Uninstalling Dash deletes everything, so keep a backup.
-- **A backup**: **Settings → Backup** saves one zip to the phone, Google Drive or any other place Android lists. **Daily backup** keeps one file up to date, the first time you open Dash each day. **Restore a backup** puts one back, on this phone or a new one; it is off while cloud sync is on. The zip isn't encrypted.
+- **A backup**: **Settings → Backup** saves one zip to the phone, Google Drive or any other place Android lists. **Daily backup** keeps one file up to date once a day, even while Dash is closed. **Restore a backup** puts one back, on this phone or a new one; it is off while cloud sync is on. The zip isn't encrypted.
 - **Cloud sync**: **Settings → Storage** connects the app to your own Supabase and PowerSync projects. The app shows what will happen to your data before it changes anything. See [SETUP.md](SETUP.md#cloud-sync-optional).
 
 ## Quick Start

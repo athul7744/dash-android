@@ -11,8 +11,8 @@ import { BackupFiles } from "./native";
 /**
  * A backup once a day into one file the user chose, each replacing the last.
  *
- * It runs when Dash is opened or in use, not at a set hour: the files are in the
- * web view's own storage, which nothing can read while the app is closed. One
+ * It runs when Dash is in use, or without a screen while it is closed
+ * (`lib/shared/background.ts`). One
  * file and not a folder of dated ones, because Drive lets no app write to a
  * folder without a Google sign-in.
  */
@@ -25,7 +25,7 @@ export interface DailyBackup {
   /** Files the last one lacks. */
   missing?: number;
   /** Set when the last try failed. */
-  failure?: { at: string; reason: string };
+  failure?: { at: string; reason: string; told?: boolean };
 }
 
 const KEY = "daily-backup";
@@ -75,8 +75,8 @@ async function save(uri: string): Promise<void> {
   });
 }
 
-/** Saves today's backup if it is due. Never throws: a failure is kept for Settings, and told once a day. */
-export async function runDailyBackup(onFailure: () => void = () => {}): Promise<void> {
+/** Saves today's backup if it is due. Never throws: a failure is kept for Settings, and told once a day, by a call that can tell. */
+export async function runDailyBackup(onFailure?: () => void): Promise<void> {
   // A restore waiting for an answer has its own files in the cache.
   if (isRestoreOpen()) return;
   await inTurn(async () => {
@@ -88,10 +88,10 @@ export async function runDailyBackup(onFailure: () => void = () => {}): Promise<
     } catch (error) {
       logger.error("Daily backup failed:", error);
       const reason = (error as { message?: string } | null)?.message || "Something went wrong.";
-      const toldToday = daily.failure && day(daily.failure.at) === day(now);
+      const toldToday = daily.failure?.told && day(daily.failure.at) === day(now);
       if (parseDaily(storedDaily())?.uri !== daily.uri) return;
-      store({ ...daily, failure: { at: now.toISOString(), reason } });
-      if (!toldToday) onFailure();
+      store({ ...daily, failure: { at: now.toISOString(), reason, told: Boolean(toldToday || onFailure) } });
+      if (!toldToday) onFailure?.();
     }
   });
 }

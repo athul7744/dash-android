@@ -1,4 +1,5 @@
 apply plugin: 'com.android.application'
+apply plugin: 'org.jetbrains.kotlin.android'
 
 // The release key's details, in a file git ignores. Without it, a release build comes out unsigned.
 def keystoreFile = rootProject.file('keystore.properties')
@@ -45,6 +46,9 @@ android {
         }
     }
 }
+
+// Same as the Java code, set in capacitor.build.gradle.
+kotlin { compilerOptions { jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_21 } }
 
 repositories {
     flatDir{

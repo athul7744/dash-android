@@ -4,7 +4,7 @@
 
 import type { TestDatabase } from "../tags/sqlite.helpers";
 
-type Action = { key: string; value: boolean | number | null; at: number };
+type Action = { key: string; value: boolean | number | null; at: number; from?: string };
 const h = vi.hoisted(() => ({ db: {} as Record<string, unknown>, list: [] as Action[], logOccurrence: vi.fn(async () => "occurrence") }));
 vi.mock("@/lib/powersync/db", () => ({ db: h.db }));
 vi.mock("@/lib/shared/auth", () => ({ getCurrentUserId: async () => "user-1" }));
@@ -17,6 +17,10 @@ vi.mock("@capacitor/core", () => ({
   }),
 }));
 
+import { v5 as uuidv5 } from "uuid";
+
+import { EVENTS_KEY } from "@/lib/events/events";
+import { SYSTEM_PAGE_NAMESPACE, systemPageId } from "@/lib/notes/system-pages";
 import { debouncedUpdate } from "@/lib/shared/debounced-update";
 import { applyWidgetActions } from "@/lib/shared/widget";
 
@@ -27,7 +31,7 @@ beforeEach(() => {
   t = openTestDatabase();
   Object.assign(h.db, t);
   h.list = [];
-  h.logOccurrence.mockClear();
+  h.logOccurrence.mockReset().mockResolvedValue("occurrence");
 });
 
 const AT = Date.parse("2026-01-02T03:04:05.000Z");
@@ -83,4 +87,23 @@ it("keeps a tap that could not be saved, and still saves the others", async () =
   await applyWidgetActions();
   expect(h.list.map((a) => a.key)).toEqual(["task:a"]);
   expect(states()[1][1]).toBe("completed");
+});
+
+it("makes an event's tasks that were ticked before they existed, and logs each when it was done", async () => {
+  const event = "22222222-2222-4222-8222-222222222222";
+  const page = systemPageId("user-1", "event", EVENTS_KEY);
+  t.insert("blocks", { id: event, page_id: page, type: "event", content: JSON.stringify({ title: "Water plants", schedule: { freq: "interval", days: 1 }, daysBefore: 0 }) });
+  const id = (day: string) => uuidv5(`${event}:${day}`, SYSTEM_PAGE_NAMESPACE);
+  const tap = (day: string) => ({ key: `task:${id(day)}`, value: true, at: new Date(`${day}T10:00:00`).getTime(), from: `${event}/${day}` });
+  let logged = 0;
+  h.logOccurrence.mockImplementation((async (subjectId: string, { at }: { at: string }) => {
+    t.insert("blocks", { id: `log-${logged++}`, type: "occurrence", content: JSON.stringify({ subjectId, at }) });
+    return "occurrence";
+  }) as never);
+  h.list = [tap("2026-01-03"), tap("2026-01-02"), { ...tap("2026-01-04"), value: false }];
+  await applyWidgetActions();
+  const row = (day: string) => [id(day), "completed", new Date(`${day}T10:00:00`).toISOString()];
+  expect(states()).toEqual([row("2026-01-02"), row("2026-01-03"), [id("2026-01-04"), "pending", null]].sort());
+  expect(h.logOccurrence.mock.calls.map((call) => (call as unknown as [string, { at: string }])[1].at)).toEqual([row("2026-01-02")[2], row("2026-01-03")[2]]);
+  expect(h.list).toEqual([]);
 });

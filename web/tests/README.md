@@ -19,7 +19,7 @@ This folder holds the project's Vitest suites and lightweight test helpers.
 - `tests/day/` — the day page.
 - `tests/highlights/` — the highlights registry, the year page, and pin placement.
 - `tests/shell/` — the app bar, menus, sheets, toasts, keyboard inset, and sign-in page.
-- `tests/widgets/` — the Android home-screen widgets: saving their taps, opening the screen they point at, and the rules their Java code repeats. `daily-quotes.csv` is also read by `WidgetLogicTest.java`.
+- `tests/widgets/` — the Android home-screen widgets: saving their taps, opening the screen they point at, and the rules their Java code repeats. `daily-quotes.csv` is also read by `WidgetLogicTest.java`, and `due-events.csv` by `EventLogicTest.kt`.
 - `tests/tags/` — tag membership, tag edits, the tag pages, and the tag picker. `sqlite.helpers.ts` opens an in-memory SQLite with the tables of `AppSchema` (Node's own `node:sqlite`), so any suite whose point is its SQL can run that SQL for real.
 - `tests/setup/` — the jsdom setup and the guard that stops `bun test`.
 - `tests/shared/` — reusable fixtures, builders, and assertions shared across app groups (incl. the universal-capture classifier).
@@ -212,6 +212,8 @@ This folder holds the project's Vitest suites and lightweight test helpers.
 - `tests/web-fetch/`
   Reading other sites. `page-metadata.test.ts` covers the shared half: private hosts refused, including one a page points to, and the oEmbed fallback. `android-client.test.ts` covers the native path: https only, images that are cut or aren't images refused, and `/api` never called.
 
+- `tests/shared/releases.dom.test.tsx`
+  Covers the notice of a newer Android app: comparing versions, asking GitHub once a day and again after a failure, never when turned off or with no screen, and the Updates group in Settings.
 - `tests/shared/settings-dialog.dom.test.tsx`
   Covers every Settings group: the moving background, theme and font, notifications (and why they can't be turned on), the update check, undoing an import only when there was one, adding the starter set, listing refused changes only when there are some, the reset asking first, signing out, and Settings closing before it opens the importer or the trash.
 

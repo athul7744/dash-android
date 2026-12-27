@@ -82,7 +82,7 @@ Key runtime behavior:
   - Its status popover also surfaces the search index state (`idle`/`building N/M`/`ready`/`unavailable`). In offline mode it reads Local, and the popover has only the search index
 
 - `src/components/SettingsDialog.tsx`
-  - One `Dialog`, so a bottom sheet on a phone. Groups in order: Appearance (theme), Display font, Notifications (web push), Motion (Moving background), Data (refused changes when there are any, check for updates, add starter activities and moods, import from Logseq, undo last import when there is one, Trash, reset local data), Account. The Android app has Storage (`src/components/settings/StorageSection.tsx`) in place of Notifications, updates and Account, and no reset while offline
+  - One `Dialog`, so a bottom sheet on a phone. Groups in order: Appearance (theme), Display font, Notifications (web push), Motion (Moving background), Data (refused changes when there are any, check for updates, add starter activities and moods, import from Logseq, undo last import when there is one, Trash, reset local data), Account. The Android app has Reminders (`src/components/settings/RemindersSection.tsx`) in place of Notifications, and Storage (`StorageSection.tsx`) in place of updates and Account, and no reset while offline
   - Reset asks first, closes both dialogs, wipes the local DB and search index, and syncs again in the background
   - Display font uses `useDisplayFont` (see [Typography](#typography-and-display-font)); Moving background uses `useDrift`
 
@@ -683,9 +683,10 @@ One `tags` table serves tasks, notes, bookmarks, events and highlights, so a ren
 
 ## Universal Capture
 
-Two entry points:
+Three entry points:
 
 - **PWA share target** — `src/app/share/page.tsx`. The manifest (`public/manifest.json`) declares a GET `share_target` at `/share`; on an installed Android PWA a shared link/text lands here, in `CaptureTriage mode="page"`. (iOS Safari doesn't support Web Share Target.)
+- **Android app** — `Share.kt` takes `ACTION_SEND` with plain text and opens the same `/share` address, through `WidgetLinks` if Dash is running. Images and files aren't taken.
 - **In-app quick capture** — `src/components/capture/QuickCapture.tsx`, opened from the dashboard's Capture button or ⌘/Ctrl+I (`CaptureProvider`; the shortcut is ignored while you type in a field). One field, filled from the clipboard unless you have typed, over a row of type pills (`CaptureTypes`: Task, Note, Quote, Link), in the color of the app the text will go to. The type is guessed from the text until you pick one. Save, or ⌘/Ctrl+Enter, stores it in one step. "Add details" opens `CaptureTriage` with the same text and type.
 
 `src/components/capture/CaptureTriage.tsx` is the full form. It:
@@ -853,11 +854,30 @@ A static export (`bun run build:android`, `NEXT_PUBLIC_BUILD_TARGET=android`) in
 **The home-screen widgets** (`DashWidget.java` and the five classes that extend it; `src/lib/shared/widget.ts`): today's tasks, the day ring, mood, quote of the day, and quick add.
 
 - They read the database file themselves (`WidgetData`), so they work while Dash is closed. They never write to it, since a write from there would miss the upload queue
-- A tick or a mood goes into a list on the phone (`WidgetActions`) and shows at once. `applyWidgetActions()` saves it through the app's own code: at once if Dash is running, otherwise when it next opens. The task keeps the time of the tap
-- `startWidgets()` redraws a widget when its tables change. Android also redraws each one about every 30 minutes, which moves the ring's dot and brings in the new day
+- A tick or a mood goes into a list on the phone (`WidgetActions`) and shows at once. `applyWidgetActions()` saves it through the app's own code: at once if Dash is running, in a [background run](#background-runs) if sync is on, otherwise when Dash next opens. The task keeps the time of the tap
+- `startWidgets()` tells the native side when a widget's tables change, and `Live.kt` redraws it, joining changes that come faster than it draws. An edit in Dash can wait a second in `debouncedUpdate` first; leaving Dash saves it at once (`MainActivity.onPause` calls `window.dashPause`)
+- `Live.kt` also redraws at midnight, and every 10 minutes while a day ring is placed. That alarm doesn't wake the phone: with the screen off it runs when the phone next wakes. Android's own redraw every 30 minutes stays as a fallback
+- Another device's change shows once Dash has synced: at once while it runs, else after the next background run
 - A tap that opens Dash carries a route from the list in `MainActivity`. `WidgetLinks` follows it while Dash runs; from closed, Android loads the route
 - Widgets follow the phone's theme, not Dash's. Their colours are in `values/widget_colors.xml` and `values-night/`, copied from `globals.css`
-- `Palette.java` and the quote pick in `WidgetLogic.java` repeat rules from the web code. `tests/widgets/native-copies.test.ts` fails if either side moves alone
+- `Palette.java`, the quote pick in `WidgetLogic.java` and `EventLogic.kt` repeat rules from the web code. `tests/widgets/native-copies.test.ts` fails if either side moves alone
+
+<a id="background-runs"></a>**Background runs** (`Background.kt`; `src/lib/shared/background.ts`): while Dash is closed, Android starts it with no screen, on the blank `/background` route, and `runBackgroundWork()` saves widget taps, syncs, adds event tasks, uploads files and makes the daily backup.
+
+- It runs about hourly with sync on, every six hours with only the daily backup on, and soon after a widget tap with sync on. With both off nothing runs. Android picks the exact time and may hold a run back
+- Only one page may have the database open. If Dash is running behind another app, its own page does the work; opening Dash ends a run at once
+- The sign-in is a cookie, which Android's web view writes to disk late. The end of a run and leaving Dash both call `CookieManager.flush()`; without it, a renewed sign-in is lost if Android ends the process
+- It is the web code, not a Kotlin copy, because sign-in, upload and file rules must not exist twice. The page and Dash must share one process, or they would not share storage
+
+**New versions** (`src/lib/shared/releases.ts`; `ReleaseWatcher`, `UpdatesSection`): no store updates the app, so once a day, when Dash comes on screen, it asks GitHub for the latest release and offers its page if that is newer than the installed `versionName`. A failed try doesn't count. Settings → Updates turns it off, and can look at once. A release's tag must be `v` and the `versionName`.
+
+**Reminders** (`Reminders.kt`; `src/lib/shared/reminders.ts`; `RemindersSection.tsx`): the web app's two notifications, made on the phone, with no push server.
+
+- Settings live in the phone's own preferences, since they are needed while Dash is closed
+- One alarm covers both. Each start of Dash, restart, update or clock change calls `Reminders.plan()`, which also shows one that is up to 2 hours late
+- A reminder on screen follows the data: it changes as tasks are ticked, and goes when none are left or an hour is logged
+- Android 14 and later hold back alarms at a set minute until the user allows them, so Settings offers that while a reminder is on
+- An event's task exists only once `materializeDueEvents()` has run. Until then `TodayTasks.kt` works it out from the event, with the id the web code will give it, for the reminder and the tasks widget. A tick on one carries its event and day, and `materializeOccurrence()` makes the task first
 
 **The cloud switch** (`src/lib/cloud-switch/`, `src/components/settings/`):
 
@@ -880,7 +900,7 @@ Always clear with `powersync_clear` when rows change account. It also forgets th
 
 **Backup and restore** (`src/lib/backup/`): one zip with `dash.json` (every synced row) and `files/<attachment id>`. `BackupPlugin.java` builds it in the cache and saves it through Android's file screen, where Google Drive is one of the places. So there is no Google sign-in, no key, and no access to other files. Restoring replaces everything on the device in one transaction and is off while sync is on. Settings such as the theme aren't in it. A new synced table is included once it is in `SYNCED_TABLES`; raise `VERSION` in `format.ts` if an older Dash would restore the new file wrongly.
 
-**The daily backup** (`daily.ts`, `DailyBackupWatcher`) writes the same zip over one file the user chose, keeping Android's lasting permission for that file. It runs the first time Dash is open each day, not in the background: attachments are in the web view's own storage, which nothing can read while the app is closed. It skips a run that would replace the last backup with less (an empty device, an account still downloading, files missing only because it is offline). A failure is shown once a day and in Settings, and tried again after an hour. The cache holds one backup at a time, so anything that uses it goes through `inTurn()`.
+**The daily backup** (`daily.ts`, `DailyBackupWatcher`) writes the same zip over one file the user chose, keeping Android's lasting permission for that file. It runs once a day, when Dash is in use or in a [background run](#background-runs). A failure in the background is told when Dash is next open. It skips a run that would replace the last backup with less (an empty device, an account still downloading, files missing only because it is offline). A failure is shown once a day and in Settings, and tried again after an hour. The cache holds one backup at a time, so anything that uses it goes through `inTurn()`.
 
 **Reading other sites** (`src/lib/web-fetch/`): pages can't do it themselves (CORS), and the app has no server routes. `client.ts` asks `/api/bookmark-metadata` and `/api/remote-image` on the web, and the native `WebFetchPlugin` on Android, which reads https only. `page-metadata.ts` holds what both share. A new feature that needs a server route must have a native answer too.
 

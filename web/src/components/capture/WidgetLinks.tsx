@@ -11,7 +11,7 @@ import { DashWidget } from "@/lib/shared/widget";
 const CAPTURE_ROUTE = "/?capture=1";
 
 /**
- * Goes where a tapped home-screen widget points. If Dash was closed, Android loads
+ * Goes where a tapped home-screen widget, or a share from another app, points. If Dash was closed, Android loads
  * the route itself and only capture is left to open. Renders nothing.
  */
 export function WidgetLinks() {

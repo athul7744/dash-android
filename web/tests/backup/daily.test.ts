@@ -70,6 +70,17 @@ it("tells of a failure once a day, keeps the last good time, and waits an hour",
   expect(now()!.failure).toBeUndefined();
 });
 
+it("leaves a failure with no one there to be told of for the next time Dash is open", async () => {
+  await chooseDailyPlace();
+  h.native.saveTo.mockRejectedValue(new Error("gone"));
+  at("2026-12-28T09:00:00");
+  await runDailyBackup();
+  at("2026-12-28T10:30:00");
+  await runDailyBackup(failed);
+  expect(failed).toHaveBeenCalledTimes(1);
+  h.native.saveTo.mockResolvedValue();
+});
+
 describe("never replaces a backup with less", () => {
   beforeEach(async () => { await chooseDailyPlace(); h.native.saveTo.mockClear(); at("2026-12-28T09:00:00"); });
   it.each([

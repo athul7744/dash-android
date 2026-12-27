@@ -41,7 +41,9 @@ final class WidgetData implements Closeable {
     /** The SQLite plugin adds this suffix to the name the web app passes. */
     private static final String FILE = "todo-app.sqliteSQLite.db";
 
-    private final SQLiteDatabase db;
+    static final Long STILL_OPEN = -1L;
+
+    final SQLiteDatabase db;
 
     private WidgetData(SQLiteDatabase db) {
         this.db = db;
@@ -91,6 +93,30 @@ final class WidgetData implements Closeable {
             while (rows.moveToNext()) hours[rows.getInt(0)] = rows.getString(1);
         }
         return hours;
+    }
+
+    boolean hasTask(String id) {
+        try (Cursor rows = db.rawQuery("SELECT 1 FROM tasks WHERE id = ?", new String[] { id })) {
+            return rows.moveToNext();
+        }
+    }
+
+    /** When a task was finished, in ms; STILL_OPEN; or null if it is gone or in the trash. */
+    Long finishedAt(String id) {
+        String sql = "SELECT state, CAST(strftime('%s', COALESCE(completed_at, updated_at)) AS INTEGER) FROM tasks WHERE id = ?";
+        try (Cursor rows = db.rawQuery(sql, new String[] { id })) {
+            if (!rows.moveToNext()) return null;
+            if ("pending".equals(rows.getString(0))) return STILL_OPEN;
+            return "completed".equals(rows.getString(0)) && !rows.isNull(1) ? rows.getLong(1) * 1000 : null;
+        }
+    }
+
+    /** Whether an hour that starts in this span is logged. Both ends are local clock time, `yyyy-MM-ddTHH:mm:ss`. */
+    boolean hasLog(String from, String before) {
+        String sql = "SELECT 1 FROM time_logs WHERE start_timestamp >= ? AND start_timestamp < ? LIMIT 1";
+        try (Cursor rows = db.rawQuery(sql, new String[] { from, before })) {
+            return rows.moveToNext();
+        }
     }
 
     Map<String, String> activityColors() {

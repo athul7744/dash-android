@@ -35,7 +35,8 @@ public class BackupPlugin extends Plugin {
     private static final int KEEP_ACCESS = Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION;
     private static final long SPARE_BYTES = 50L * 1024 * 1024;
 
-    private final ExecutorService worker = Executors.newSingleThreadExecutor();
+    /** Shared, so a run cut short finishes its copy before another starts. */
+    private static final ExecutorService worker = Executors.newSingleThreadExecutor();
     private BackupZip.Writer writer;
 
     private File folder() {
@@ -253,10 +254,5 @@ public class BackupPlugin extends Plugin {
         byte[] buffer = new byte[64 * 1024];
         for (int read = in.read(buffer); read >= 0; read = in.read(buffer)) out.write(buffer, 0, read);
         out.flush();
-    }
-
-    @Override
-    protected void handleOnDestroy() {
-        worker.shutdown();
     }
 }
