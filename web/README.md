@@ -7,8 +7,6 @@ A personal productivity workspace that works offline and syncs across devices. T
   <img src="docs/screenshots/dash-phone.webp" width="22%" alt="The home screen: a ring of the day’s hours around a greeting, with search and mood below, on a phone">
 </p>
 
-The data in these pictures is made up.
-
 ## What It Does
 
 ### Dashboard
