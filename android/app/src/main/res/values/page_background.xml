@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Dash's page colour (web/src/app/globals.css), shown until the page draws. -->
+    <color name="page_background">#fafafa</color>
+</resources>

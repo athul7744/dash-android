@@ -11,6 +11,7 @@ import { AppUpdateWatcher } from "@/components/AppUpdateWatcher";
 import { FlushOnHide } from "@/components/FlushOnHide";
 import { CommandPaletteProvider } from "@/components/command/CommandPaletteProvider";
 import { KeyboardInset } from "@/components/shell/KeyboardInset";
+import { SystemBarsTheme } from "@/components/SystemBarsTheme";
 import { PreventZoom } from "@/components/PreventZoom";
 import { ToastProvider } from "@/components/toast/ToastProvider";
 import { Analytics } from "@vercel/analytics/next";
@@ -62,6 +63,8 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 1,
   userScalable: false,
+  // Android: draw behind the status and navigation bars, so they match the page.
+  ...(IS_ANDROID_BUILD ? { viewportFit: "cover" as const } : {}),
 };
 
 export default function RootLayout({
@@ -85,6 +88,7 @@ export default function RootLayout({
           enableSystem
           disableTransitionOnChange
         >
+          <SystemBarsTheme />
           <PowerSyncProvider>
             {/* Outermost of the three: the capture sheet and the command
                 palette's entity popup both render cards that toast, and a
@@ -98,7 +102,8 @@ export default function RootLayout({
               <CaptureProvider>
                 <CommandPaletteProvider>
                   {/* App Shell Layout structure will be placed here or inside individual pages */}
-                  <div className="flex flex-col md:flex-row h-screen overflow-hidden">
+                  {/* Phone headers clear the status bar themselves; the wide layout's don't. */}
+                  <div className="flex flex-col md:flex-row h-screen overflow-hidden pr-[env(safe-area-inset-right,0px)] pl-[env(safe-area-inset-left,0px)] sm:pt-[env(safe-area-inset-top,0px)]">
                     <main className="flex-1 overflow-y-auto relative">
                       {children}
                     </main>

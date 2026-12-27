@@ -846,6 +846,8 @@ A static export (`bun run build:android`, `NEXT_PUBLIC_BUILD_TARGET=android`) in
 
 **Storage modes** (`src/lib/shared/storage-mode.ts`): `offline`, the default, needs no account; `cloud` also connects PowerSync. Both use the same tables. The mode and the id that owns the rows are kept in the local-only `device_state` table, written in the same transaction that moves the rows, and copied to local storage because they are needed before the database opens. `initLocal` makes the copy match the database. `connectCloud` refuses unless the session is the device owner's.
 
+**The status and navigation bars**: the page draws behind them (`viewport-fit=cover`, Android build only), so anything at the top or bottom edge must clear `env(safe-area-inset-*)`. `SystemBarsTheme` sets their icon colour from Dash's theme, which can differ from the phone's.
+
 **The cloud switch** (`src/lib/cloud-switch/`, `src/components/settings/`):
 
 - `account-rows.ts` reads what this device's rows could meet in the account. It never writes, and throws rather than reading a failure as an empty account
