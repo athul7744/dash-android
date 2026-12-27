@@ -24,19 +24,14 @@ The zip isn't encrypted.
 
 ## Build
 
-You need Bun, JDK 21, the Android SDK (platform 36), and the Dash web code checked out next to this folder.
-
-In the web code's folder:
+You need Bun, JDK 21 and the Android SDK (platform 36). `web/` holds Dash's web code, which the app bundles; `android/` is the native project.
 
 ```bash
+cd web
 bun install
 bun run build:android
 bunx cap sync android
-```
-
-Then in `android/`:
-
-```bash
+cd ../android
 ./gradlew :app:assembleDebug
 ```
 
@@ -45,3 +40,15 @@ No addresses or keys go into the build.
 ## Test sync without a real account
 
 `node scripts/fake-account.mjs` runs a stand-in account on this computer. Build with `./gradlew :app:assembleSwitchTest`, which installs beside the real app, and run `adb reverse tcp:4174 tcp:4174`. To try moving between two projects, start a second one as the script's first lines show. The script's first lines say what to enter.
+
+## Bring in changes from Dash
+
+`web/` is a copy of the [Dash](https://github.com/athul7744/dash) repo with the Android changes on top. To update it:
+
+```bash
+git subtree pull --prefix=web https://github.com/athul7744/dash.git main --squash
+```
+
+## License
+
+[GPL-3.0](LICENSE)

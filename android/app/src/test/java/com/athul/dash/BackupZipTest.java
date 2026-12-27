@@ -1,4 +1,4 @@
-package com.athul.dash.spike;
+package com.athul.dash;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;

@@ -1,10 +1,10 @@
 apply plugin: 'com.android.application'
 
 android {
-    namespace = "com.athul.dash.spike"
+    namespace = "com.athul.dash"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "com.athul.dash.spike"
+        applicationId "com.athul.dash"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1
@@ -53,7 +53,7 @@ dependencies {
 
 apply from: 'capacitor.build.gradle'
 
-// A guarded web build throws away almost every upload (todo-app, src/lib/powersync/demo-guard.ts).
+// A guarded web build throws away almost every upload (web/src/lib/powersync/demo-guard.ts).
 def refuseGuardedRelease = tasks.register('refuseGuardedRelease') {
     def info = file('src/main/assets/public/build-info.json')
     doLast {

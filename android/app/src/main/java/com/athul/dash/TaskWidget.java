@@ -1,4 +1,4 @@
-package com.athul.dash.spike;
+package com.athul.dash;
 
 import android.app.PendingIntent;
 import android.appwidget.AppWidgetManager;

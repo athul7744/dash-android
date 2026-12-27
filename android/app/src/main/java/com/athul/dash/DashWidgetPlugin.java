@@ -1,4 +1,4 @@
-package com.athul.dash.spike;
+package com.athul.dash;
 
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;

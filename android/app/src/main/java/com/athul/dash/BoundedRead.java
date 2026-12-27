@@ -1,4 +1,4 @@
-package com.athul.dash.spike;
+package com.athul.dash;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;

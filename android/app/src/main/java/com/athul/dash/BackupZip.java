@@ -1,4 +1,4 @@
-package com.athul.dash.spike;
+package com.athul.dash;
 
 import java.io.BufferedInputStream;
 import java.io.BufferedOutputStream;

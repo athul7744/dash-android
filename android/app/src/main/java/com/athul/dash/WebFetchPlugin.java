@@ -1,4 +1,4 @@
-package com.athul.dash.spike;
+package com.athul.dash;
 
 import android.util.Base64;
 import com.getcapacitor.JSObject;

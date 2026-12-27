@@ -1,4 +1,4 @@
-package com.athul.dash.spike;
+package com.athul.dash;
 
 /**
  * Maps an app address to its file in the static export.
