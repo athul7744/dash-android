@@ -8,11 +8,14 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { LinkedFrom } from "@/components/links/LinkedFrom";
 import { RefField } from "@/components/links/RefField";
 import { quoteTextClass } from "@/components/quotes/look";
+import { ShareItem } from "@/components/shell/ShareItem";
 import { TaskLink } from "@/components/tasks/TaskLink";
 import { useDebouncedSave } from "@/hooks/use-debounced-save";
 import { reconcileEntityRefs } from "@/lib/links/links";
 import { toggleFavorite, updateQuote, type Quote } from "@/lib/quotes/quotes";
 import { useTrashAction } from "@/hooks/use-trash-action";
+import { quoteAsText } from "@/lib/shared/share-out";
+import { starred } from "@/lib/shared/flourish";
 import { cn } from "@/lib/shared/utils";
 
 const ACTION =
@@ -120,7 +123,10 @@ export function QuoteCard({ quote }: { quote: Quote }) {
         <EventLogNow subjectId={quote.id} subjectKind="quote" variant="icon" inCard />
         <button
           type="button"
-          onClick={() => void toggleFavorite(quote.id)}
+          onClick={(event) => {
+            starred(event.currentTarget, !quote.favorite);
+            void toggleFavorite(quote.id);
+          }}
           aria-label={quote.favorite ? "Unstar quote" : "Star quote"}
           aria-pressed={quote.favorite}
           className={cn(ACTION, quote.favorite ? "text-amber-600 dark:text-amber-400" : "text-foreground/65 hover:text-foreground")}
@@ -138,6 +144,7 @@ export function QuoteCard({ quote }: { quote: Quote }) {
                 Add a link
               </DropdownMenuItem>
             )}
+            <ShareItem getText={() => quoteAsText({ text, author, link })} />
             <DropdownMenuItem variant="destructive" onClick={() => trash("quote", quote.id, quote.text)}>
               <Trash2 aria-hidden />
               Delete

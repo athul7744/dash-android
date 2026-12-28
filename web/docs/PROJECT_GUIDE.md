@@ -113,15 +113,13 @@ Every screen uses the same parts, so start from these before writing new chrome.
 
 ### Route-level loading behavior
 
-- `loading.tsx` in `src/app/` and in `tasks`, `quotes`, `bookmarks`, `events`, `events/[id]` and `day/[date]`
-  - Route-level fallback for navigation into each app
-  - Each renders the real header shell plus an app-specific skeleton from `src/components/skeletons/*` (shared with the cold-start boot skeleton). The root one renders `AppBootSkeleton`, which covers every route without its own; `tracker` and `notes` return `null` because their layouts hold the screen
+- No route has a `loading.tsx` that draws anything. The pages ship inside the app, so the old screen stays until the new one is ready, a few hundredths of a second; a loading screen between them would show for React's minimum of 300 ms, as a flash. `tracker` and `notes` have one that returns `null`, because their layouts hold the screen. A cold start is covered by `AppBootSkeleton`, and a screen's first visit by its own skeleton while its queries run
 
 - `src/components/AppBootSkeleton.tsx`
   - Cold-start fallback (shown by `powersync-provider` while the local DB opens) that picks the route-shaped skeleton by pathname (`/tracker/<view>` for the tracker; `/graph`, `/notes/<id>` and bare `/notes` for the graph, editor and notes overview; `/tags` and `/tags/<id>`; `/year` and `/trash`), so a refresh boots into the matching skeleton with no blank gap. It sits in a box as tall as the screen, like the shell it stands in for. A route with no skeleton of its own (sign-in, share) gets `BrandLoader` (`src/components/skeletons/BrandLoader.tsx`), the wordmark over three dots
 
 - `src/components/ui/skeleton.tsx`
-  - The one skeleton vocabulary: `Skeleton` (a shimmer bone — the default, for detail pages/editors) and `SkeletonWave` (wraps a long scroll list; direct children breathe in a staggered top-down wave). Animation lives in `globals.css` (`.skeleton*`) and falls back to a static box under `prefers-reduced-motion`; content fades in over the skeleton it replaces (`.skeleton-settle-in`)
+  - The one skeleton vocabulary: `Skeleton` (a shimmer bone — the default, for detail pages/editors) and `SkeletonWave` (wraps a long scroll list; direct children breathe in a staggered top-down wave). Animation lives in `globals.css` (`.skeleton*`) and falls back to a static box under `prefers-reduced-motion`; content slides up a little in place of the skeleton (`.skeleton-settle-in`), without a fade of its own, since the change of screen has one. `.skeleton-late` hides bones for the first 400 ms, for waits that are nearly always shorter
 
 Important convention:
 
@@ -162,7 +160,7 @@ Important convention:
 - `src/components/ui/color-swatches.tsx` — the named-colour dot strip, used by `ManageNamedColorItemsDialog` and `TagEditor`, so a palette or selected-ring change lands in both.
 - `src/components/tracker/YearSelect.tsx` — the outlined year picker at the head of the tracker's two year views.
 - `src/components/ui/calendar.tsx` — the single date picker every date field renders (tasks, notes properties, query cells and filters, events, the day surface, the `/` date command). For single-date calendars it appends a quick-pick row — Today, Tomorrow, Next week — from `DATE_PRESETS`, with the matching day highlighted. The row is sized `w-0 min-w-full` so it takes its width from the grid instead of setting it; without that, the label row widened the calendar and stretched every day cell with it. Consumers that treat "no date" as a real value pass `clearable` to get a `×` at the end of the row (task due dates and the three notes date fields do); the rest omit it, since they require a date. Pass `presets={false}` to suppress the row, or an array of `{ label, date }` to replace it — an event log wants "Yesterday" where a due date does not. A caller that passes its own `footer` keeps it: the preset row renders above it rather than replacing it.
-- `src/components/motion/*` — the shared Motion primitives (see **Motion system** below): `Reveal` (scroll reveal), `FadeIn` (entrance wrapper), `AnimatedList` + `MotionListItem` (staggered enter/exit lists). All honor reduced-motion.
+- `src/components/motion/*` — the shared Motion primitives (see **Motion system** below): `Reveal` (scroll reveal), `FadeIn` (entrance wrapper), `AnimatedList` + `MotionListItem` (staggered enter/exit lists), `ScreenTransition` + `SharedPart` (one screen to the next), `LeavingItems` + `FoldingRows` (what goes when something is deleted). All honor reduced-motion.
 - `src/components/journal/*` — the day journal, shared by the dashboard and the tracker: `DailyJournalEntry` (one day's inline editor over a lazily-created per-day page) and `WeekJournalDiary` (the tracker's week-of-days diary). See [Journal](#journal).
 
 ### Dashboard components
@@ -317,7 +315,7 @@ Routing (path-based, shell in the layout):
 - URLs are path-based: `/notes` (overview), `/notes/<id>` (a note) — no `?page=`/`?view=` query params or fallbacks. The graph is not one of them: it maps every app, so it lives at `/graph` (`src/app/graph/page.tsx`), outside the notes shell. The route is an optional catch-all `src/app/notes/[[...slug]]/page.tsx`, but the page itself returns `null`.
 - **A surface waits for its data once.** A watched query re-runs whenever a table it reads is written, and reports `isFetching` while it does; `isLoading` means "no result yet" and goes back up when the query is mounted afresh, which a route change does. Gating a screen on either raw flag sends it back to a skeleton while it already has rows on screen, and returning to it looks like opening it for the first time. `src/hooks/use-settled.ts` turns that into "has loaded at least once"; use it for any surface-level gate (`useSystemPageBlocks` feeds it `isLoading || isFetching`, which is the pair to latch on)
 - **A page's summary costs a block read.** `NOTE_PAGE_SELECT` carries a correlated subquery pulling the first block's JSON per page, which is right for a handful of cards and wrong for every page in the vault. `useAllNotePages` (always mounted — it feeds the wikilink title index) uses `NOTE_PAGE_COLUMNS` without it; `useAllNotePagesWithPreview(enabled)` is the summary-bearing list, taken only by the page-search popup while it is open and by the command palette, which only mounts when open
-- **A screen you come back to should already be there.** Leaving an app unmounts its screen and closes every query it was watching, so returning rebuilds them from nothing — a skeleton on every navigation, which is the difference between an app and a website. `src/hooks/use-cached-query.ts` keeps the rows each query last settled on outside React, keyed by the query and its parameters, and a remount paints them while the real query re-runs. Use it for screen-level lists: Trash's three lists and Graph's edge, task, and journal queries join the cached notes and system-page lists. Event detail also caches its event lookup by id, occurrence timeline, and aggregate so a return visit can render the detail and timeline immediately. Its `isLoading` means "nothing to show", and its optional `isFetching` is false while remembered rows are shown; the occurrence hook still guards an uncached first load against a premature "not found". Don't keep the `WatchedQuery` itself alive between mounts: a live query re-runs on every write to the tables it reads, so every screen ever visited would go on querying in the background. Remembered rows are only ever shown to the query that produced them, and only while that query has no result of its own; `clearRememberedQueries()` runs on a local reset and on sign-out, where the rows describe a database or an account that is no longer there. The user id is cached too: `cachedUserIdOrNull()` gives `useCurrentUserId` its value at once after anything has resolved it, so a screen that derives a system page from it can query on its first render
+- **A screen you come back to should already be there.** Leaving an app unmounts its screen and closes every query it was watching, so returning rebuilds them from nothing — a skeleton on every navigation, which is the difference between an app and a website. `src/hooks/use-cached-query.ts` keeps the rows each query last settled on outside React, keyed by the query and its parameters, and a remount paints them while the real query re-runs. Use it for any query that decides what a screen first shows, except one that seeds an editor, which must start from current rows. Keep its parameters the same between visits: a clock time in them makes every visit a new query, so Dash's nudge asks from the start of the hour. It also serves screen-level lists: Trash's three lists and Graph's edge, task, and journal queries join the cached notes and system-page lists. Event detail also caches its event lookup by id, occurrence timeline, and aggregate so a return visit can render the detail and timeline immediately. Its `isLoading` means "nothing to show", and its optional `isFetching` is false while remembered rows are shown; the occurrence hook still guards an uncached first load against a premature "not found". Don't keep the `WatchedQuery` itself alive between mounts: a live query re-runs on every write to the tables it reads, so every screen ever visited would go on querying in the background. Remembered rows are only ever shown to the query that produced them, and only while that query has no result of its own; `clearRememberedQueries()` runs on a local reset and on sign-out, where the rows describe a database or an account that is no longer there. The user id is cached too: `cachedUserIdOrNull()` gives `useCurrentUserId` its value at once after anything has resolved it, so a screen that derives a system page from it can query on its first render
 - **One query for a list, not one per row.** A hook that reads a row's companion data — its tags, its preview image — belongs on the list, keyed by every visible id, not inside the card. Twenty cards each running their own lookup is twenty live queries that all re-run whenever anything writes to that table. `useEntityTags(ids)` and `useEntityImages(ids)` both return a `Map` the list indexes into; measured, batching the bookmark cards' image lookup took 20 cards from 13 ms to 0.04 ms
 - The whole workspace UI lives in `src/components/notes/page/NotesWorkspace.tsx`, mounted by `src/app/notes/layout.tsx`. Because it sits in the **layout**, it persists across surface changes (list ↔ note is just a param change) and, crucially, **above the route loading boundary** — so navigating between notes never unmounts and re-skeletons the pages panel. `loading.tsx` returns `null` for the same reason (a full-page skeleton there would flash over the panel); a cold load is covered by `AppBootSkeleton`. `NotesWorkspace` derives its surface from `usePathname()`.
 - Page cards navigate via the in-app transition: `selectPageOnClick` intercepts a plain left-click and lets cmd/ctrl/middle-click open a new tab.
@@ -378,6 +376,7 @@ Key modules:
   - Each page records `properties.importedFrom` + `importedAt`, which drives the `already imported` status; `properties.importedFrontmatter` holds unmapped keys (stored, not shown). The whole batch is undoable, and the undo **outlives the dialog** — you only know whether an import worked after opening a few pages. Every page is stamped with one `properties.importedBatch` per run (per-file timestamps differ by milliseconds and are no use for finding "the last import"), so `undo-import.ts` rebuilds the batch by query rather than holding ids in component state. Three affordances, same soft delete: an **Undo import** button on the done step, a 30s toast for right after closing, and **Settings → Data → "Undo last import"** showing the count and age. All call `softDeleteEntity` per page, so blocks, tags, links and stored images survive and each page is individually restorable from `/trash` — undoing an import is itself reversible. A batch whose pages are all trashed drops out of the query, so the button can't show a stale count.
   - Dropping a `.md` onto an open note inserts it inline at the drop point — the same normalizer, then the existing `insertMarkdown` (`useSingleBlockEditor.ts` `handleDrop`).
 
+- **Copying a note** — the note's menu copies it as text, Markdown or an image. `exportNote` (`src/lib/notes/note-export.ts`) writes the first two from the live editor, with a nested block as a list item, which is what a pasted list becomes. `pictureOfNote` (`src/lib/notes/note-image.ts`) copies the page out of sight, removes everything classed `not-in-picture`, and draws it with `html-to-image`. A long note is drawn less sharp, and one no canvas can hold is refused. Give any new control on the note page that class
 - **Link preview cards** — `src/lib/notes/link-embed.ts` + `src/lib/notes/editor/link-embed-insert.ts` + `src/components/notes/editor/LinkEmbedNode.tsx`
   - `/embed` asks for a web address and turns it into a card: title, description, host and thumbnail. The `linkEmbed` node is an atom in the `blockContent` group, so it sits in a `block` wrapper like any other block-level content, and its attrs *are* the card — **a snapshot taken once, never re-fetched**, so a note opens the same offline as online and reads the same a year later. The thumbnail is stored as a block-owned attachment and resolves through `useImageSource`, exactly as an inline image does
   - Metadata comes from `/api/bookmark-metadata`, the same auth-gated, SSRF-guarded proxy bookmarks use, and the image through `fetchRemoteImage`. **Every lookup is allowed to fail**: no metadata, a host that won't serve its image, or no network each give a thinner card rather than none — the URL and its host are always enough to show something and to click through
@@ -518,7 +517,6 @@ Important child components:
 
 Tasks page loading model:
 
-- Route navigation into `/tasks` uses `src/app/tasks/loading.tsx`
 - In-page initial query loading uses `TasksFilterRowSkeleton` and `TasksContentSkeleton`
 - The header remains real chrome instead of being skeletonized
 
@@ -551,6 +549,7 @@ Responsibilities:
 - **Date header** — the weekday opens a calendar; beside it Today, the highlight flag, and the previous/next arrows
 - **Highlights** — a banner per highlight in its tag's color: press to edit, X to remove with an Undo (see [Highlights](#highlights))
 - **Journal** — first, because it is the one thing here you come to write (`DailyJournalEntry`, which materializes its page on the first keystroke). The page passes `hasEntry` from `useJournalEntryDays`, which tests for *blocks*, not for the page: linking a day creates its page, and a day you have only mentioned should still read as unwritten
+- **On this day** — the same date in earlier years, newest first: its highlights, mood and the start of its journal (`useOnThisDay`, `OnThisDay`). A year with none of these is left out, and so is the section when no year has any
 - **The day** — `MoodPicker`, the hours tracked, and one bar of the day's shares with the rest hatched (`summarizeDay`)
 - **Hours** — the same `ActivityToolbar` and `TimeGrid` as the week; given one day, the grid lays it out as two halves with every block named
 - **Tasks** due or completed that day, **Logged** (events), **Saved** (notes, bookmarks and quotes kept that day), and **Linked from** (`useBacklinks` on the day's journal page id, the anchor a `[[day]]` reference resolves against)
@@ -563,7 +562,7 @@ Everything it lists is an `EntityRow` (`src/components/links/EntityRow.tsx`) ins
 
 **A day is a linkable entity.** `[[Sep 15, 2026|day:<id>]]` is a reference like any other, so a day carries backlinks and appears in the graph — which is how Tracker, keyed by date rather than by id, joins it at all. The anchor is the journal page that date already owns (a real `pages` row with a deterministic id), so nothing new is stored: `RefKind` gains `day`, `classifyEntityRow` reads a `journal` page as one, and the `[[` picker *recognises* a day rather than searching for one — a query that parses as a date offers it, whether or not anything is written there. Inserting the reference creates that page, since an edge endpoint has to be a real row, and `DailyJournalEntry` stops pruning an empty day that something links to. Opening one routes to `/day/<key>`, read back from the page's `key` (`systemPageKey`) because `systemPageId` is one-way. A `{MMM d, yyyy}` chip links its day too: `reconcileEntityRefs` reads the chips out of the same extracted text as the `[[ ]]` tokens (`parseDateTokensInText`, strict about the canonical form because `new Date` reads `{summary}` as March) and writes a `ref` edge to the journal page's deterministic id — the page needn't exist, since a backlink resolves the *source* and reconcile runs inside transactions where creating one isn't safe. So a date in a note is two-way: the chip opens the day, and the day lists the note. Use `REF_KIND_ICON` and `REF_KIND_APP` wherever a day can appear, not ``getApp(`${kind}s`)``: a day has no app, and that lookup silently falls back to the first one.
 
-**Days stay out of the search index** (`NOTE_PAGE_FILTER` excludes system pages): a year of mostly-empty journal pages would swamp results. Worth revisiting by indexing only days that have content.
+**The search index holds only days with a journal**, and only its words: an empty journal page gets no row, and the date is left out, or "mon" would find every Monday. A date is recognized instead (below).
 
 **⌘K recognises a date** — "sep 15", "2026-09-15", "yesterday", "today" — and offers it under *Go to*. That recognition is `parseDayQuery` (`date-tokens.ts`), shared with the `[[` picker so both agree on what a date is: it fills in the current year (`new Date("sep 15")` lands in 2001) and demands a month name or digits around a separator first, because `new Date` otherwise reads "meeting notes 2026" as January. The dashboard's date opens today. A day wears emerald, near Tracker's teal but apart from it.
 
@@ -595,7 +594,7 @@ Important child components:
   - The shapes of the week and the two year views, shared by the in-app and cold-boot skeletons
 
 - `src/components/tracker/YearActivityGrid.tsx`
-  - Year heatmap for tracked activity, a 24h × 365-day canvas. On a phone it runs edge to edge and scrolls with the page; wider, it is a framed window that scrolls inside itself. From `lg` a "This year" panel (`ActivityYearInsights`) stands beside it: a total-hours headline with a monthly sparkline, a ranked **activities explorer** (hours · share · bar per activity), and a **sleep-per-night** strip. Clicking any activity or the sleep strip swaps the panel for a drill-down — monthly trend, weekday pattern, cadence stats, and peak/recency — with a back control. Below `lg` the same opens in a dialog from the Insights button in `YearViewControls`. Reads from the pure rollups in `src/lib/tracker/year-insights.ts`.
+  - Year heatmap for tracked activity, a 24h × 365-day canvas with every day and hour numbered. On a phone it runs edge to edge and scrolls with the page; wider, it is a framed window that scrolls inside itself. From `lg` a "This year" panel (`ActivityYearInsights`) stands beside it: a total-hours headline with a monthly sparkline, a ranked **activities explorer** (hours · share · bar per activity), and a **sleep-per-night** strip. Clicking any activity or the sleep strip swaps the panel for a drill-down — monthly trend, weekday pattern, cadence stats, and peak/recency — with a back control. Below `lg` the same opens in a dialog from the Insights button in `YearViewControls`. Reads from the pure rollups in `src/lib/tracker/year-insights.ts`.
 
 - `src/components/tracker/YearRatingGrid.tsx`
   - Year calendar for daily mood, twelve month cards. A mood's pill dims every other day. "Insights" opens a "Mood in <year>" dialog with `MoodYearInsights`: an average-mood headline + monthly sparkline (colored by each month's mood), a ranked **mood explorer** (days · share per level), and a **weekly rhythm** strip, with the same drill-down pattern as the activity panel.
@@ -691,7 +690,8 @@ One `tags` table serves tasks, notes, bookmarks, events and highlights, so a ren
 Three entry points:
 
 - **PWA share target** — `src/app/share/page.tsx`. The manifest (`public/manifest.json`) declares a GET `share_target` at `/share`; on an installed Android PWA a shared link/text lands here, in `CaptureTriage mode="page"`. (iOS Safari doesn't support Web Share Target.)
-- **Android app** — `Share.kt` takes `ACTION_SEND` with plain text and opens the same `/share` address, through `WidgetLinks` if Dash is running. Images and files aren't taken.
+- **Android app** — `Share.kt` takes `ACTION_SEND` with plain text and opens the same `/share` address, through `WidgetLinks` if Dash is running. Other files aren't taken.
+- **Pictures, in the Android app** — `Share.kt` also takes up to 10 images, sent alone or together. `SharedPictures.kt` copies them into the cache off the main thread, and `/share?pictures=1&at=<id>` shows `SharedPictures` in place of the triage: a new note, or one picked from a list. `addPicturesToNote` puts them at its end. The phone's copies go when they are saved or cancelled, or when the next share comes
 - **In-app quick capture** — `src/components/capture/QuickCapture.tsx`, opened from the dashboard's Capture button or ⌘/Ctrl+I (`CaptureProvider`; the shortcut is ignored while you type in a field). One field, filled from the clipboard unless you have typed, over a row of type pills (`CaptureTypes`: Task, Note, Quote, Link), in the color of the app the text will go to. The type is guessed from the text until you pick one. Save, or ⌘/Ctrl+Enter, stores it in one step. "Add details" opens `CaptureTriage` with the same text and type.
 
 `src/components/capture/CaptureTriage.tsx` is the full form. It:
@@ -699,6 +699,8 @@ Three entry points:
 - classifies the payload with `classifyShare` (`src/lib/shared/capture.ts`) → a smart default target (URL → Bookmark with platform detected, short text → Quote, prose → Note)
 - holds one shared field model (title / text / url / author / due date / tags), so fetched metadata and edits persist when the user switches the target; a URL auto-fetches its title/description via `/api/bookmark-metadata` into the active fields
 - maps those fields to the chosen target with `buildCaptureInput` (`src/lib/shared/capture-actions.ts`) — the one url is a bookmark's address, a task's link, a quote's source link, and a last line in a note's text. It's a pure function so the mapping is covered by tests: a field the user filled going missing for one target is invisible otherwise
+
+**Sharing out** — `ShareItem` (`src/components/shell/`) is in the menus of quotes, bookmarks and notes. `shareText` (`src/lib/shared/share-out.ts`) opens Android's list, or the browser's own where it has one; without either the item isn't shown.
 
 Both save through `saveCapture` (same module) → `createBookmark` / `createQuote` / `createTask` / `createNoteFromText`, then show `CaptureSaved`: "Saved to X", with Open, Capture another and Done. `NewItemDialog` shows the same form with `fixed` (one type, no type pills) and `onSaved` (a toast in place of `CaptureSaved`).
 
@@ -722,7 +724,7 @@ Full-text search over every app is backed by **SQLite FTS5**, run in the same br
 
 **The index is a local-only, disposable cache.** It is never synced (not part of `AppSchema`), and `resetLocalDatabase` or a browser eviction wipes it. Every path tolerates it being empty or missing and rebuilds — so eviction, a schema bump, and a reset are all non-events. Three local tables:
 
-- `search_index` (fts5) — one row per navigable entity: `kind, entity_id` (UNINDEXED) + `title, body, aux`. Covers note pages, top-level tasks, and bookmark/quote/event blocks. bm25 weights title ≫ body > aux.
+- `search_index` (fts5) — one row per navigable entity: `kind, entity_id` (UNINDEXED) + `title, body, aux`. Covers note pages, top-level tasks, bookmark/quote/event blocks, and journal pages with text (kind `day`, with an empty `title`: `searchEntities` fills in the date and `dateKey` from the page). bm25 weights title ≫ body > aux.
 - `occurrence_index` (fts5) — one row per logged occurrence: `occ_id, thing_id, thing_kind, at` (UNINDEXED) + `action, place, note`. Feeds the events Timeline only — occurrences stay out of ⌘K.
 - `search_meta` — `schema_version`, `watermark`, `tag_names`, `backfill_done`, `backfill_cursor`.
 
@@ -856,7 +858,7 @@ A static export (`bun run build:android`, `NEXT_PUBLIC_BUILD_TARGET=android`) in
 
 **The back button**: `MainActivity` first asks the page (`AndroidBack`) to close the top dialog, sheet or menu, which it does by sending Escape. With nothing open it goes back in history, and from the first screen it leaves Dash running in the background. A new overlay needs a `dialog`, `alertdialog`, `menu` or `listbox` role and must close on Escape.
 
-**The home-screen widgets** (`DashWidget.java` and the five classes that extend it; `src/lib/shared/widget.ts`): today's tasks, the day ring, mood, quote of the day, and quick add.
+**The home-screen widgets** (`DashWidget.kt` and the five classes that extend it; `src/lib/shared/widget.ts`): today's tasks, the day ring, mood, quote of the day, and quick add.
 
 - They read the database file themselves (`WidgetData`), so they work while Dash is closed. They never write to it, since a write from there would miss the upload queue
 - A tick or a mood goes into a list on the phone (`WidgetActions`) and shows at once. `applyWidgetActions()` saves it through the app's own code: at once if Dash is running, in a [background run](#background-runs) if sync is on, otherwise when Dash next opens. The task keeps the time of the tap
@@ -865,7 +867,7 @@ A static export (`bun run build:android`, `NEXT_PUBLIC_BUILD_TARGET=android`) in
 - Another device's change shows once Dash has synced: at once while it runs, else after the next background run
 - A tap that opens Dash carries a route from the list in `MainActivity`. `WidgetLinks` follows it while Dash runs; from closed, Android loads the route
 - Widgets follow the phone's theme, not Dash's. Their colours are in `values/widget_colors.xml` and `values-night/`, copied from `globals.css`
-- `Palette.java`, the quote pick in `WidgetLogic.java` and `EventLogic.kt` repeat rules from the web code. `tests/widgets/native-copies.test.ts` fails if either side moves alone
+- `Palette.kt`, the quote pick in `WidgetLogic.kt` and `EventLogic.kt` repeat rules from the web code. `tests/widgets/native-copies.test.ts` fails if either side moves alone
 
 <a id="background-runs"></a>**Background runs** (`Background.kt`; `src/lib/shared/background.ts`): while Dash is closed, Android starts it with no screen, on the blank `/background` route, and `runBackgroundWork()` saves widget taps, syncs, adds event tasks, uploads files and makes the daily backup.
 
@@ -876,11 +878,11 @@ A static export (`bun run build:android`, `NEXT_PUBLIC_BUILD_TARGET=android`) in
 
 **New versions** (`src/lib/shared/releases.ts`; `ReleaseWatcher`, `UpdatesSection`): no store updates the app, so once a day, when Dash comes on screen, it asks GitHub for the latest release and offers its page if that is newer than the installed `versionName`. A failed try doesn't count. Settings → Updates turns it off, and can look at once. A release's tag must be `v` and the `versionName`.
 
-**Reminders** (`Reminders.kt`; `src/lib/shared/reminders.ts`; `RemindersSection.tsx`): the web app's two notifications, made on the phone, with no push server.
+**Reminders** (`Reminders.kt`; `src/lib/shared/reminders.ts`; `RemindersSection.tsx`): the web app's two notifications, and the quote of the day, made on the phone with no push server.
 
 - Settings live in the phone's own preferences, since they are needed while Dash is closed
-- One alarm covers both. Each start of Dash, restart, update or clock change calls `Reminders.plan()`, which also shows one that is up to 2 hours late
-- A reminder on screen follows the data: it changes as tasks are ticked, and goes when none are left or an hour is logged
+- One alarm covers them all. Each start of Dash, restart, update or clock change calls `Reminders.plan()`, which also shows one that is up to 2 hours late
+- A reminder on screen follows the data: it changes as tasks are ticked, and goes when none are left or an hour is logged. The quote goes at midnight, and is the one `quoteOfTheDay` gives the widget; with no quotes saved, none shows
 - Android 14 and later hold back alarms at a set minute until the user allows them, so Settings offers that while a reminder is on
 - An event's task exists only once `materializeDueEvents()` has run. Until then `TodayTasks.kt` works it out from the event, with the id the web code will give it, for the reminder and the tasks widget. A tick on one carries its event and day, and `materializeOccurrence()` makes the task first
 
@@ -903,7 +905,7 @@ Always clear with `powersync_clear` when rows change account. It also forgets th
 
 **One id on both sides**: a restored backup, or a move to a copy of a project, brings rows the account already has. `planMerge()` keeps them as one row, compares the content (`sameContent`), and asks the user about real differences. The preview reads the whole account for this.
 
-**Backup and restore** (`src/lib/backup/`): one zip with `dash.json` (every synced row) and `files/<attachment id>`. `BackupPlugin.java` builds it in the cache and saves it through Android's file screen, where Google Drive is one of the places. So there is no Google sign-in, no key, and no access to other files. Restoring replaces everything on the device in one transaction and is off while sync is on. Settings such as the theme aren't in it. A new synced table is included once it is in `SYNCED_TABLES`; raise `VERSION` in `format.ts` if an older Dash would restore the new file wrongly.
+**Backup and restore** (`src/lib/backup/`): one zip with `dash.json` (every synced row) and `files/<attachment id>`. `BackupPlugin.kt` builds it in the cache and saves it through Android's file screen, where Google Drive is one of the places. So there is no Google sign-in, no key, and no access to other files. Restoring replaces everything on the device in one transaction and is off while sync is on. Settings such as the theme aren't in it. A new synced table is included once it is in `SYNCED_TABLES`; raise `VERSION` in `format.ts` if an older Dash would restore the new file wrongly.
 
 **The daily backup** (`daily.ts`, `DailyBackupWatcher`) writes the same zip over one file the user chose, keeping Android's lasting permission for that file. It runs once a day, when Dash is in use or in a [background run](#background-runs). A failure in the background is told when Dash is next open. It skips a run that would replace the last backup with less (an empty device, an account still downloading, files missing only because it is offline). A failure is shown once a day and in Settings, and tried again after an hour. The cache holds one backup at a time, so anything that uses it goes through `inTurn()`.
 
@@ -962,6 +964,25 @@ Animation is standardized on the [Motion](https://motion.dev) library (`motion/r
 
 **Primitives (`src/components/motion/`):** `Reveal` (scroll-triggered `whileInView`), `FadeIn` (mount entrance), and `AnimatedList` + `MotionListItem` (staggered enter/exit lists; pass `layout={false}` inside CSS `columns` containers where FLIP is unreliable). Prefer these over new bespoke animation code.
 
+**From one screen to the next:** `src/app/template.tsx` wraps each screen in `ScreenTransition` (React's `<ViewTransition>`, which Next's React has and the installed one doesn't, so `tests/setup/dom.ts` stands in for it). Apps fade into each other; a screen inside an app (`/day/<date>`, `/events/<id>`) comes in from the right and leaves that way. Every screen draws its own header and app bar, so each is a `SharedPart`: named the same on both screens, it stays put while the rest changes, the named pill travels to the next app, and the main button changes shape. `events/template.tsx` does the same between the list and one event; days slide by `day-prev`/`day-next`. The CSS is under "Smooth Transitions" in `globals.css`.
+
+- A `SharedPart` is stacked above the screens (`z-index` on its group), or a screen with a background of its own would fade in over it.
+- In the Android build a fetched page is kept for a week (`staleTimes` in `next.config.ts`): Next's five minutes would make the next visit wait while it is fetched again.
+- The back button gets no such fade: React shows a page reached by `popstate` at once. What moves then is the content's own `.skeleton-settle-in`, so a new screen's scroller should carry it.
+- The tracker keeps its views mounted, so there a tab or a week comes in from its own side by CSS (`.slide-in-side`, `--slide-from`).
+
+**What answers an action:** `src/lib/shared/flourish.ts`. `move(element, name)` plays one short movement (`pop`, `spin`, `wiggle`, `hop`, `droop`, `tumble`, `paint`, …) and `burst(element)` throws squiggles, dots and dashes off its middle. Both run on the browser's own animations, so nothing renders again and a plain editor node can use them.
+
+- Call them from the handler, never from an effect, so saved data loads quietly. `CaptureSaved` is the exception: it only ever appears in answer to a save.
+- A burst is for something finished or kept (a tick, a star, a read bookmark, a logged event, a good mood). Taking it back gets `shrink` and no burst.
+- `DrawnCheck` is the tick that draws itself. A ticked subtask or Today row stays up for a moment (`JUST_DONE_MS`, `TICKED_MS`) so the tick is seen; the second must stay under the write's 1s wait, or the row goes first. `.just-done` draws the stroke through a title.
+- A picked mood wears a face (`MoodFace`), bent by where the mood sits in the user's own list. The low end droops, the middle sways, the high end hops with a burst.
+- They move `scale`, `rotate` and `translate`; Motion owns `transform`.
+
+**Lists:** `LeavingItems`/`LeavingItem` fade a deleted or filtered card out while the rest close up (bookmarks, quotes, events); `FoldingRows`/`FoldingRow` fold a row shut (trash).
+
+**What scrolling must not pay for:** a loop that moves a background repaints every frame, even off screen, so `.skeleton` sweeps by `transform`. An observer that builds something early takes `nearScreen(px)`: `rootMargin` alone counts for nothing where the page scrolls inside an element. The tracker's journal builds its editors one at a time, each in an idle moment.
+
 **Reduced motion:** every primitive gates on `useReducedMotion()` and renders a static element when reduced motion is preferred. `globals.css` also has a global `@media (prefers-reduced-motion: reduce)` block that neutralizes all CSS animations/transitions, so both mechanisms are covered.
 
 **Where it's applied:** dashboard sections (`Reveal`), task list add/remove/complete (`AnimatePresence` on the tasks masonry + `TaskCard` exit — the DB delete is immediate and the card animates out as it unmounts), subtask and complete-toggle/mood micro-interactions, toasts, custom popover exits (`PagePeekPopover`, `DayPopover`), the tracker view tabs (a `layoutId` underline), and skeleton→content fade-in. The Base UI / vaul / cmdk overlays keep their own CSS `data-open`/`data-closed` enter/exit (converting them would fight the libraries' own mount control), and the notes list↔note swap has its own crossfade (an `AnimatePresence` there would remount the Tiptap editor).
@@ -1001,7 +1022,7 @@ This is one of the most important architectural choices in the codebase:
 
 If you are debugging behavior in this repo, start from the narrowest owning surface:
 
-- navigation or app shell issues: `AppHeader`, `src/components/shell/*`, route `loading.tsx`
+- navigation or app shell issues: `AppHeader`, `src/components/shell/*`
 - tasks editing issues: `TaskCard.tsx`, `TaskMetadataEditor.tsx`, `debounced-update.ts`
 - activity/mood dialog issues: `ManageNamedColorItemsDialog.tsx` first, then the wrapper dialog file
 - tag issues: `src/components/tags/*`, `src/lib/tags/*`

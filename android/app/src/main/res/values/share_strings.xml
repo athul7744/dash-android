@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="share_nothing">Dash can only take text and links</string>
+    <string name="share_nothing">Dash can only take text, links and pictures</string>
+    <string name="share_many">Dash took the first 10 pictures</string>
     <string name="share_cut">That text was too long, so Dash took the first part</string>
 </resources>

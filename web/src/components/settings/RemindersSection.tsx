@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { AlarmClock, BellOff, ListTodo, Timer } from "lucide-react";
+import { AlarmClock, BellOff, ListTodo, Quote, Timer } from "lucide-react";
 
 import { useToast } from "@/components/toast/ToastProvider";
 import { Switch } from "@/components/ui/switch";
@@ -46,7 +46,7 @@ export function RemindersSection() {
 
   const change = async (next: Partial<ReminderSettings>) => {
     try {
-      if ((next.tasks || next.time) && !state?.allowed) {
+      if ((next.tasks || next.time || next.quote) && !state?.allowed) {
         const asked = await Reminders.allow();
         setState(asked);
         setRefused(!asked.allowed);
@@ -59,7 +59,7 @@ export function RemindersSection() {
     }
   };
 
-  const on = Boolean(state?.tasks || state?.time);
+  const on = Boolean(state?.tasks || state?.time || state?.quote);
 
   return (
     <SettingsSection title="Reminders">
@@ -83,6 +83,16 @@ export function RemindersSection() {
             <span className="flex-1 pl-[33px] text-muted-foreground">Between</span>
             <TimeField label="First time reminder" value={state.timeFrom} onChange={(timeFrom) => void change({ timeFrom })} />
             <TimeField label="Last time reminder" value={state.timeTo} onChange={(timeTo) => void change({ timeTo })} />
+          </div>
+        ) : null}
+        <div className={ROW}>
+          <RowText icon={Quote} label="Quote of the day" hint="Once a day, from the quotes you saved." />
+          <Switch aria-label="Quote of the day" checked={state?.quote ?? false} disabled={!state} onCheckedChange={(quote) => void change({ quote })} />
+        </div>
+        {state?.quote ? (
+          <div className={ROW}>
+            <span className="flex-1 pl-[33px] text-muted-foreground">At</span>
+            <TimeField label="Show the quote at" value={state.quoteAt} onChange={(quoteAt) => void change({ quoteAt })} />
           </div>
         ) : null}
         {state && !state.allowed && (on || refused) ? (

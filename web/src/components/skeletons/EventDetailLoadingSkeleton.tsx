@@ -7,8 +7,8 @@ import { getApp } from "@/lib/shared/apps";
 const eventsApp = getApp("events");
 
 /**
- * Full-page skeleton for the event detail view. Used by the `[id]/loading.tsx`
- * navigation fallback and while the single-event query settles. Mirrors the
+ * Full-page skeleton for the event detail view. Used at a cold
+ * start and while the single-event query settles. Mirrors the
  * detail layout: hero, the two stat cards, the half-year card, the two actions,
  * and the log.
  */

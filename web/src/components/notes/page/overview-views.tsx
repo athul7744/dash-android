@@ -9,6 +9,8 @@ import { AnimatedList, MotionListItem } from "@/components/motion/AnimatedList";
 import { useImageSource } from "@/hooks/use-image-source";
 import type { OverviewView } from "@/lib/notes/overview-view";
 import { SPRING_SOFT } from "@/lib/shared/motion";
+import { starred } from "@/lib/shared/flourish";
+import { nearScreen } from "@/lib/shared/near-screen";
 import { cn } from "@/lib/shared/utils";
 import { getTagColorClasses, getTagDotClass } from "@/lib/tasks/colors";
 
@@ -66,6 +68,7 @@ function FavoriteStar({ page, onToggleFavorite, className }: Omit<ItemProps, "on
       onClick={(event) => {
         event.preventDefault();
         event.stopPropagation();
+        starred(event.currentTarget, !isFavorite);
         onToggleFavorite(page);
       }}
       whileTap={reduce ? undefined : { scale: 0.82 }}
@@ -110,7 +113,7 @@ export function InfiniteSentinel({ enabled, onVisible }: { enabled: boolean; onV
       (entries) => {
         if (entries.some((entry) => entry.isIntersecting)) onVisible();
       },
-      { rootMargin: "240px" },
+      nearScreen(240),
     );
     observer.observe(element);
     return () => observer.disconnect();

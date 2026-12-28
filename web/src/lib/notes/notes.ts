@@ -207,7 +207,7 @@ async function createNoteBlock(input: CreateBlockInput) {
   return blockId;
 }
 
-async function createNoteBlocks(inputs: CreateBlockInput[]) {
+export async function createNoteBlocks(inputs: CreateBlockInput[]) {
   return insertNoteBlocksImmediately(inputs);
 }
 
@@ -228,6 +228,18 @@ export async function createStarterPage(title = "Untitled") {
  * suffix (then a short random one as a last resort). Returns the new page id.
  */
 export async function createNoteFromText(title: string, body: string): Promise<string> {
+  const pageId = await createUniqueNotePage(title);
+  await createNoteBlock({
+    pageId,
+    sortRank: LexoRank.middle().format(),
+    type: "text",
+    content: createNoteDocumentFromText(body),
+  });
+  return pageId;
+}
+
+/** A page with no blocks yet, its title given a number if another page has it. */
+export async function createUniqueNotePage(title: string): Promise<string> {
   const base = normalizeNotePageTitle(title) || "Untitled";
   let pageId: string | null = null;
   for (let attempt = 1; attempt <= 5 && !pageId; attempt++) {
@@ -238,15 +250,7 @@ export async function createNoteFromText(title: string, body: string): Promise<s
       // Title already exists — try the next suffix.
     }
   }
-  pageId ??= await createNotePage({ title: `${base} ${uuidv4().slice(0, 6)}` });
-
-  await createNoteBlock({
-    pageId,
-    sortRank: LexoRank.middle().format(),
-    type: "text",
-    content: createNoteDocumentFromText(body),
-  });
-  return pageId;
+  return pageId ?? (await createNotePage({ title: `${base} ${uuidv4().slice(0, 6)}` }));
 }
 
 /**

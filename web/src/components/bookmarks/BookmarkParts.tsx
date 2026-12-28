@@ -5,6 +5,7 @@ import { CheckCircle2, Circle, Copy, Ellipsis, ImageOff, Loader2, RefreshCw, Tim
 
 import { EventComposeDialog } from "@/components/events/EventLogNow";
 import { Favicon } from "@/components/tasks/Favicon";
+import { ShareItem } from "@/components/shell/ShareItem";
 import { useToast } from "@/components/toast/ToastProvider";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useAttachmentUrl } from "@/hooks/use-attachment-url";
@@ -12,6 +13,8 @@ import type { EntityImageRow } from "@/hooks/use-entity-image";
 import { useTrashAction } from "@/hooks/use-trash-action";
 import { markRead, type Bookmark } from "@/lib/bookmarks/bookmarks";
 import { refreshBookmarkTitle } from "@/lib/bookmarks/fetch-metadata";
+import { bookmarkAsText } from "@/lib/shared/share-out";
+import { DONE_COLOR, burst, move } from "@/lib/shared/flourish";
 import { cn } from "@/lib/shared/utils";
 import { deleteEntityAttachments } from "@/lib/storage/attachments";
 
@@ -59,7 +62,11 @@ export function ReadButton({ bookmark }: { bookmark: Bookmark }) {
   return (
     <button
       type="button"
-      onClick={() => void markRead(bookmark.id, bookmark.unread)}
+      onClick={(event) => {
+        move(event.currentTarget, "pop");
+        if (bookmark.unread) burst(event.currentTarget, { color: DONE_COLOR, size: 0.7 });
+        void markRead(bookmark.id, bookmark.unread);
+      }}
       aria-label={label}
       aria-pressed={bookmark.unread}
       title={label}
@@ -97,6 +104,7 @@ export function BookmarkMenu({ bookmark, image, busy, onRefetch, children }: { b
             <Copy aria-hidden />
             Copy link
           </DropdownMenuItem>
+          <ShareItem title={bookmark.title} getText={() => bookmarkAsText(bookmark)} />
           <DropdownMenuItem onClick={() => setLogging(true)}>
             <Timer aria-hidden />
             Log an event

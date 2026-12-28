@@ -30,14 +30,21 @@ All can be resized, and they follow the phone's light or dark theme. A tick or a
 
 ### Share from other apps
 
-In any app, tap **Share**, then **Dash**, to keep a link or some text as a bookmark, task, note or quote. Dash guesses which, fills in the form, and saves when you say so.
+In any app, tap **Share**, then **Dash**, to keep a link or some text as a bookmark, task, note or quote. Dash guesses which, fills in the form, and saves when you say so. Photos and screenshots go into a new note or one you have, up to 10 at a time.
+
+**Share** in the menu of a quote, bookmark or note sends it the other way.
+
+### App shortcuts
+
+Hold Dash's icon for **New task**, **New note**, **Capture** and **Track time**.
 
 ### Reminders
 
-**Settings → Reminders** has two, both off at first:
+**Settings → Reminders** has three, all off at first:
 
 - **Tasks due today**: once a day at a time you choose, with anything overdue
 - **Log your time**: every 2 hours between two times you choose, if you logged nothing in them
+- **Quote of the day**: the quote on your dashboard, once a day at a time you choose
 
 The phone makes them itself, so they need no server and work while Dash is closed.
 
@@ -49,7 +56,7 @@ Dash asks GitHub once a day if a newer version is out, and shows a link when the
 
 The home screen opens on today: a ring of its 24 hours in the colors of what you logged, a search field, a row of dots to rate your mood, and one suggestion for what to do next. Scroll down for a quote, a bookmark to revisit, today's tasks, your hours and the week's journal.
 
-Search covers every task, note, bookmark, quote and event, including the words inside your notes, and forgives a small typo.
+Search covers every task, note, bookmark, quote, event and journal entry, including the words inside your notes, and forgives a small typo.
 
 ### Tasks and tags
 
@@ -63,7 +70,7 @@ Subtasks, tags, due dates and priorities, grouped by when they are due. Swipe a 
 
 ### Tracker
 
-Pick an activity and drag across the hours to log your time. Rate your mood each day, write a journal entry, and see a year of hours or moods at a glance.
+Pick an activity and drag across the hours to log your time. Rate your mood each day, write a journal entry, and see a year of hours or moods at a glance. A day also shows what you wrote, how you felt and what you marked on the same date in earlier years.
 
 <p align="center">
   <img src="web/docs/screenshots/tracker-week-phone.webp" width="30%" alt="A week of logged hours, colored by activity">
@@ -73,7 +80,7 @@ Pick an activity and drag across the hours to log your time. Rate your mood each
 
 ### Notes
 
-Nested blocks, markdown shortcuts, slash commands, tables, code, math, images and files. Type `[[` in any item to link it to any other, and see the links as a graph.
+Nested blocks, markdown shortcuts, slash commands, tables, code, math, images and files. Type `[[` in any item to link it to any other, and see the links as a graph. Copy a note as text, Markdown or an image.
 
 <p align="center">
   <img src="web/docs/screenshots/notes-phone.webp" width="30%" alt="Notes in the gallery view">

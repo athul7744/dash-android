@@ -8,8 +8,7 @@ import { getApp } from "@/lib/shared/apps";
 const tasksApp = getApp("tasks");
 
 /**
- * Full-page tasks skeleton. Shared by the route `loading.tsx` (navigation
- * fallback) and the cold-start boot skeleton so both look identical.
+ * Full-page tasks skeleton. Shown at a cold start.
  */
 export function TasksLoadingSkeleton() {
   return (

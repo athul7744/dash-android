@@ -1,8 +1,8 @@
 import { registerPlugin } from "@capacitor/core";
 
 /**
- * Reminders the phone makes itself (`Reminders.kt`): tasks due today, and a nudge
- * when nothing is logged. The settings are kept on the native side, which works
+ * Reminders the phone makes itself (`Reminders.kt`): tasks due today, a nudge
+ * when nothing is logged, and the quote of the day. The settings are kept on the native side, which works
  * while Dash is closed. Clock times are "HH:mm".
  */
 export interface ReminderSettings {
@@ -11,6 +11,8 @@ export interface ReminderSettings {
   time: boolean;
   timeFrom: string;
   timeTo: string;
+  quote: boolean;
+  quoteAt: string;
 }
 
 export interface ReminderState extends ReminderSettings {

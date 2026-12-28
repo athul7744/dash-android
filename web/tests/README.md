@@ -19,7 +19,7 @@ This folder holds the project's Vitest suites and lightweight test helpers.
 - `tests/day/` — the day page.
 - `tests/highlights/` — the highlights registry, the year page, and pin placement.
 - `tests/shell/` — the app bar, menus, sheets, toasts, keyboard inset, and sign-in page.
-- `tests/widgets/` — the Android home-screen widgets: saving their taps, opening the screen they point at, and the rules their Java code repeats. `daily-quotes.csv` is also read by `WidgetLogicTest.java`, and `due-events.csv` by `EventLogicTest.kt`.
+- `tests/widgets/` — the Android home-screen widgets: saving their taps, opening the screen they point at, and the rules their Kotlin code repeats. `daily-quotes.csv` is also read by `WidgetLogicTest.java`, and `due-events.csv` by `EventLogicTest.kt`.
 - `tests/tags/` — tag membership, tag edits, the tag pages, and the tag picker. `sqlite.helpers.ts` opens an in-memory SQLite with the tables of `AppSchema` (Node's own `node:sqlite`), so any suite whose point is its SQL can run that SQL for real.
 - `tests/setup/` — the jsdom setup and the guard that stops `bun test`.
 - `tests/shared/` — reusable fixtures, builders, and assertions shared across app groups (incl. the universal-capture classifier).
@@ -27,6 +27,15 @@ This folder holds the project's Vitest suites and lightweight test helpers.
 - `tests/powersync/` — the upload connector's pure helpers (`upload-helpers.test.ts`): collapsing a CRUD batch to one net op per row, recognising a foreign-key violation, and the table order a batch must be uploaded in — a parent table before anything referencing it, and the reverse for deletes. An unlisted table sorts last, so every table that others reference has to be listed. Also the fatal-versus-retryable split (`isFatalResponseCode`) and `UploadError` keeping the server's SQLSTATE through a rethrow — without it a permanently rejected row retries forever and the queue never drains. `upload-data.test.ts` drives the connector itself against a fake Supabase client and CRUD batch, covering the wiring the pure helpers cannot: collapse-before-group, parent→child upserts and child→parent deletes, JSON columns leaving as JSONB, orphan recovery after a bulk foreign-key failure, setting aside only the refused row, a subtask retried after its parent, nothing sent while signed out, and a retryable error keeping the batch.
 
 ## Current Notes Suites
+
+- `tests/notes/note-export.test.ts`
+  Covers a copied note as Markdown and as text: marks, links as their label, nested lines as list items, checkboxes, code, and a pasted list coming back out the same. Also how sharp its image is.
+
+- `tests/notes/note-image.dom.test.ts`
+  Covers what a note copied as a picture leaves out: its controls, the selection and its entrance.
+
+- `tests/notes/add-pictures.test.ts`
+  Covers shared pictures going into a note, on real SQLite: at the end of an old one or in a new one, each file's row after its block, and nothing left when one can't be kept.
 
 - `tests/notes/notes-content.test.ts`
   Covers note document normalization, legacy text fallback, serialization, plain-text extraction, merge edge cases, and markdown serialization (inline/block math, and single-block `taskLine` checkboxes).
@@ -241,6 +250,12 @@ This folder holds the project's Vitest suites and lightweight test helpers.
 - `tests/shared/capture.test.ts`
   Covers the universal-capture classifier (`src/lib/shared/capture.ts`): `detectPlatform` host recognition (YouTube/Instagram/X/Reddit/GitHub, null otherwise), `looksLikeQuote`, and `classifyShare` picking the smart default target (URL → bookmark + platform, short text → quote, prose → note, empty → note; URL-in-text extraction). Also `captureFields` / `fitCaptureFields` (the words around a link become its note, a task gets its title from the text, a link is never titled with its own address) and the one field each target needs before it can be saved.
 
+- `tests/shared/share-out.test.ts`
+  Covers what a shared quote and bookmark read like, and how a share of pictures is told from text.
+
+- `tests/shared/shared-pictures.dom.test.tsx`
+  Covers the screen for shared pictures: nothing saved until asked, a new note or a picked one, the form staying after a failed save, and pictures that are gone.
+
 - `tests/shared/capture-flow.test.ts`
   Covers the capture write path below the UI (`src/lib/shared/capture-actions.ts`): a share payload read from search params, classified, projected onto each target by `buildCaptureInput` (and the fields each target drops), persisted by `saveCapture` with that app's spelling — a URL is a bookmark's address, a quote's source, a task's link, and a line of a note — the bookmark metadata refetch choosing `setTitle` from whether a title was given, and the deep link each result returns.
 
@@ -306,8 +321,11 @@ This folder holds the project's Vitest suites and lightweight test helpers.
 - `tests/search/tag-rename.test.ts`
   Covers a tag rename reaching the index: the items that carry the tag are read again, and no others.
 
+- `tests/search/journal-search.test.ts`
+  Covers journal entries in the index, on real SQLite: found by their words and not by weekday, named by their date, the `kind:journal` filter, no row for an empty day, and an emptied entry leaving.
+
 - `tests/search/palette.dom.test.tsx`
-  Covers the search screen: going to every place, a pill browsing one app, the pill and a typed `kind:` token being the same filter, tag completion, tasks opening over the page and notes as their page, capture, and the arrow and Enter keys.
+  Covers the search screen: a journal entry opening its day, going to every place, a pill browsing one app, the pill and a typed `kind:` token being the same filter, tag completion, tasks opening over the page and notes as their page, capture, and the arrow and Enter keys.
 
 ## Current Tags Suites
 
@@ -342,6 +360,9 @@ This folder holds the project's Vitest suites and lightweight test helpers.
 
 - `tests/tracker/moods.test.ts`
   Covers the configurable mood-scale helpers (`src/lib/tracker/moods.ts`): `moodRange` (bounds + midpoint, empty fallback), `moodTier` (good/bad/neutral classified relative to the scale's range, for any scale length), and `moodByValue`.
+
+- `tests/tracker/year-activity-grid.dom.test.tsx`
+  Covers the year's Activity grid numbering every day and hour.
 
 - `tests/tracker/year-view-controls.dom.test.tsx`
   Covers the year views' controls: the flag's count and name, and Insights opening from both sizes' buttons.
@@ -387,6 +408,8 @@ This folder holds the project's Vitest suites and lightweight test helpers.
 - `tests/dashboard/day-ring.test.ts`
   Covers the ring's geometry (`src/lib/dashboard/day-ring.ts`): hours joined into arcs, noon on top and midnight at the bottom, a full-day arc, where "now" sits, and the ring's description in words.
 
+- `tests/dashboard/hero-return.dom.test.tsx`
+  Coming back to Dash later in the hour, the mood and nudge are known on the first render.
 - `tests/dashboard/dash.dom.test.tsx`
   Covers the ring, hero, tracking and tasks sections: empty hours plain, and not called empty until they are known, the mood row asking about yesterday late at night and not repeating the nudge, what is due today listed and not counted as upcoming, and adding a task.
 
@@ -394,7 +417,12 @@ This folder holds the project's Vitest suites and lightweight test helpers.
   Covers the dashboard page: its sections in order, the arrow that scrolls to them, one Settings dialog, capture from the phone's header, and `AppBootSkeleton` picking each route's skeleton.
 
 - `tests/tracker/week-journal.dom.test.tsx`
-  Covers the tracker's week journal: only days that have happened, each date a link to its day, and the dot that marks a written one.
+  Covers the tracker's week journal: only days that have happened, each date a link to its day, the dot that marks a written one, and its editors built one at a time, before it is in view.
+
+- `tests/motion/flourish.dom.test.ts`
+  Covers the small movements that answer an action: a burst centred on what was pressed and cleared after, one for a star lit but not for one put out, and none under reduced motion.
+- `tests/motion/screen-transition.dom.test.tsx`
+  Covers which screens fade and which come in from the right.
 
 - `tests/dashboard/journal.dom.test.tsx`
   Covers the journal's week: open on today, days ahead shut, dots on written days, and highlights named.
@@ -416,7 +444,10 @@ This folder holds the project's Vitest suites and lightweight test helpers.
 ## Current Day Suites
 
 - `tests/day/day-surface.dom.test.tsx`
-  Covers the day page: the arrows and calendar, each section in its own app's accent, highlight banners and their Undo, the hours' total and shares, due labels turning red only when late, a finished task shown once, and painting hours.
+  Covers the day page: the arrows and calendar, each section in its own app's accent, highlight banners and their Undo, the hours' total and shares, due labels turning red only when late, a finished task shown once, painting hours, and the same date in earlier years.
+
+- `tests/day/on-this-day.dom.test.ts`
+  Covers what "On this day" finds, on real SQLite: journal, mood and highlights of the date in earlier years only, with empty years left out.
 
 ## Current Shell Suites
 
@@ -471,7 +502,7 @@ This folder holds the project's Vitest suites and lightweight test helpers.
 
 - `bun run test` — one-shot run of both layers: the node-based suites, then the jsdom integration suites.
 - `bun run test:node` — only the node-based suites.
-- `bun run test:dom` — only the jsdom-backed integration run. Uses `tests/setup/dom.ts` (via `setupFiles`) to stub `window.matchMedia`, `ResizeObserver`, `IntersectionObserver`, and `PointerEvent` (without it a fired pointer event loses its coordinates and every drag measures NaN), and to set `MotionGlobalConfig.skipAnimations` so Motion components mount and `AnimatePresence` exits resolve synchronously under jsdom.
+- `bun run test:dom` — only the jsdom-backed integration run. Uses `tests/setup/dom.ts` (via `setupFiles`) to stub `window.matchMedia`, `ResizeObserver`, `IntersectionObserver`, and `PointerEvent` (without it a fired pointer event loses its coordinates and every drag measures NaN), and to stand in for React's `ViewTransition`, and to set `MotionGlobalConfig.skipAnimations` so Motion components mount and `AnimatePresence` exits resolve synchronously under jsdom.
 - `bun run test:watch` — watch mode while developing.
 - `bunx vitest run tests/notes` — focused node-based notes test run when working on notes behavior.
 - `bunx vitest run --config vitest.dom.config.ts tests/notes/editor/block-commands.dom.test.ts` — focused DOM integration run for editor block-command behavior.

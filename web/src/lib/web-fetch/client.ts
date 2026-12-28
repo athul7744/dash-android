@@ -7,7 +7,7 @@ import { fetchableUrl, IMAGE_MAX_BYTES, PAGE_MAX_BYTES, PAGE_TIMEOUT_MS, readPag
 /**
  * Reading other sites, which a page may not do itself (CORS). On the web the
  * server does it (`/api/bookmark-metadata`, `/api/remote-image`). The Android app
- * has no server, so its native side does (`WebFetchPlugin.java`).
+ * has no server, so its native side does (`WebFetchPlugin.kt`).
  */
 interface WebFetchPlugin {
   /** The first `maxBytes` of the answer. `complete` is false when there was more. */

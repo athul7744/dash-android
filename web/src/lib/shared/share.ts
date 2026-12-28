@@ -8,6 +8,8 @@ export interface IncomingSharePayload {
   title: string;
   text: string;
   url: string;
+  /** What to ask the phone for the shared pictures by, when there are some (`Share.kt`). */
+  pictures?: string;
 }
 
 const TASK_TITLE_MAX_LENGTH = 250;
@@ -26,6 +28,7 @@ export function readIncomingSharePayload(params: SearchParamReader): IncomingSha
     title: normalizeShareValue(params.get("title")),
     text: normalizeShareValue(params.get("text")),
     url: normalizeShareValue(params.get("url")),
+    ...(params.get("pictures") && params.get("at") ? { pictures: params.get("at")! } : {}),
   };
 }
 

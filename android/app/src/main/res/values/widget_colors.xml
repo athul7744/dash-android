@@ -10,6 +10,7 @@
     <color name="widget_tasks_tint">#e4ebfd</color>
     <color name="widget_on_tasks">#ffffff</color>
     <color name="widget_tracker">#0a766c</color>
+    <color name="widget_tracker_tint">#d5f3ec</color>
     <color name="widget_notes">#a55608</color>
     <color name="widget_notes_tint">#fdeecb</color>
     <color name="widget_quotes">#cb1a41</color>

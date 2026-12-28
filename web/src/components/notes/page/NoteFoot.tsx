@@ -14,6 +14,7 @@ import type { useBacklinks } from "@/hooks/use-links";
 import type { LinkedNoteReferenceRow, NoteAttachmentRow } from "@/hooks/use-notes";
 import { REF_KIND_APP, REF_KIND_ICON, type RefKind } from "@/lib/links/tokens";
 import { readPageBanner, writePageBanner } from "@/lib/notes/banner";
+import { nearScreen } from "@/lib/shared/near-screen";
 import { formatRelativeTime } from "@/lib/shared/utils";
 import { attachFile, deleteAttachment, MAX_ATTACHMENT_BYTES } from "@/lib/storage/attachments";
 
@@ -45,7 +46,7 @@ export type NoteFootProps = {
  */
 export const NoteFoot = memo(function NoteFoot({ pageId, title, pageProperties, linkedReferences, linkedItems, attachments, isLoadingAttachments, createdAt, blockCount, onOpenPage }: NoteFootProps) {
   return (
-    <footer aria-label="About this note" className="mt-9 border-t border-border">
+    <footer aria-label="About this note" className="not-in-picture mt-9 border-t border-border">
       <LinkedFromSection pageId={pageId} title={title} references={linkedReferences} items={linkedItems} onOpenPage={onOpenPage} />
       <FilesSection pageId={pageId} pageProperties={pageProperties} attachments={attachments} isLoading={isLoadingAttachments} />
       <LoggedHereSection pageId={pageId} />
@@ -169,7 +170,7 @@ function WhenNear({ className, children }: { className?: string; children: React
       (entries) => {
         if (entries.some((entry) => entry.isIntersecting)) setNear(true);
       },
-      { rootMargin: "300px" },
+      nearScreen(300),
     );
     observer.observe(element);
     return () => observer.disconnect();

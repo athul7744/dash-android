@@ -8,8 +8,7 @@ import { HeroSearch } from "@/components/dashboard/HeroSearch";
 
 /**
  * Dash before its data: the same frame and search field, a light going round the
- * ring, and stand-ins for the rest. Shared by the route `loading.tsx` and the
- * cold-start boot skeleton.
+ * ring, and stand-ins for the rest. Shown at a cold start.
  */
 export function DashboardLoadingSkeleton() {
   return (

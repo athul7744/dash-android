@@ -1,0 +1,165 @@
+package com.athul.dash
+
+import android.app.AlarmManager
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import java.util.Calendar
+
+/**
+ * The reminders Dash has, made on the phone: tasks due today, a nudge when
+ * nothing is logged, and the quote of the day. They read the database as the widgets do, so
+ * they need no server and work while Dash is closed.
+ */
+internal object Reminders {
+
+    data class Settings(val tasks: Boolean, val tasksAt: Int, val time: Boolean, val timeFrom: Int, val timeTo: Int, val quote: Boolean, val quoteAt: Int)
+
+    private enum class Kind(val id: Int, val channel: String, val channelName: Int) {
+        TASKS(1, "tasks", R.string.reminder_tasks_channel),
+        TIME(2, "time", R.string.reminder_time_channel),
+        QUOTE(3, "quote", R.string.reminder_quote_channel),
+    }
+
+    /** A reminder the phone slept or was off through still shows if it is at most this late. */
+    private const val LATE_MS = 2 * 3_600_000L
+    private const val LINES = 6
+
+    private fun prefs(context: Context) = context.getSharedPreferences("reminders", Context.MODE_PRIVATE)
+
+    fun settings(context: Context): Settings = with(prefs(context)) {
+        Settings(
+            tasks = getBoolean("tasks", false), tasksAt = getInt("tasksAt", 9 * 60),
+            time = getBoolean("time", false), timeFrom = getInt("timeFrom", 10 * 60), timeTo = getInt("timeTo", 22 * 60),
+            quote = getBoolean("quote", false), quoteAt = getInt("quoteAt", 8 * 60),
+        )
+    }
+
+    fun save(context: Context, new: Settings) {
+        val edit = prefs(context).edit()
+            .putBoolean("tasks", new.tasks).putInt("tasksAt", new.tasksAt)
+            .putBoolean("time", new.time).putInt("timeFrom", new.timeFrom).putInt("timeTo", new.timeTo)
+            .putBoolean("quote", new.quote).putInt("quoteAt", new.quoteAt)
+        // What was planned followed the old settings.
+        for (kind in Kind.entries) edit.remove("due-$kind")
+        edit.commit()
+        plan(context)
+    }
+
+    /**
+     * Shows what has come due and sets the alarm for what comes next. Any start of
+     * Dash calls this, so it must not skip a reminder whose alarm is still on its way.
+     */
+    fun plan(context: Context) {
+        val now = Calendar.getInstance()
+        val settings = settings(context)
+        val next = Kind.entries.mapNotNull { kind ->
+            val times = when (kind) {
+                Kind.TASKS -> if (settings.tasks) listOf(settings.tasksAt) else emptyList()
+                Kind.TIME -> if (settings.time) ReminderLogic.askTimes(settings.timeFrom, settings.timeTo) else emptyList()
+                Kind.QUOTE -> if (settings.quote) listOf(settings.quoteAt) else emptyList()
+            }
+            if (times.isEmpty()) {
+                NotificationManagerCompat.from(context).cancel(kind.id)
+                return@mapNotNull null
+            }
+            val key = "due-$kind"
+            val due = prefs(context).getLong(key, 0)
+            val following = ReminderLogic.next(now, times)
+            // Saved before it shows, so a failure can't bring the same one back.
+            prefs(context).edit().putLong(key, following).commit()
+            if (due in now.timeInMillis - LATE_MS..now.timeInMillis) show(context, kind, now)
+            following
+        }.minOrNull()
+        val alarm = DashReceiver.alarm(context, DashReceiver.REMIND)
+        if (next == null) context.getSystemService(AlarmManager::class.java).cancel(alarm)
+        else Live.setAlarm(context, AlarmManager.RTC_WAKEUP, next, alarm)
+    }
+
+    /** Brings reminders on screen in line with the data, and takes away those with nothing left to say. */
+    fun update(context: Context) {
+        val shown = context.getSystemService(NotificationManager::class.java).activeNotifications.map { it.id }
+        for (kind in Kind.entries) if (kind.id in shown) show(context, kind, Calendar.getInstance())
+    }
+
+    private fun show(context: Context, kind: Kind, now: Calendar) {
+        val manager = NotificationManagerCompat.from(context)
+        if (!manager.areNotificationsEnabled()) return
+        val notification = (WidgetData.open(context) ?: return).use { data ->
+            when (kind) {
+                Kind.TASKS -> tasks(context, data, now)
+                Kind.TIME -> time(context, data, now)
+                Kind.QUOTE -> quote(context, data, now)
+            }
+        }
+        if (notification == null) manager.cancel(kind.id) else notify(context, kind, notification)
+    }
+
+    private fun notify(context: Context, kind: Kind, notification: Notification) {
+        val manager = context.getSystemService(NotificationManager::class.java)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            manager.createNotificationChannel(NotificationChannel(kind.channel, context.getString(kind.channelName), NotificationManager.IMPORTANCE_DEFAULT))
+        }
+        manager.notify(kind.id, notification)
+    }
+
+    private fun builder(context: Context, kind: Kind, route: String) =
+        NotificationCompat.Builder(context, kind.channel)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setColor(context.getColor(R.color.ic_launcher_background))
+            .setContentIntent(DashWidget.open(context, route))
+            .setAutoCancel(true)
+            // An update of one on screen makes no sound.
+            .setOnlyAlertOnce(true)
+
+    private fun tasks(context: Context, data: WidgetData, now: Calendar): Notification? {
+        val open = TodayTasks.read(context, data, now).filter { !it.done }
+        if (open.isEmpty()) return null
+        val today = WidgetLogic.midnight(now, 0)
+        val overdue = open.count { it.due < today }
+        val due = open.size - overdue
+        val title = when {
+            overdue == 0 -> context.getString(R.string.reminder_due, due)
+            due == 0 -> context.getString(R.string.reminder_overdue, overdue)
+            else -> context.getString(R.string.reminder_both, due, overdue)
+        }
+        val names = open.map { it.title.ifEmpty { context.getString(R.string.task_untitled) } }
+        val builder = builder(context, Kind.TASKS, "/tasks").setContentTitle(title).setContentText(names.joinToString(", "))
+        if (open.size == 1) {
+            val done = Intent(DashReceiver.DONE).setData(Uri.fromParts("task", open[0].id, null)).putExtra(DashReceiver.FROM, open[0].from)
+            builder.addAction(0, context.getString(R.string.reminder_done), DashReceiver.send(context, done))
+        } else {
+            val lines = NotificationCompat.InboxStyle()
+            for (name in names.take(LINES)) lines.addLine(name)
+            builder.setStyle(lines)
+        }
+        return builder.build()
+    }
+
+    private fun time(context: Context, data: WidgetData, now: Calendar): Notification? {
+        val (from, before) = ReminderLogic.askedSpan(now)
+        if (data.hasLog(from, before)) return null
+        return builder(context, Kind.TIME, "/tracker")
+            .setContentTitle(context.getString(R.string.reminder_time_title))
+            .setContentText(context.getString(R.string.reminder_time_text))
+            .setTimeoutAfter(ReminderLogic.EVERY * 60_000L)
+            .build()
+    }
+
+    /** The quote the widget and the dashboard show, until the day is over. */
+    private fun quote(context: Context, data: WidgetData, now: Calendar): Notification? {
+        val quote = WidgetLogic.quoteOfTheDay(data.quotes(), WidgetLogic.dayNumber(now)) ?: return null
+        val builder = builder(context, Kind.QUOTE, "/quotes")
+            .setContentTitle(context.getString(R.string.reminder_quote_channel))
+            .setContentText(quote.text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(ReminderLogic.quoteText(quote.text, quote.author)))
+            .setTimeoutAfter(ReminderLogic.next(now, listOf(0)) - now.timeInMillis)
+        return builder.build()
+    }
+}

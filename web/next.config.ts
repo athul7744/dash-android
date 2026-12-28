@@ -99,7 +99,9 @@ const androidConfig: NextConfig = {
   // Next drops the dot from a list of one, and then finds no pages.
   pageExtensions: ["tsx", "jsx"],
   images: { unoptimized: true },
-  experimental: { viewTransition: true },
+  // The pages ship inside the app, so a fetched one stays right while it runs. By default
+  // each lapses after five minutes, and the next visit waits while it is fetched again.
+  experimental: { viewTransition: true, staleTimes: { static: 7 * 24 * 60 * 60 } },
 };
 
 const nextConfig: NextConfig = {

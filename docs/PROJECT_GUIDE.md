@@ -13,24 +13,27 @@ A change that suits the web app too belongs in the Dash repo first, so the next 
 
 ## Native Code
 
-In `android/app/src/main/java/com/athul/dash/`:
+In `android/app/src/main/kotlin/com/athul/dash/`:
 
 - `MainActivity`: the back button, and the screens a widget may open (`WIDGET_ROUTES`)
-- `Share.kt`: turns text or a link shared from another app into an address for the web app's `/share` screen
+- `Share.kt`: turns text, a link or pictures shared from another app into an address for the web app's `/share` screen
+- `SharedPictures.kt`: copies shared pictures into the cache and keeps them until that screen is done. It turns a HEIC, or a picture over 10 MB, into a JPEG
+- `SharePlugin.kt`: opens Android's share list, puts an image on the clipboard, and hands over the shared pictures
+- `Shortcuts.kt`: what holding Dash's icon offers. Set each time Dash opens, and each opens one of `WIDGET_ROUTES`
 - `RouteMapper`: finds the exported file for a route
 - `BackupPlugin`, `BackupZip`: write and read the backup zip through Android's file screen
 - `WebFetchPlugin`, `BoundedRead`: read other sites for bookmark titles and images
 - `DashWidgetPlugin`: lets the web code redraw widgets and take their taps
 - `DashWidget`: what all widgets share. `TaskWidget`, `RingWidget`, `MoodWidget`, `QuoteWidget` and `QuickAddWidget` extend it
 - `Live.kt`: the thread all widgets are drawn on, the clock alarm that redraws them, and `DashReceiver`, which takes Dash's alarms and Android's restart and clock messages
-- `Reminders.kt`, `ReminderLogic.kt`, `RemindersPlugin.kt`: the two reminders, when they are due, and their settings
+- `Reminders.kt`, `ReminderLogic.kt`, `RemindersPlugin.kt`: the reminders, when they are due, and their settings
 - `Background.kt`: runs the web code with no screen while Dash is closed, for sync, widget taps and the daily backup
 - `TodayTasks.kt`, `EventLogic.kt`: today's tasks for the widget and the reminder, with those an event has still to add
 - `WidgetData` reads the database, `WidgetActions` holds taps until the web code saves them, `WidgetLogic` has the rules, and `Palette` the colors
 
 To add a widget: extend `DashWidget`, add a layout, a preview, an `xml/*_widget_info.xml` and a receiver in the manifest, then name its tables in `web/src/lib/shared/widget.ts` and draw it in `Live.changed`. If it changes with the day, add it to `Live.clocked`.
 
-New native code is in Kotlin; the older classes are in Java. Both sit in the same folder.
+All of it is Kotlin. The Gradle files stay in Groovy, because `cap sync` writes some of them.
 
 ## Icon and Start Screen
 
@@ -44,7 +47,7 @@ The icon is Dash's (`web/public/icon.svg`): white on `#2f5be0`. `drawable/ic_lau
 
 ## Tests
 
-- `web/tests/` covers the app. `web/tests/widgets/` also checks that the Java copies of web rules still match
+- `web/tests/` covers the app. `web/tests/widgets/` also checks that the Kotlin copies of web rules still match
 - `android/app/src/test/` covers the native rules that need no phone
 
 [SETUP.md](../SETUP.md#test) has the commands.

@@ -22,8 +22,7 @@ type TrackerView = "week" | "activity" | "mood";
  * Cold-start fallback shown while the local PowerSync DB opens (see
  * PowerSyncProvider). Picks the route-shaped skeleton by pathname — including
  * the tracker/notes view segment — so the boot screen matches the destination
- * with no blank "Loading…" gap and no wrong-then-right skeleton swap. The root
- * `loading.tsx` renders it too, since that covers every route without its own.
+ * with no blank "Loading…" gap and no wrong-then-right skeleton swap.
  */
 export function AppBootSkeleton() {
   const path = usePathname();

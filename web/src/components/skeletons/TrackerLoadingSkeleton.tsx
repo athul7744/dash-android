@@ -12,8 +12,7 @@ const trackerApp = getApp("tracker");
 type TrackerView = "week" | "activity" | "mood";
 
 /**
- * Full-page tracker skeleton. Shared by the route `loading.tsx` (navigation
- * fallback) and the cold-start boot skeleton so both look identical. `view`
+ * Full-page tracker skeleton. Shown at a cold start. `view`
  * selects the content shape so a refresh on Activity/Mood shows the matching
  * skeleton instead of the Week one.
  */

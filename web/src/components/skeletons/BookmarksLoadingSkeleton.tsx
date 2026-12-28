@@ -43,8 +43,7 @@ function BookmarkTileBone() {
 
 /**
  * Full-page bookmarks skeleton: the hero panel in its own colour, then the list.
- * Shared by the route `loading.tsx` (navigation fallback) and the cold-start boot
- * skeleton so both look identical.
+ * Shown at a cold start.
  */
 export function BookmarksLoadingSkeleton() {
   const [view] = useBookmarkView();

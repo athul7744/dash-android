@@ -1,7 +1,7 @@
 import { registerPlugin } from "@capacitor/core";
 
 /**
- * Backup files on Android (`BackupPlugin.java`). Google Drive offers itself in
+ * Backup files on Android (`BackupPlugin.kt`). Google Drive offers itself in
  * Android's own file screen, so Dash needs no Google sign-in and sees no other
  * file there.
  */

@@ -11,8 +11,8 @@ const notesApp = getApp("notes");
 const NEW_NOTE = { label: "New note", onClick: () => {}, disabled: true };
 
 /**
- * The notes and graph screens while they load. Used by the route `loading.tsx`
- * and by the cold-start skeleton, which read the address to pick the `mode`.
+ * The notes and graph screens while they load. The cold-start
+ * skeleton reads the address to pick the `mode`.
  */
 export function NotesLoadingSkeleton({ mode = "overview" }: { mode?: "overview" | "editor" | "graph" }) {
   return (

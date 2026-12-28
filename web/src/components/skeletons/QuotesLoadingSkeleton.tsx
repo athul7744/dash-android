@@ -23,8 +23,7 @@ function QuoteCardBone({ lines = 2 }: { lines?: number }) {
 
 /**
  * Full-page quotes skeleton: the hero panel in its own colour, then the list.
- * Shared by the route `loading.tsx` (navigation fallback) and the cold-start boot
- * skeleton so both look identical.
+ * Shown at a cold start.
  */
 export function QuotesLoadingSkeleton() {
   return (

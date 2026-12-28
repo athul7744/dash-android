@@ -1,6 +1,6 @@
 /// <reference types="vitest/globals" />
 
-/** Rules the native widgets repeat in Java. If one changes here, its copy must follow. */
+/** Rules the native widgets repeat in Kotlin. If one changes here, its copy must follow. */
 
 import { readFileSync } from "node:fs";
 
@@ -13,7 +13,7 @@ import { pickDailyQuote } from "@/lib/quotes/daily";
 import type { Quote } from "@/lib/quotes/quotes";
 import { ITEM_COLOR_PALETTE } from "@/lib/shared/item-colors";
 
-const JAVA = "../android/app/src/main/java/com/athul/dash";
+const NATIVE = "../android/app/src/main/kotlin/com/athul/dash";
 
 function toHex([l, c, h]: number[]): string {
   const a = c * Math.cos((h * Math.PI) / 180), b = c * Math.sin((h * Math.PI) / 180);
@@ -24,7 +24,7 @@ function toHex([l, c, h]: number[]): string {
     .join("");
 }
 
-it("has every item colour in Palette.java", () => {
+it("has every item colour in Palette.kt", () => {
   const css = readFileSync("node_modules/tailwindcss/theme.css", "utf8");
   const fillHex = (cell: string) => {
     const name = cell.split(" ")[0].slice("bg-".length);
@@ -32,11 +32,11 @@ it("has every item colour in Palette.java", () => {
     const [, l, c, h] = css.match(new RegExp(`--color-${name}: oklch\\(([\\d.]+)% ([\\d.]+) ([\\d.]+)\\)`))!;
     return toHex([Number(l) / 100, Number(c), Number(h)]);
   };
-  const wanted = Object.entries(ITEM_COLOR_PALETTE).map(([name, { hex, cell }]) => `put("${name}", 0xff${hex.slice(1)}, 0xff${fillHex(cell)});`);
-  expect(readFileSync(`${JAVA}/Palette.java`, "utf8").match(/put\("[^;]+;/g)).toEqual(wanted);
+  const wanted = Object.entries(ITEM_COLOR_PALETTE).map(([name, { hex, cell }]) => `put("${name}", 0xff${hex.slice(1)}, 0xff${fillHex(cell)})`);
+  expect(readFileSync(`${NATIVE}/Palette.kt`, "utf8").match(/put\("[^)]+\)/g)).toEqual(wanted);
 });
 
-/** WidgetLogicTest.java reads the same file. Each line: date, quotes, how many of the first are favorites, the pick. */
+/** WidgetLogicTest.kt reads the same file. Each line: date, quotes, how many of the first are favorites, the pick. */
 it("picks the quotes the native widget is tested against", () => {
   const lines = readFileSync("tests/widgets/daily-quotes.csv", "utf8").trim().split(/\r?\n/);
   expect(lines.length).toBeGreaterThan(50);

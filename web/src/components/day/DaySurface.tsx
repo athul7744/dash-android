@@ -38,6 +38,7 @@ import { useCurrentUserId } from "@/hooks/use-current-user-id";
 import { useDayCaptures, useDayOccurrences, useDayTasks } from "@/hooks/use-day";
 import { useSubjectLabels } from "@/hooks/use-events";
 import { useDayHighlights } from "@/hooks/use-highlights";
+import { useOnThisDay } from "@/hooks/use-on-this-day";
 import { useJournalEntryDays } from "@/hooks/use-journal";
 import { useSettled } from "@/hooks/use-settled";
 import { useBacklinks, useLinkedTargets } from "@/hooks/use-links";
@@ -45,6 +46,7 @@ import { useTimeGrid } from "@/hooks/use-time-grid";
 import { getDueDateInfo } from "@/lib/tasks/tasks";
 import { stripRefs } from "@/lib/links/tokens";
 import { SpriteIcon } from "@/components/notes/SpriteIcon";
+import { OnThisDay } from "@/components/day/OnThisDay";
 import { useToast } from "@/components/toast/ToastProvider";
 import { deleteHighlight, restoreHighlight, type Highlight } from "@/lib/highlights/highlights";
 import { SelectedTagPills } from "@/components/tags/SelectedTagPills";
@@ -56,7 +58,7 @@ import { summarizeDay } from "@/lib/tracker/day-summary";
 import { COLOR_HEX } from "@/components/tracker/widgets/types";
 
 const NAV_BUTTON =
-  "relative grid h-11 w-[42px] place-items-center rounded-xl text-foreground/80 outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring";
+  "relative grid h-11 w-[42px] place-items-center rounded-xl text-foreground/80 outline-none transition-[color,background-color,scale] hover:bg-accent active:scale-85 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring";
 
 /** One part of the day, headed in the accent of the app it comes from. */
 function Section({ title, app, count, children }: { title: string; app: string; count?: number; children: React.ReactNode }) {
@@ -170,9 +172,10 @@ export function DaySurface() {
   );
 
   const { highlights, isLoading: loadingHighlights } = useDayHighlights(dateKey);
+  const pastDays = useOnThisDay(dateKey);
   // The day shows whole: an unread day would say nothing was tracked, and each part
   // landing on its own would push the ones below it down.
-  const isReady = useSettled(grid.isLoading || tasks.isLoading || captures.isLoading || loadingOccurrences || loadingHighlights);
+  const isReady = useSettled(grid.isLoading || tasks.isLoading || captures.isLoading || loadingOccurrences || loadingHighlights || pastDays.isLoading);
   const { toast } = useToast();
   const [highlightOpen, setHighlightOpen] = useState(false);
   const [editingHighlight, setEditingHighlight] = useState<Highlight | null>(null);
@@ -205,6 +208,8 @@ export function DaySurface() {
       <AppHeader app={dayApp} />
 
       <ViewTransition
+        // The Android build has one page for every day, so nothing else tells them apart.
+        key={localDateKey(date)}
         enter={{ "day-prev": "day-prev", "day-next": "day-next", default: "none" }}
         exit={{ "day-prev": "day-prev", "day-next": "day-next", default: "none" }}
         default="none"
@@ -292,6 +297,12 @@ export function DaySurface() {
             isLinked={!!userId && linkedJournals.has(systemPageId(userId, "journal", dateKey))}
           />
         </Section>
+
+        {pastDays.days.length > 0 ? (
+          <Section title="On this day" app="year">
+            <OnThisDay days={pastDays.days} />
+          </Section>
+        ) : null}
 
         <Section title="The day" app="day">
           <div className="rounded-[18px] border border-border bg-card p-4">

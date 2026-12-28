@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { useSearchParams } from "next/navigation";
 
 import { CaptureTriage } from "@/components/capture/CaptureTriage";
+import { SharedPictures } from "@/components/capture/SharedPictures";
 import { readIncomingSharePayload } from "@/lib/shared/share";
 
 export default function SharePage() {
@@ -17,12 +18,16 @@ export default function SharePage() {
         <header className="space-y-2">
           <h1 className="app-dot font-heading text-[34px] leading-none font-bold tracking-tight text-foreground">Capture</h1>
           <p className="font-serif text-base text-muted-foreground">
-            We&apos;ve guessed where this belongs. Change it if you like.
+            {payload.pictures ? "Pictures go into a note: a new one, or one you have." : "We\u2019ve guessed where this belongs. Change it if you like."}
           </p>
         </header>
 
         <section className="rounded-[18px] border border-border bg-card p-4 sm:p-6">
-          <CaptureTriage key={searchKey} payload={payload} mode="page" />
+          {payload.pictures ? (
+            <SharedPictures key={searchKey} shareId={payload.pictures} title={payload.title} text={payload.text} />
+          ) : (
+            <CaptureTriage key={searchKey} payload={payload} mode="page" />
+          )}
         </section>
       </div>
     </div>

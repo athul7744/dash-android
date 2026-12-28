@@ -28,8 +28,7 @@ function EventCardBone() {
 }
 
 /**
- * Full-page events skeleton. Shared by the route `loading.tsx` (navigation
- * fallback) and the cold-start boot skeleton so both look identical. Mirrors
+ * Full-page events skeleton. Shown at a cold start. Mirrors
  * the /events page: the tab control and tag filter in the header, then the cards.
  */
 export function EventsLoadingSkeleton() {
