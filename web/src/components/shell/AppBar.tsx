@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -12,7 +12,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { dispatchOpenSettings } from "@/components/shell/open-settings";
 import { APPS } from "@/lib/shared/apps";
 import { graphApp, homeApp, tagsApp, trashApp, yearApp } from "@/lib/shared/destinations";
-import { isLogViewerEnabled } from "@/lib/shared/logger";
+import { isLogViewerEnabled, subscribeToLogs } from "@/lib/shared/logger";
 import { cn } from "@/lib/shared/utils";
 
 /** Everywhere the app bar has no room for: reached from the More menu. */
@@ -94,10 +94,12 @@ export function PhoneAppBar({ current, tools }: { current?: string; tools?: Reac
       {/* Lets a list fade out behind the bar instead of being cut by it. */}
       <div
         aria-hidden
+        data-keyboard-away=""
         className="pointer-events-none fixed inset-x-0 bottom-0 z-30 h-32 bg-gradient-to-t from-background from-35% to-transparent sm:hidden"
       />
       <div
         data-slot="app-bar"
+        data-keyboard-away={tools ? undefined : ""}
         className="fixed inset-x-0 z-40 flex items-center gap-2 px-3 sm:hidden"
         style={{ bottom: tools ? "max(var(--app-bar-bottom), calc(var(--keyboard-inset, 0px) + 8px))" : "var(--app-bar-bottom)" }}
       >
@@ -124,6 +126,7 @@ export function PhoneAppBar({ current, tools }: { current?: string; tools?: Reac
  */
 export function MoreMenu({ items, current, placement }: { items?: ReactNode; current?: string; placement: "phone" | "desktop" }) {
   const openSearch = useCommandPalette();
+  const logsKept = useSyncExternalStore(subscribeToLogs, isLogViewerEnabled, () => false);
   const [logsOpen, setLogsOpen] = useState(false);
   const Dots = placement === "phone" ? MoreVertical : MoreHorizontal;
 
@@ -164,7 +167,7 @@ export function MoreMenu({ items, current, placement }: { items?: ReactNode; cur
             <Settings aria-hidden />
             Settings
           </DropdownMenuItem>
-          {isLogViewerEnabled() ? (
+          {logsKept ? (
             <DropdownMenuItem onClick={() => setLogsOpen(true)}>
               <Logs aria-hidden />
               Logs

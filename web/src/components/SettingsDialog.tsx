@@ -34,6 +34,7 @@ import { formatRelativeTime } from "@/lib/shared/utils";
 import { ROW, ROW_ACTION, RowAction, Rows, RowText, SettingsSection } from "@/components/settings/rows";
 import { RejectedUploadsRow } from "@/components/settings/RejectedUploads";
 import { BackupSection } from "@/components/settings/BackupSection";
+import { LogsSection } from "@/components/settings/LogsSection";
 import { RemindersSection } from "@/components/settings/RemindersSection";
 import { UpdatesSection } from "@/components/settings/UpdatesSection";
 import { StorageSection } from "@/components/settings/StorageSection";
@@ -92,6 +93,7 @@ export function SettingsDialog({ open, onOpenChange, onImportLogseq }: SettingsD
           <MotionSection />
           {IS_ANDROID_BUILD ? <><StorageSection /><BackupSection /></> : null}
           <DataSection onClose={onClose} onImportLogseq={onImportLogseq} />
+          <LogsSection />
           {IS_ANDROID_BUILD ? <UpdatesSection /> : <AccountSection onClose={onClose} />}
         </div>
       </DialogContent>

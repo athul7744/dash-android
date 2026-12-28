@@ -214,6 +214,9 @@ This folder holds the project's Vitest suites and lightweight test helpers.
 
 - `tests/shared/releases.dom.test.tsx`
   Covers the notice of a newer Android app: comparing versions, asking GitHub once a day and again after a failure, never when turned off or with no screen, and the Updates group in Settings.
+- `tests/shared/logs-section.dom.test.tsx`
+  Covers Logs in Settings: nothing kept until it is on, the choice remembered, only the newest held, and all of it dropped when switched off.
+
 - `tests/shared/settings-dialog.dom.test.tsx`
   Covers every Settings group: the moving background, theme and font, notifications (and why they can't be turned on), the update check, undoing an import only when there was one, adding the starter set, listing refused changes only when there are some, the reset asking first, signing out, and Settings closing before it opens the importer or the trash.
 
@@ -350,7 +353,10 @@ This folder holds the project's Vitest suites and lightweight test helpers.
   Covers `categoryToProductivityBucket` (`src/lib/tracker/activities.ts`): productive→productive, rest/sleep→passive, neutral/unknown/missing→other; and that `DEFAULT_ACTIVITIES` have valid categories.
 
 - `tests/tracker/time-grid.dom.test.tsx`
-  Covers `TimeGrid`: each day's name linking to that local day, painting by drag, tap and key (no skipped hours, the eraser, no brush leaving the page to scroll), the phone's week with one open day, and the phone's single day at six hours to a row.
+  Covers `TimeGrid`: each day's name linking to that local day, painting by drag, tap and key (no skipped hours, the eraser, no brush leaving the page to scroll), the phone's week with one open day and every hour numbered, a swipe kept off the hours being painted, and the phone's single day at six hours to a row.
+
+- `tests/tracker/week-swipe.dom.test.tsx`
+  Covers a swipe on the week going on or back by one, and a scroll, a short drag, the brushes, a painted day, text being edited and a second finger being left alone.
 
 - `tests/tracker/hour-runs.test.ts`
   Covers `src/lib/tracker/hour-runs.ts`: joining neighbouring hours into blocks, the hours a fast drag skipped, whether a stroke fills or clears, and which hour is under a point.
@@ -415,7 +421,7 @@ This folder holds the project's Vitest suites and lightweight test helpers.
 ## Current Shell Suites
 
 - `tests/shell/app-bar.dom.test.tsx`
-  Covers the app links (only the current one named), the phone's bar swapping them for a screen's tools while keeping the way home, and the More menu's places and, at both sizes, Settings.
+  Covers the app links (only the current one named), the phone's bar swapping them for a screen's tools while keeping the way home, what hides for the keyboard, and the More menu's places and, at both sizes, Settings.
 
 - `tests/shell/sheet.dom.test.tsx`
   Covers a dialog as a bottom sheet: the handle closes it on a tap or a long drag, and a popup that anchors itself has none.
@@ -424,7 +430,7 @@ This folder holds the project's Vitest suites and lightweight test helpers.
   Covers toasts: the kind each reads as, the action running once, three at most, how long each stays, and the main button lifting clear.
 
 - `tests/shell/keyboard-inset.dom.test.tsx`
-  Covers `KeyboardInset` measuring what the keyboard covers and ignoring a zoomed page.
+  Covers `KeyboardInset` measuring what the keyboard covers and ignoring a zoomed page; and, whether the page is covered or made shorter, saying a keyboard is up, scrolling the field above it, lending a short page the room, keeping the caret above a note's tools, and not taking a browser's own bar for one.
 
 - `tests/shared/system-page-order.dom.test.tsx`
   Covers quotes and bookmarks being listed newest first, in the query that applies the limit.
