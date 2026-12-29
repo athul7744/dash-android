@@ -14,6 +14,21 @@ export interface VersionNotes {
 
 export const VERSION_HISTORY: readonly VersionNotes[] = [
   {
+    version: "1.5",
+    date: "2026-12-30",
+    summary: "Notes can do much more, Dash has a new icon, and what you type is safe if the app closes.",
+    changes: [
+      { name: "Color in notes", text: "Color or highlight words, and set lines apart as a note, tip, warning or something important." },
+      { name: "Tasks in notes", text: "Type /task to put a task in a note. It is the same task as in Tasks, and you can change all of it there." },
+      { name: "Fold and find", text: "Fold away the parts you aren't reading, and find words in a long note. The heading you are under stays at the top." },
+      { name: "Lock a note", text: "Lock one to read it without changing it by accident." },
+      { name: "Mentioned, not linked", text: "See which notes name this one, and link them with one press." },
+      { name: "Clearer menus", text: "Menus for lines, tables and queries now name what they do, and a query's filters are small chips." },
+      { name: "Nothing lost", text: "Text you were typing is saved when you leave the app, even if your phone closes it." },
+      { name: "A new look", text: "A new icon, the same colors in Tracker as in the widgets, and calmer animations." },
+    ],
+  },
+  {
     version: "1.4",
     date: "2026-12-29",
     summary: "Take back a slip in Tracker, fill in a year of sleep at once, and open Notes without the jump.",
