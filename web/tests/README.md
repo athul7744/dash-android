@@ -49,6 +49,8 @@ This folder holds the project's Vitest suites and lightweight test helpers.
 - `tests/notes/block-context-menu-options.test.ts`
   The block menu's four moves keep their places, and the ones that can't be made are greyed.
 
+- `tests/notes/block-menu.dom.test.tsx`
+  The block menu names its actions and turns a line into another kind; a query's filter holds several options and can be removed.
 
 - `tests/notes/note-page-shell.dom.test.tsx`
   Runs jsdom-backed integration coverage for the (store-free) NotePageShell: with mocked data hooks it mounts the editor with the outline beside it and the foot under it, counts each thing that links here once, holds the foot back until the text is there, waits for the files a banner comes from, shows the skeleton only while loading, says when the page isn't on this device, and runs the phone's tools at the note's end until the caret has been in the text.

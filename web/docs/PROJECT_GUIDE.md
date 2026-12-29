@@ -426,7 +426,7 @@ Key modules:
   - The path above an open note, in both bars: Notes, the pages you came through, then the current one. `src/components/notes/page/useNotesNavigation.ts` builds the trail from presses, links and the browser's back button, over `src/hooks/use-page-nav-stack.ts`.
 
 - `src/components/notes/QueryBlockView.tsx` / `QueryBlockFilters.tsx` / `QueryBlockCells.tsx`
-  - Inline query block UI: filter builder, column selector, sorting, and cell renderers. Query blocks display filtered views of pages with property columns.
+  - Inline query block UI: filter builder, column selector, sorting, and cell renderers. Every choice in it opens the one `QueryMenu` (`QueryBlockMenu.tsx`). Each filter is a small chip that reads as a phrase (`FilterChip`), and its fields open under it. A filter with no value yet is skipped, numbers are compared as numbers, and "is any of" holds several options. Query blocks display filtered views of pages with property columns.
   - Config is encoded/decoded through `src/lib/notes/query-block-content.ts`; the result table sizes columns from shared width constants so rows span the full scrollable width.
   - Inline cell and tag edits are optimistic via `src/hooks/use-optimistic-value.ts`, and tag cells reuse the shared `TagSelector`.
 
