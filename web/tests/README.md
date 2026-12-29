@@ -94,6 +94,9 @@ This folder holds the project's Vitest suites and lightweight test helpers.
 - `tests/notes/page/note-outline.dom.test.tsx`
   Covers which heading the margin's outline marks as you scroll, over the elements the real editor draws.
 
+- `tests/notes/graph-labels.test.ts`
+  Covers the names on a note's small graph staying clear of each other.
+
 - `tests/notes/page/note-foot.dom.test.tsx`
   Covers what stands under a note: notes that link here with the words around the link, items from other apps, a long list folded, the graph read only when close to view, files added, opened and deleted (the banner goes with its file; an image in the text is left to the text), and the log.
 
