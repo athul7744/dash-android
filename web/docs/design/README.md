@@ -49,6 +49,7 @@ A screen with no desktop board follows the phone-to-desktop table in [Parts](scr
 - **Journal** entries are yellow wherever they are written.
 - **The desktop search field** becomes an icon when the header is tight.
 - **Accents** are more saturated than the boards. `src/app/globals.css` holds the values in use.
+- **Hours** in Tracker and Day use the item colors as they are, with a black or white label, the same as the ring and the widgets. The boards use darker fills with white labels.
 - **Labels** are sentence case, with no letter spacing and no rule beside them.
 - **Add forms** open on the item's color with its icon behind. No board shows them; see `FormHead` in `src/components/shell/`.
 
