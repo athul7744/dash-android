@@ -49,6 +49,9 @@ This folder holds the project's Vitest suites and lightweight test helpers.
 - `tests/notes/block-context-menu-options.test.ts`
   The block menu's four moves keep their places, and the ones that can't be made are greyed.
 
+- `tests/shell/focus-rings.dom.test.tsx`
+  Focus rings show for the Tab key alone.
+
 - `tests/notes/block-menu.dom.test.tsx`
   The block menu names its actions and turns a line into another kind; a query's filter holds several options and can be removed.
 

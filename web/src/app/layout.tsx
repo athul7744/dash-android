@@ -14,6 +14,7 @@ import { FlushOnHide } from "@/components/FlushOnHide";
 import { CommandPaletteProvider } from "@/components/command/CommandPaletteProvider";
 import { KeyboardInset } from "@/components/shell/KeyboardInset";
 import { AndroidBack } from "@/components/AndroidBack";
+import { FocusRings } from "@/components/FocusRings";
 import { SystemBarsTheme } from "@/components/SystemBarsTheme";
 import { PreventZoom } from "@/components/PreventZoom";
 import { ToastProvider } from "@/components/toast/ToastProvider";
@@ -93,6 +94,7 @@ export default function RootLayout({
         >
           <SystemBarsTheme />
           <AndroidBack />
+          <FocusRings />
           <PowerSyncProvider>
             {/* Outermost of the three: the capture sheet and the command
                 palette's entity popup both render cards that toast, and a
