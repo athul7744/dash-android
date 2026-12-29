@@ -95,8 +95,14 @@ This folder holds the project's Vitest suites and lightweight test helpers.
 - `tests/notes/page/note-outline.dom.test.tsx`
   Covers which heading the margin's outline marks as you scroll, over the elements the real editor draws.
 
+- `tests/notes/mentions.test.ts`, `link-mention.test.ts`
+  Cover finding a note's title in plain text, turning it into a link without disturbing the words or colors around it, and undoing that only if the block hasn't changed.
+
 - `tests/notes/graph-labels.test.ts`
   Covers the names on a note's small graph staying clear of each other.
+
+- `tests/notes/word-count.test.ts`
+  Covers counting words across styles, chips, lines, cells and languages without spaces, and the reading time.
 
 - `tests/notes/page/note-section-bar.dom.test.tsx`
   Covers the heading pinned over the text: which one, when the next pushes it out, and that it goes past the end of the note.
