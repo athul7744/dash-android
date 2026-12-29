@@ -98,6 +98,9 @@ This folder holds the project's Vitest suites and lightweight test helpers.
 - `tests/notes/graph-labels.test.ts`
   Covers the names on a note's small graph staying clear of each other.
 
+- `tests/notes/page/note-section-bar.dom.test.tsx`
+  Covers the heading pinned over the text: which one, when the next pushes it out, and that it goes past the end of the note.
+
 - `tests/notes/page/note-foot.dom.test.tsx`
   Covers what stands under a note: notes that link here with the words around the link, items from other apps, a long list folded, the graph read only when close to view, files added, opened and deleted (the banner goes with its file; an image in the text is left to the text), and the log.
 
@@ -169,6 +172,7 @@ This folder holds the project's Vitest suites and lightweight test helpers.
 - `markdown-block-shortcuts.dom.test.ts` — the divider (`---`), image (`![]()`), and block-color (`!blue`/`!none`) input rules, driven through a live editor.
 - `paste.dom.test.ts` — external multi-paragraph paste becomes well-formed blocks; copied blocks get fresh ids.
 - `note-tools.dom.test.ts` — the phone's tools: add block, link, and checklist each put the document in the state their menu watches for, at the caret or at the note's end when there never was one, and leave code alone.
+- `note-view.dom.test.ts` — what the note page adds: the kind each block is spaced by, folding (what a heading and a parent hide, nothing saved, opening for the caret), find (case, accents, styled words, chips, going round), the lock refusing edits but not another device's, and how a task in a note is stored.
 - `task-embed.dom.test.tsx` — a task shown in a note: its card gets the subtasks and tags, one that is gone, and choosing or making the task.
 - `markdown-paste.test.ts` — `markdownToBlockNodes` maps every markdown construct (headings, paragraphs, bullet/ordered/task lists incl. nesting, blockquotes, fenced code, thematic breaks, GFM tables, inline marks, hard breaks) to the right block/`taskLine` shape; `looksLikeMarkdown` + `clipboardMarkdown` detection/routing (prose left alone, structured HTML deferred to native paste); `isBareUrl` single-URL detection.
 - `markdown-paste.dom.test.ts` — parsed markdown inserts into a live editor as schema-valid nodes with zero frankenblocks, one content node per block, and freshly-stamped ids; the single inline-formatted paragraph merges into the current line; `pasteUrlAsLink` links a pasted bare URL (inserts linked text, normalizes bare domains, wraps a selection, and leaves no stored mark).
