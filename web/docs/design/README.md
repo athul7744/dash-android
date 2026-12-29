@@ -44,6 +44,7 @@ A screen with no desktop board follows the phone-to-desktop table in [Parts](scr
 ## Where the app differs
 
 - **Dash on a desktop** is one page that scrolls, like the phone. Its cards are plain, and none shows until you scroll. The board has two panes and filled cards.
+- **Dash in the app bar** is its icon, like the other apps, with its name beside it when open. The boards show "D."
 - **Dash's ring** leaves empty hours plain grey. Hatching marks missing data everywhere else.
 - **Bookmarks** can show as cards, a list or tiles.
 - **Journal** entries are yellow wherever they are written.

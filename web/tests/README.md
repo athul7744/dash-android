@@ -464,6 +464,8 @@ This folder holds the project's Vitest suites and lightweight test helpers.
 - `tests/shell/app-bar.dom.test.tsx`
   Covers the app links (only the current one named), the phone's bar swapping them for a screen's tools while keeping the way home, what hides for the keyboard, and the More menu's places and, at both sizes, Settings.
 
+- `tests/shell/app-links.dom.test.tsx`
+  Covers the app links: Dash is drawn like the other apps, an icon that gains its name once open.
 - `tests/shell/sheet.dom.test.tsx`
   Covers a dialog as a bottom sheet: the handle closes it on a tap or a long drag, and a popup that anchors itself has none.
 

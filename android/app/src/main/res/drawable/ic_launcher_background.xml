@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Written by web/scripts/generate-app-icon.mjs. The full layer is 108dp and 72 of it show, so the ends lie outside. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <gradient
+        android:angle="315"
+        android:startColor="#3b69f2"
+        android:endColor="#1f46c4" />
+</shape>
