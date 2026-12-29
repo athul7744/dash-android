@@ -47,7 +47,8 @@ This folder holds the project's Vitest suites and lightweight test helpers.
   Covers note page metadata helpers for stored tag id parsing and shared tag resolution from the shared tags table.
 
 - `tests/notes/block-context-menu-options.test.ts`
-  Covers context menu action generation for block types, including default actions and fallback behavior.
+  The block menu's four moves keep their places, and the ones that can't be made are greyed.
+
 
 - `tests/notes/note-page-shell.dom.test.tsx`
   Runs jsdom-backed integration coverage for the (store-free) NotePageShell: with mocked data hooks it mounts the editor with the outline beside it and the foot under it, counts each thing that links here once, holds the foot back until the text is there, waits for the files a banner comes from, shows the skeleton only while loading, says when the page isn't on this device, and runs the phone's tools at the note's end until the caret has been in the text.
@@ -159,6 +160,8 @@ This folder holds the project's Vitest suites and lightweight test helpers.
 - `block-id-plugin.test.ts` — stable block-id assignment + duplicate-id dedup on split/paste.
 - `block-diff.test.ts` — churn-minimal rank/write diff (net-zero when nothing changed).
 - `block-persister.test.ts` / `block-persister.dom.test.ts` — hydrate/flush/decompose + remote reconcile.
+- `ink.dom.test.ts` — colored words, highlights and callouts: to a row and back unchanged, read by a schema that knows neither, made and changed from the menus, in and out as Markdown, and every color readable in both themes.
+- `block-style-menu.dom.test.tsx` — the Style entry: shows what the block has, a color and a callout replace each other, None clears either, and a to-do gets the colors only.
 - `block-commands.dom.test.ts` — native Enter/Backspace/Delete/Tab/indent/outdent/move across every block type (paragraph, heading, task, quote, code, divider, multi-item), incl. undo, typing under a selected block, and chips never being selectable.
 - `block-normalize.dom.test.ts` — the one-content-node-per-block invariant (splits accidental "frankenblocks").
 - `slash-single.dom.test.ts` — slash detection (a line's start or after a space, never in a path or code) + apply: conversions that keep the line's words, dates inside it, and tables and dividers below it.

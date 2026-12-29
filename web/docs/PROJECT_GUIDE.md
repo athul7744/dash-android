@@ -352,7 +352,7 @@ Key modules:
   - Plain-DOM NodeView for the `block` wrapper (a hover grip that opens the block menu). Plain DOM instead of a React NodeView per block keeps large pages fast; a single shared React `BlockMenuLayer` renders the actual menu.
 
 - `src/components/notes/editor/BlockMenuLayer.tsx` / `SlashMenuLayer.tsx` / `RefMenuLayer.tsx` / `TableToolbarLayer.tsx`
-  - One shared React overlay each (not per block): the grip's block menu (convert/color/move/delete), the caret-anchored slash-command menu, the `[[`-triggered reference autocomplete, and the table add/delete row+column controls. The slash menu opens on a `/` that starts a line or follows a space, in text, headings and checkboxes; only typing opens it, and Escape keeps it shut for that `/`. In a table cell or a quote it offers dates only. `RefMenuLayer` searches **all entities** and inserts an `entityRef` chip node bound to the target id; it's portalled to `<body>` and re-anchors on scroll (see [Cross-App Links & References](#cross-app-links--references)). Shared with the cards' `RefField`.
+  - One shared React overlay each (not per block): the grip's block menu (text styles, Style, the four moves, delete, each named; a move that can't be made stays greyed in its place), the caret-anchored slash-command menu, the `[[`-triggered reference autocomplete, and the table menu (a row or column on either side, or delete one), whose button sits inside the row being edited, in room the last column keeps for it. All of them use the `EDITOR_MENU_*` classes in `menu-position.tsx`. The slash menu opens on a `/` that starts a line or follows a space, in text, headings and checkboxes; only typing opens it, and Escape keeps it shut for that `/`. In a table cell or a quote it offers dates only. `RefMenuLayer` searches **all entities** and inserts an `entityRef` chip node bound to the target id; it's portalled to `<body>` and re-anchors on scroll (see [Cross-App Links & References](#cross-app-links--references)). Shared with the cards' `RefField`.
 
 - `src/components/notes/editor/menu-position.tsx`
   - Where the editor's menus go: `menuBounds` is the part of the window no bar or keyboard covers, `placeMenu` fits a menu above or below its anchor and cuts its height when neither side has room, and `AnchoredMenu` is the box they all use.
@@ -416,10 +416,10 @@ Key modules:
   - Property definition config parsing, property resolution, and option badge styling.
 
 - `src/components/notes/BlockContextMenu.tsx`
-  - `BlockContextMenuContent` — the positioning-free block-menu button row (type conversion, move, indent/outdent, color, delete) rendered by `BlockMenuLayer`.
+  - `BlockContextMenuContent` — the positioning-free block-menu button row (type conversion, move, indent/outdent, delete), and `BlockStyleMenu`, its Style page, rendered by `BlockMenuLayer`.
 
 - `src/components/notes/block-context-menu-options.ts`
-  - Context menu option generation logic, providing block-type-aware action lists including block color.
+  - Context menu option generation logic, providing block-type-aware action lists.
 
 - `src/components/notes/NotesPageBreadcrumb.tsx`
   - The path above an open note, in both bars: Notes, the pages you came through, then the current one. `src/components/notes/page/useNotesNavigation.ts` builds the trail from presses, links and the browser's back button, over `src/hooks/use-page-nav-stack.ts`.
@@ -435,7 +435,9 @@ Key modules:
 Additional notes editor behavior:
 
 - **Sticky headings** — heading blocks stick to the top of the scroll viewport for orientation in long documents.
-- **Block colors** — blocks can be assigned a background color via the block (grip) menu. Colors persist per-block.
+- **Block style** — the block (grip) menu's one Style entry: eight colors, or a callout. A block has one or the other (`setBlockStyle`), and both are drawn as the same rounded box. A to-do or code takes a color only. `!blue`, `!none` and the slash menu do the same.
+- **Text color and highlight** — `TextColorButton` in both note bars colors the selected words, or what is typed next. In the editor they are marks (`NoteBlockEditorInk.ts`); in a `blocks` row the text stays plain and an `ink` attribute on the line lists the colored stretches (`src/lib/notes/editor/ink.ts`, at the edges of `block-document.ts`). A Dash that doesn't know a mark shows its whole note empty, and an older web app may share the rows; an attribute it passes over. Markdown has no color, so copies leave it out.
+- **Callouts** — note, tip, important and warning, from the slash menu or Style in the block menu. A callout is a quote with a `callout` attribute (`src/lib/notes/editor/callout.ts`), so an older Dash shows a quote. In Markdown they are GitHub's alerts (`> [!TIP]`), both ways.
 - **Markdown shortcuts** — every block type can be created by typing its markdown (`#`, `>`, ` ``` `, `---`, `[]`, `![]()`, `!color`, …); `[[` autocompletes page links and `{date}` renders a date token. The full list is under "Shortcuts" in the page menu.
 - **Date tokens** — typing `{May 2, 2025}` or the date slash commands (`/today`, `/tomorrow`, `/date`) inserts an inline date chip, styled as a link-underline in tracker teal (dates read as time, matching the reference-chip link treatment). Date chips, reference chips and inline math are `selectable: false`: the caret steps over them, since a selected one would be replaced by the next letter typed.
 - **Hover grip** — a drag/menu handle appears in the left margin on hover; clicking it opens the block menu.
