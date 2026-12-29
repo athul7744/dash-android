@@ -430,7 +430,7 @@ This folder holds the project's Vitest suites and lightweight test helpers.
   Covers the tracker's week journal: only days that have happened, each date a link to its day, the dot that marks a written one, and its editors built one at a time, before it is in view.
 
 - `tests/motion/flourish.dom.test.ts`
-  Covers the small movements that answer an action: a burst centred on what was pressed and cleared after, one for a star lit but not for one put out, and none under reduced motion.
+  Covers the small movements that answer an action: a mark drawn around what was pressed, following it and cleared after, a different one for a tick, a star, a mood and an event, none for what is taken back, and none under reduced motion.
 - `tests/motion/screen-transition.dom.test.tsx`
   Covers which screens fade and which come in from the right.
 

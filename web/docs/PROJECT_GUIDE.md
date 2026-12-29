@@ -269,7 +269,8 @@ Important convention:
 - `src/hooks/use-settled-timestamp.ts` — page-keyed timestamp display that keeps the last settled value while debounced writes are pending, adopts the DB timestamp once writes finish, and refreshes relative labels on the shared time tick; the hook owns page changes rather than requiring a reset effect from its caller
 - `src/hooks/use-edge-swipe.ts` — edge swipes on a phone; on an open note the left edge opens the pages and the right edge the outline; `data-no-edge-swipe` opts an area out
 - `src/hooks/use-swipe-action.ts` — swipe a card right to act on it (touch, under 640px). It may start on a button, which it then does not press; it leaves fields, `data-no-swipe`, a field being edited and sideways scrollers alone
-- `src/hooks/use-completed-toast.ts` — the "Completed" toast and its Undo, shared by `TaskCard` and `TodayTasks`
+- `src/hooks/use-completed-toast.ts` — the "Completed" toast and its Undo, shared by `TaskCard` and `useCompleteTask`
+- `src/hooks/use-complete-task.ts` — completes a task with its subtasks and linked events, for the dashboard and a task shown in a note
 - `src/hooks/use-tagged-items.ts` — `useTagUsage` and `useTaggedItems`, the reads behind the tag pages
 - `src/hooks/use-page-nav-stack.ts` — the trail of pages behind the path above a note, kept in `sessionStorage`
 - `src/hooks/use-property-definitions.ts` — reactive query hook for workspace property definitions
@@ -980,12 +981,12 @@ Animation is standardized on the [Motion](https://motion.dev) library (`motion/r
 - The back button gets no such fade: React shows a page reached by `popstate` at once. What moves then is the content's own `.skeleton-settle-in`, so a new screen's scroller should carry it.
 - The tracker keeps its views mounted, so there a tab or a week comes in from its own side by CSS (`.slide-in-side`, `--slide-from`).
 
-**What answers an action:** `src/lib/shared/flourish.ts`. `move(element, name)` plays one short movement (`pop`, `spin`, `wiggle`, `hop`, `droop`, `tumble`, `paint`, …) and `burst(element)` throws squiggles, dots and dashes off its middle. Both run on the browser's own animations, so nothing renders again and a plain editor node can use them.
+**What answers an action:** `src/lib/shared/flourish.ts`. `move(element, name)` plays one short movement (`pop`, `star`, `shrink`, `round`, `paint`, …) and `mark(element, name)` draws one thing around it, which goes along if the element moves. Both run on the browser's own animations, so nothing renders again and a plain editor node can use them.
 
 - Call them from the handler, never from an effect, so saved data loads quietly. `CaptureSaved` is the exception: it only ever appears in answer to a save.
-- A burst is for something finished or kept (a tick, a star, a read bookmark, a logged event, a good mood). Taking it back gets `shrink` and no burst.
+- Each kind of action has its own mark, through its own helper: `ticked` a green ring, `starred` four glints as the star turns upright, `felt` a halo in the mood's color, `logged` a line round the stopwatch as its hand goes round. Taking it back gets `shrink` and no mark. Keep them quick, small and near what was pressed; nothing bounces about.
 - `DrawnCheck` is the tick that draws itself. A ticked subtask or Today row stays up for a moment (`JUST_DONE_MS`, `TICKED_MS`) so the tick is seen; the second must stay under the write's 1s wait, or the row goes first. `.just-done` draws the stroke through a title.
-- A picked mood wears a face (`MoodFace`), bent by where the mood sits in the user's own list. The low end droops, the middle sways, the high end hops with a burst.
+- A picked mood fills with its color and a halo opens behind it. No faces.
 - They move `scale`, `rotate` and `translate`; Motion owns `transform`.
 
 **Lists:** `LeavingItems`/`LeavingItem` fade a deleted or filtered card out while the rest close up (bookmarks, quotes, events); `FoldingRows`/`FoldingRow` fold a row shut (trash).
