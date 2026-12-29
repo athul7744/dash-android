@@ -224,7 +224,9 @@ This folder holds the project's Vitest suites and lightweight test helpers.
   Reading other sites. `page-metadata.test.ts` covers the shared half: private hosts refused, including one a page points to, and the oEmbed fallback. `android-client.test.ts` covers the native path: https only, images that are cut or aren't images refused, and `/api` never called.
 
 - `tests/shared/releases.dom.test.tsx`
-  Covers the notice of a newer Android app: comparing versions, asking GitHub once a day and again after a failure, never when turned off or with no screen, and the Updates group in Settings.
+  Covers the notice of a newer Android app: comparing versions, asking GitHub once a day and again after a failure, never when turned off or with no screen, and the Updates group in Settings, with What's new stopping at the installed version.
+- `tests/shared/version-history.test.ts`
+  Fails when the version being built has no notes in What's new, or the list is out of order.
 - `tests/shared/logs-section.dom.test.tsx`
   Covers Logs in Settings: nothing kept until it is on, the choice remembered, only the newest held, and all of it dropped when switched off.
 

@@ -884,6 +884,8 @@ A static export (`bun run build:android`, `NEXT_PUBLIC_BUILD_TARGET=android`) in
 
 **New versions** (`src/lib/shared/releases.ts`; `ReleaseWatcher`, `UpdatesSection`): no store updates the app, so once a day, when Dash comes on screen, it asks GitHub for the latest release and offers its page if that is newer than the installed `versionName`. A failed try doesn't count. Settings → Updates turns it off, and can look at once. A release's tag must be `v` and the `versionName`.
 
+**What's new** (`src/lib/shared/version-history.ts`, `VersionHistoryDialog`; Settings → Updates): what each version brought, kept in the app so it reads offline. Every release adds its own entry, written for the person using it; a test fails when the `versionName` being built has none. Versions newer than the installed one are left out.
+
 **Reminders** (`Reminders.kt`; `src/lib/shared/reminders.ts`; `RemindersSection.tsx`): the web app's two notifications, and the quote of the day, made on the phone with no push server.
 
 - Settings live in the phone's own preferences, since they are needed while Dash is closed

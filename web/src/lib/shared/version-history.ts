@@ -1,0 +1,78 @@
+/**
+ * What each version of the Android app brought, newest first, for the person using
+ * it. Kept in the app so it can be read with no connection. Every release adds its own.
+ */
+export interface VersionNotes {
+  version: string;
+  /** The day it came out, yyyy-MM-dd. */
+  date: string;
+  /** The version in one sentence. */
+  summary: string;
+  /** What changed: a short name, and what it does. */
+  changes: readonly { name: string; text: string }[];
+}
+
+export const VERSION_HISTORY: readonly VersionNotes[] = [
+  {
+    version: "1.4",
+    date: "2026-12-29",
+    summary: "Take back a slip in Tracker, fill in a year of sleep at once, and open Notes without the jump.",
+    changes: [
+      { name: "Undo and redo in Tracker", text: "Painted the wrong hours or picked the wrong mood? Take it back, one stroke at a time." },
+      { name: "Fill a year with sleep", text: "Pick your usual hours once, and Dash adds them to every day of the year. Hours you already tracked stay." },
+      { name: "Steadier Notes", text: "The list and each note now appear in one go, with nothing sliding about as they open." },
+      { name: "Simpler properties", text: "See what each property is for and how many notes use it, and press one to change it." },
+      { name: "What's new", text: "This list, in Settings." },
+    ],
+  },
+  {
+    version: "1.3",
+    date: "2026-12-29",
+    summary: "Dash feels livelier, looks back at your past years, and shares with your other apps.",
+    changes: [
+      { name: "On this day", text: "A day's page shows what you wrote, felt and marked on the same date in earlier years." },
+      { name: "Search your journal", text: "Search finds what you wrote on any day." },
+      { name: "Quote of the day", text: "Get one of your saved quotes each day. Turn it on in Settings, under Reminders." },
+      { name: "Shortcuts", text: "Press and hold the Dash icon for New task, New note, Capture and Track time." },
+      { name: "Sharing", text: "Send pictures to a note, and send notes, quotes and bookmarks to other apps." },
+      { name: "Copy a note", text: "As text, Markdown or an image." },
+      { name: "More life", text: "Screens slide and fade as you move, ticks draw themselves, moods have faces and stars pop." },
+      { name: "Smoother", text: "Week view scrolls without stutter, and screens you have opened come back at once." },
+    ],
+  },
+  {
+    version: "1.2",
+    date: "2026-12-28",
+    summary: "Tracker is easier to use on a phone, and the keyboard no longer hides what you type.",
+    changes: [
+      { name: "Tracker", text: "Every hour has its number, dates and activities stay in view, and a sideways swipe changes the week." },
+      { name: "Keyboard", text: "The floating buttons step aside while you type, and your text stays above the keyboard." },
+      { name: "Logs", text: "See or copy what Dash did, for when something goes wrong. Turn them on in Settings." },
+      { name: "Vibration", text: "A short buzz when you tick a task, paint an hour or move something to the trash." },
+    ],
+  },
+  {
+    version: "1.1",
+    date: "2026-12-27",
+    summary: "Dash works while it is closed, and takes links and text from other apps.",
+    changes: [
+      { name: "Reminders", text: "Tasks due today, and a nudge to log your time. Turn them on in Settings." },
+      { name: "Works while closed", text: "Dash syncs about every hour, and the daily backup no longer waits for you to open it." },
+      { name: "Share to Dash", text: "Keep a link or text from any app as a bookmark, task, note or quote." },
+      { name: "Faster widgets", text: "They follow your changes almost at once." },
+      { name: "New version notice", text: "Dash looks once a day for a newer version." },
+      { name: "Fixed", text: "You could be signed out of sync if Android closed Dash soon after you left it." },
+    ],
+  },
+  {
+    version: "1.0",
+    date: "2026-12-27",
+    summary: "The first release: tasks, time, notes, quotes, bookmarks and events, all kept on your phone.",
+    changes: [
+      { name: "No account needed", text: "Everything stays on your phone unless you choose otherwise." },
+      { name: "Widgets", text: "Today's tasks, your day, mood, quote of the day and quick add." },
+      { name: "Backup", text: "To your phone, Google Drive or anywhere Android can save, once or daily." },
+      { name: "Sync", text: "Through your own Supabase and PowerSync projects, if you want it." },
+    ],
+  },
+];

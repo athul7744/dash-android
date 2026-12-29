@@ -68,6 +68,15 @@ it("asks nothing when turned off, or with no screen", async () => {
   expect(h.fetch).not.toHaveBeenCalled();
 });
 
+it("lists what each version brought, up to the one installed", async () => {
+  render(<ToastProvider><UpdatesSection /></ToastProvider>);
+  await screen.findByText("You have 1.1.");
+  fireEvent.click(screen.getByRole("button", { name: /What's new/ }));
+  expect(await screen.findByText("You have Dash 1.1")).toBeTruthy();
+  expect(screen.getAllByRole("heading", { level: 3 }).map((h3) => h3.firstChild!.textContent)).toEqual(["1.1", "1.0"]);
+  expect(h.fetch).not.toHaveBeenCalled();
+});
+
 it("checks from Settings, and remembers the switch", async () => {
   render(<ToastProvider><UpdatesSection /></ToastProvider>);
   expect(await screen.findByText("You have 1.1.")).toBeTruthy();

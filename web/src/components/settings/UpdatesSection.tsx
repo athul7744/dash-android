@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { BellRing, Download, RefreshCw } from "lucide-react";
+import { BellRing, Download, RefreshCw, Sparkles } from "lucide-react";
 
 import { useToast } from "@/components/toast/ToastProvider";
 import { Switch } from "@/components/ui/switch";
@@ -11,6 +11,7 @@ import { logger } from "@/lib/shared/logger";
 import { installedVersion, newerRelease, RELEASE_NOTICE_KEY } from "@/lib/shared/releases";
 
 import { ROW, RowAction, Rows, RowText, SettingsSection } from "./rows";
+import { VersionHistoryDialog } from "./VersionHistoryDialog";
 
 const CHOICES = [{ value: "on" }, { value: "off" }] as const;
 
@@ -20,6 +21,7 @@ export function UpdatesSection() {
   const [version, setVersion] = useState("");
   const [newer, setNewer] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [isHistoryOpen, setIsHistoryOpen] = useState(false);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -56,7 +58,9 @@ export function UpdatesSection() {
         ) : (
           <RowAction icon={RefreshCw} busy={busy} label={busy ? "Checking…" : "Check for updates"} hint={version ? `You have ${version}.` : undefined} onClick={() => void check()} />
         )}
+        <RowAction icon={Sparkles} label="What's new" hint="What each version brought." onClick={() => setIsHistoryOpen(true)} />
       </Rows>
+      <VersionHistoryDialog open={isHistoryOpen} onOpenChange={setIsHistoryOpen} version={version} />
     </SettingsSection>
   );
 }
