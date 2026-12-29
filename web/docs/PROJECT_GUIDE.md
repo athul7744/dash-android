@@ -226,6 +226,7 @@ Important convention:
 - `src/lib/shared/capture-actions.ts` — `buildCaptureInput` (the triage's shared fields → the fields the chosen target stores) + the `saveCapture` dispatcher that writes a capture into the chosen app (bookmark/quote/task/note) + `captureResultHref`
 - `src/lib/shared/daily-pick.ts` — shared deterministic "of the day" primitives (`dayNumber`, `hashInt`, pool/index salts) reused by the quotes + bookmarks daily picks
 - `src/lib/shared/debounced-update.ts` — debounced local writes and execute batching
+- `src/lib/shared/draft.ts` — text typed into a new task or Quick capture and not saved yet, kept on the device until the form is saved or closed. In IndexedDB: `localStorage` reaches the disk seconds late, so an ended app loses it
 - `src/lib/shared/logger.ts` — runtime logging abstraction
 - `src/lib/shared/ranked-order.ts` — reusable LexoRank ordering helpers that can be shared across app groups
 - `src/lib/shared/utils.ts` — shared UI/class/date/escapeHtml helpers
@@ -404,7 +405,7 @@ Key modules:
   - Shared Tiptap building blocks reused by the single-document schema: reference decorations (`[[page refs]]` + `{date}` tokens) / date auto-format / markdown links / arrow replacement; `LinkOpenControls` (a plugin whose `view` manages one floating toolbar anchored to a link on hover/tap — open, copy, edit URL + text, unlink — since links don't open on click; fixed-positioned so it never reflows text and leaves no inline icons); markdown-typing input rules that create blocks — divider (`---`), image (`![alt](url)`), checkbox (`[]`/`[x]`), and block color (`!blue`/`!none`) — alongside the ones each node ships (headings, quote, code, math); inline (`$...$`) and block (`$$...$$`) math with KaTeX NodeViews; the slash command catalog (+ filter/group helpers, including `/math`, `/todo`, `/date`); the code block toolbar; and per-block background colors.
 
 - `src/lib/notes/editor/block-persister.ts`
-  - Debounced per-page persister: decomposes the doc to rows, diffs against the last-known set (churn-minimal ranks, net-zero writes, failure retention), reconciles per-block edges, and merges remote row changes back into the open doc with `addToHistory:false`. `flushAllBlockDocumentPersisters()` flushes on `beforeunload`. An optional `deleteWhenEmpty` deletes the whole page when the doc is emptied (the journal uses it so a cleared day leaves nothing behind).
+  - Debounced per-page persister (2s after the last key, 10s at most while typing goes on): decomposes the doc to rows, diffs against the last-known set (churn-minimal ranks, net-zero writes, failure retention), reconciles per-block edges, and merges remote row changes back into the open doc with `addToHistory:false`. `flushAllBlockDocumentPersisters()` flushes on `beforeunload`. An optional `deleteWhenEmpty` deletes the whole page when the doc is emptied (the journal uses it so a cleared day leaves nothing behind).
   - All block content shares one shape — a normalized note document. Query blocks store their config inside a `queryBlock` node's attrs (via `src/lib/notes/query-block-content.ts`), so nothing special-cases query content.
 
 - `src/lib/notes/editor-document-helpers.ts`
@@ -868,7 +869,7 @@ A static export (`bun run build:android`, `NEXT_PUBLIC_BUILD_TARGET=android`) in
 
 - They read the database file themselves (`WidgetData`), so they work while Dash is closed. They never write to it, since a write from there would miss the upload queue
 - A tick or a mood goes into a list on the phone (`WidgetActions`) and shows at once. `applyWidgetActions()` saves it through the app's own code: at once if Dash is running, in a [background run](#background-runs) if sync is on, otherwise when Dash next opens. The task keeps the time of the tap
-- `startWidgets()` tells the native side when a widget's tables change, and `Live.kt` redraws it, joining changes that come faster than it draws. An edit in Dash can wait a second in `debouncedUpdate` first; leaving Dash saves it at once (`MainActivity.onPause` calls `window.dashPause`)
+- `startWidgets()` tells the native side when a widget's tables change, and `Live.kt` redraws it, joining changes that come faster than it draws. An edit in Dash can wait a second in `debouncedUpdate` first; leaving Dash saves it at once (`MainActivity.onPause` calls `window.dashPause`). That takes the focus from the field being typed in, since titles save when they lose it, writes notes and fields, and for 1.5s lets no write wait (`flushForPause`): a note's title is looked up before it is queued
 - `Live.kt` also redraws at midnight, and every 10 minutes while a day ring is placed. That alarm doesn't wake the phone: with the screen off it runs when the phone next wakes. Android's own redraw every 30 minutes stays as a fallback
 - Another device's change shows once Dash has synced: at once while it runs, else after the next background run
 - A tap that opens Dash carries a route from the list in `MainActivity`. `WidgetLinks` follows it while Dash runs; from closed, Android loads the route

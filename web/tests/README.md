@@ -19,7 +19,7 @@ This folder holds the project's Vitest suites and lightweight test helpers.
 - `tests/day/` — the day page.
 - `tests/highlights/` — the highlights registry, the year page, and pin placement.
 - `tests/shell/` — the app bar, menus, sheets, toasts, keyboard inset, and sign-in page.
-- `tests/widgets/` — the Android home-screen widgets: saving their taps, opening the screen they point at, and the rules their Kotlin code repeats. `daily-quotes.csv` is also read by `WidgetLogicTest.java`, and `due-events.csv` by `EventLogicTest.kt`.
+- `tests/widgets/` — the Android home-screen widgets: saving their taps, opening the screen they point at, the rules their Kotlin code repeats, and what is saved when Android takes Dash off the screen (`pause.dom.test.tsx`). `daily-quotes.csv` is also read by `WidgetLogicTest.java`, and `due-events.csv` by `EventLogicTest.kt`.
 - `tests/tags/` — tag membership, tag edits, the tag pages, and the tag picker. `sqlite.helpers.ts` opens an in-memory SQLite with the tables of `AppSchema` (Node's own `node:sqlite`), so any suite whose point is its SQL can run that SQL for real.
 - `tests/setup/` — the jsdom setup and the guard that stops `bun test`.
 - `tests/shared/` — reusable fixtures, builders, and assertions shared across app groups (incl. the universal-capture classifier).
@@ -234,7 +234,7 @@ This folder holds the project's Vitest suites and lightweight test helpers.
   Covers every Settings group: the moving background, theme and font, notifications (and why they can't be turned on), the update check, undoing an import only when there was one, adding the starter set, listing refused changes only when there are some, the reset asking first, signing out, and Settings closing before it opens the importer or the trash.
 
 - `tests/shared/quick-capture.dom.test.tsx`
-  Covers one-step capture: the type is guessed until you pick one, words can't be saved as a link, Ctrl+Enter saves, "Add details" carries the text and type over, changing the type there moves the words to its main field, a failed save says so, and opening the saved item closes the sheet.
+  Covers one-step capture: the type is guessed until you pick one, words can't be saved as a link, Ctrl+Enter saves, "Add details" carries the text and type over, changing the type there moves the words to its main field, a failed save says so, opening the saved item closes the sheet, and text left when the app ended is there again.
 
 - `tests/shared/share.test.ts`
   Covers incoming share payload parsing, safe next-path sanitization, and task title generation.

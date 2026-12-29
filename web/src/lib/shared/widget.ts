@@ -3,7 +3,8 @@ import { registerPlugin, type PluginListenerHandle } from "@capacitor/core";
 import { db } from "@/lib/powersync/db";
 import type { Task } from "@/lib/powersync/AppSchema";
 import { materializeDueEvents, materializeOccurrence } from "@/lib/events/materialize";
-import { flushAllUpdates } from "@/lib/shared/debounced-update";
+import { flushAllBlockDocumentPersisters } from "@/lib/notes/editor/block-persister";
+import { flushAllUpdates, flushForPause } from "@/lib/shared/debounced-update";
 import { logger } from "@/lib/shared/logger";
 import { IS_ANDROID_BUILD } from "@/lib/shared/storage-mode";
 import { setTaskState } from "@/lib/tasks/tasks";
@@ -102,6 +103,15 @@ export function applyWidgetActions(): Promise<void> {
   return applying;
 }
 
+/** Writes what is still in memory. Android may end Dash at any moment from here on. */
+function saveForPause(): void {
+  // Titles and other single fields save when they lose the focus, so take it.
+  const field = document.activeElement;
+  if (field instanceof HTMLElement && (field.matches("input, textarea") || field.closest(".ref-field"))) field.blur();
+  void flushAllBlockDocumentPersisters();
+  void flushForPause();
+}
+
 declare global {
   interface Window {
     /** `MainActivity` calls this the moment Dash leaves the screen. */
@@ -112,7 +122,7 @@ declare global {
 /** Keeps the widgets current and saves their taps while Dash runs. Call once the database is open. Android only. */
 export function startWidgets(): void {
   if (!IS_ANDROID_BUILD) return;
-  window.dashPause = () => void flushAllUpdates();
+  window.dashPause = saveForPause;
   void applyWidgetActions();
   void DashWidget.addListener("action", () => void applyWidgetActions());
   // Android can hold back a page it has paused, so look again on return.
