@@ -499,6 +499,9 @@ This folder holds the project's Vitest suites and lightweight test helpers.
 
 - `tests/shell/app-links.dom.test.tsx`
   Covers the app links: Dash is drawn like the other apps, an icon that gains its name once open.
+- `tests/shell/powersync-provider.dom.test.tsx`
+  Widgets and background work start once, even where React runs effects twice.
+
 - `tests/shell/sheet.dom.test.tsx`
   Covers a dialog as a bottom sheet: the handle closes it on a tap or a long drag, and a popup that anchors itself has none.
 
