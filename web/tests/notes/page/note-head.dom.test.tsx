@@ -3,7 +3,7 @@
 /** A note's heading: its title, summary and tags, and what it offers when they are missing. */
 
 import type { ReactNode } from "react";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 
 vi.mock("@/lib/powersync/db", () => ({ db: {} }));
 const node = (id: string, children: object[] = []) => ({ id, name: id, color: "sky", parentId: null, depth: 0, count: 0, total: 0, children });
@@ -44,12 +44,25 @@ function head(over: Partial<NoteHeadProps> = {}) {
   return props;
 }
 
+const openAdd = () => fireEvent.click(screen.getByRole("button", { name: "Add" }));
+
 describe("NoteHead", () => {
+  it("keeps what is missing behind one button, and has none when nothing is", () => {
+    head({ bannerSlot: <button>Banner</button> });
+    expect(screen.getAllByRole("button").map((button) => button.textContent)).toEqual(["Add"]);
+    openAdd();
+    expect(within(screen.getByRole("group", { name: "Add to this note" })).getAllByRole("button").map((button) => button.textContent)).toEqual(["Tags", "Folder", "Icon", "Banner", "Summary"]);
+    cleanup();
+    head({ selectedTagIdsDraft: ["t1"], folderId: "plans", emoji: "leaf", hasBanner: true, summaryDraft: "By the sea" });
+    expect(screen.queryByRole("button", { name: "Add" })).toBeNull();
+  });
+
   it("names the folder the note is in, and offers one when it is in none", () => {
     head({ folderId: "plans" });
     expect(screen.getByRole("button", { name: "In work, plans. Change folder" }).textContent).toBe("plans");
     cleanup();
     head({ folderId: "deleted elsewhere" });
+    openAdd();
     expect(screen.getByRole("button", { name: "Add to folder" })).toBeTruthy();
   });
 
@@ -76,6 +89,7 @@ describe("NoteHead", () => {
     expect(props.onSummaryChange).toHaveBeenCalledWith("Three days");
     cleanup();
     head();
+    openAdd();
     fireEvent.click(screen.getByRole("button", { name: "Add summary" }));
     expect(screen.getByRole("textbox", { name: "Summary" })).toBeTruthy();
   });

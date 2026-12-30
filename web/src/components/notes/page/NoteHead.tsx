@@ -1,7 +1,7 @@
 "use client";
 
-import { useMemo, useState, type ReactNode } from "react";
-import { Folder, SmilePlus, Tag as TagIcon, TextQuote } from "lucide-react";
+import { useId, useMemo, useState, type ReactNode } from "react";
+import { Folder, Plus, SmilePlus, Tag as TagIcon, TextQuote } from "lucide-react";
 
 import { FolderSelector } from "@/components/notes/folders/FolderPicker";
 import { IconPicker } from "@/components/notes/IconPicker";
@@ -64,6 +64,9 @@ export function NoteHead({
 }: NoteHeadProps) {
   const { tags: allTags } = useAllTags();
   const path = folderPath(useFolders().tree, folderId).map((folder) => folder.name);
+  // What a note is still without waits behind one button.
+  const [isAdding, setIsAdding] = useState(false);
+  const addId = useId();
   const [isEditingSummary, setIsEditingSummary] = useState(false);
 
   const visibleTags = useMemo(
@@ -87,6 +90,9 @@ export function NoteHead({
   );
 
   const hasSummary = summaryDraft.trim() !== "";
+  const needsSummary = !hasSummary && !isEditingSummary;
+  const isInFolder = path.length > 0;
+  const canAdd = !isReadOnly && (visibleTags.length === 0 || !isInFolder || !emoji || !hasBanner || needsSummary);
 
   const tagPicker = (
     <TagSelector
@@ -100,10 +106,22 @@ export function NoteHead({
       triggerContent={
         <>
           <TagIcon className="size-4" aria-hidden />
-          {visibleTags.length > 0 ? "Edit" : "Add tags"}
+          {visibleTags.length > 0 ? "Edit" : "Tags"}
         </>
       }
     />
+  );
+
+  const folderPicker = (label: ReactNode) => (
+    <FolderSelector
+      title="Folder"
+      value={isInFolder ? folderId : null}
+      onPick={onFolderChange}
+      triggerProps={{ type: "button", className: HEAD_CHIP, "aria-label": isInFolder ? `In ${path.join(", ")}. Change folder` : "Add to folder", title: path.join(" › ") || undefined }}
+    >
+      <Folder className="size-4" aria-hidden />
+      <span className="max-w-44 truncate">{label}</span>
+    </FolderSelector>
   );
 
   return (
@@ -180,46 +198,45 @@ export function NoteHead({
         </button>
       ) : null}
 
-      {visibleTags.length > 0 ? (
-        <div className="mt-3 flex flex-wrap items-center gap-x-1.5 gap-y-1">
+      {/* A chip that leads a line is pulled left by its padding, so each line starts at the text's edge. */}
+      {visibleTags.length > 0 || !isReadOnly ? (
+        <div className={cn("mt-3 flex flex-wrap items-center gap-x-1.5 gap-y-1", !isReadOnly && (isInFolder || visibleTags.length === 0) && "-ml-3")}>
+          {isInFolder && !isReadOnly ? folderPicker(path.at(-1)) : null}
           {visibleTags.map((tag) => (
             <TagPill key={tag.id} tag={tag} linked size="md" />
           ))}
-          {isReadOnly ? null : tagPicker}
+          {visibleTags.length > 0 && !isReadOnly ? tagPicker : null}
+          {canAdd ? (
+            <button type="button" aria-expanded={isAdding} aria-controls={addId} onClick={() => setIsAdding(!isAdding)} className={HEAD_CHIP}>
+              <Plus className={cn("size-4 transition-transform motion-reduce:transition-none", isAdding && "rotate-45")} aria-hidden />
+              {isAdding ? "Close" : "Add"}
+            </button>
+          ) : null}
         </div>
       ) : null}
-      {/* On a line of their own, pulled left by a chip's padding, so each line starts at the text's edge. */}
-      {isReadOnly ? null : (
-        <div className={cn("-ml-3 flex flex-wrap items-center gap-x-1.5 gap-y-1 empty:hidden", visibleTags.length > 0 ? "mt-1" : "mt-3")}>
+      {canAdd && isAdding ? (
+        <div id={addId} role="group" aria-label="Add to this note" className="-ml-3 flex flex-wrap items-center gap-x-1.5 gap-y-1 animate-in duration-150 fade-in-0 slide-in-from-top-1 motion-reduce:animate-none">
           {visibleTags.length === 0 ? tagPicker : null}
-          <FolderSelector
-            title="Folder"
-            value={path.length > 0 ? folderId : null}
-            onPick={onFolderChange}
-            triggerProps={{ type: "button", className: HEAD_CHIP, "aria-label": path.length > 0 ? `In ${path.join(", ")}. Change folder` : "Add to folder", title: path.join(" › ") || undefined }}
-          >
-            <Folder className="size-4" aria-hidden />
-            <span className="max-w-44 truncate">{path.at(-1) ?? "Add to folder"}</span>
-          </FolderSelector>
+          {isInFolder ? null : folderPicker("Folder")}
           {!emoji
             ? iconPicker(
                 <>
                   <SmilePlus className="size-4" aria-hidden />
-                  Add icon
+                  Icon
                 </>,
                 HEAD_CHIP,
                 "Add icon",
               )
             : null}
-          {bannerSlot}
-          {!hasSummary && !isEditingSummary ? (
-            <button type="button" onClick={() => setIsEditingSummary(true)} className={HEAD_CHIP}>
+          {hasBanner ? null : bannerSlot}
+          {needsSummary ? (
+            <button type="button" aria-label="Add summary" onClick={() => setIsEditingSummary(true)} className={HEAD_CHIP}>
               <TextQuote className="size-4" aria-hidden />
-              Add summary
+              Summary
             </button>
           ) : null}
         </div>
-      )}
+      ) : null}
     </header>
   );
 }

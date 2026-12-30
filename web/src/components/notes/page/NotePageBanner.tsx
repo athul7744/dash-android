@@ -204,12 +204,11 @@ export function AddBannerChip({ pageId, pageProperties, attachments }: BannerPro
       pageProperties={pageProperties}
       attachments={attachments}
       triggerClassName={HEAD_CHIP}
-      // The visible "Add banner" stays part of the accessible name.
       triggerTitle="Add banner image"
       triggerContent={
         <>
           <ImagePlus className="size-4" aria-hidden />
-          Add banner
+          Banner
         </>
       }
     />
