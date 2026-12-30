@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- From Android 12, allowBackup="false" may not stop a move to a new phone. The key vault opens only on this one. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="sharedpref" path="key_vault.xml" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="sharedpref" path="key_vault.xml" />
+    </device-transfer>
+</data-extraction-rules>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vault_title">Confirm it\'s you</string>
+    <string name="vault_remember">To unlock without your password next time</string>
+    <string name="vault_recall">Use your fingerprint or face to unlock</string>
+    <string name="vault_password">Use password</string>
+    <string name="vault_wait">Too many tries. Wait 30 seconds, or use your password.</string>
+    <string name="vault_locked">Too many tries. Lock your phone and open it with its PIN, or use your password.</string>
+    <string name="vault_none">Add a fingerprint in your phone\'s settings first.</string>
+    <string name="vault_gone">The fingerprints on this phone changed. Use your password.</string>
+    <string name="vault_failed">Couldn\'t check your fingerprint. Use your password.</string>
+</resources>
