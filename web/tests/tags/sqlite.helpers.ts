@@ -47,6 +47,8 @@ export function openTestDatabase({ queue = false }: { queue?: boolean } = {}) {
         for (const { name, localOnly } of AppSchema.tables) if (!localOnly) sqlite.exec(`DELETE FROM "${name}"`);
         return sqlite.exec("DELETE FROM ps_crud");
       }
+      // As on Android, where the SQLite plugin runs only what gives no rows this way.
+      if (/^\s*pragma/i.test(sql)) throw new Error("Queries can be performed using SQLiteDatabase query or rawQuery methods only.");
       return sqlite.prepare(sql).run(...(params as Param[]));
     },
     async getAll<T>(sql: string, params: unknown[] = []): Promise<T[]> {
@@ -68,6 +70,7 @@ export function openTestDatabase({ queue = false }: { queue?: boolean } = {}) {
       return sqlite.prepare(sql).all(...(params as Param[])) as T[];
     },
     /** One at a time, as PowerSync runs them. */
+    writeLock: <T>(run: (tx: typeof ctx) => Promise<T>): Promise<T> => run(ctx),
     async writeTransaction<T>(run: (tx: typeof ctx) => Promise<T>): Promise<T> {
       const before = lastWrite;
       let done = () => {};
