@@ -12,6 +12,7 @@ import type { BlockWrite, PersistedBlock } from "@/lib/notes/editor/block-diff";
 import { serializeNoteDocument } from "@/lib/notes/notes-content";
 import { db } from "@/lib/powersync/db";
 import { flushUpdate, SQL_UTC_NOW_EXPRESSION } from "@/lib/shared/debounced-update";
+import { forgetNoteText } from "@/lib/search/search-index";
 import { logger as log } from "@/lib/shared/logger";
 import type { JsonValue } from "@/lib/shared/types";
 import { discardStoredBytes, insertAttachmentRow, purgeFiles, SEALED_FILE_MIME, type AttachOptions, type StoredBytes } from "@/lib/storage/attachments";
@@ -267,6 +268,8 @@ export class LockedNote {
   };
 
   private change(content: LockedContent) {
+    // An Undo pressed after the note shut would save its old text beside the new.
+    if (this.closed) return;
     this.isDirty = true;
     this.show(content);
     this.saveSoon();
@@ -371,6 +374,7 @@ export class LockedNote {
       this.plain = null;
       if (unused.size > 0) this.show(withoutUnused(this.content));
       void purgeFiles(purged);
+      if (plain) void forgetNoteText(this.pageId).catch((error) => log.warn("Couldn't take a locked note's words out of the search index", error));
     } catch (error) {
       this.isDirty = true;
       if (!this.closed) this.saveSoon();

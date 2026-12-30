@@ -7,6 +7,7 @@ vi.mock("@/lib/shared/logger", async () => (await import("./locked.helpers")).lo
 vi.mock("@/lib/search/search-index", () => ({ forgetNoteText: async (id: string) => void calls.forgot.push(id) }));
 vi.mock("@/lib/powersync/erase", () => ({ overwriteDeleted: async () => {}, eraseDeleted: async () => { calls.erased++; return calls.works; } }));
 
+import { preloadQuery, rememberedQueryCount } from "@/hooks/use-cached-query";
 import { clearLockedCopies } from "@/lib/notes/locked/clear-copies";
 
 import { aBlock, addBlock, addFile, addPage, device, files, PAGE, useNewDevice, words } from "./locked.helpers";
@@ -28,6 +29,15 @@ it("clears a note another device locked, once", async () => {
   item("i2");
   expect(await clearLockedCopies()).toBe(true);
   expect(calls).toMatchObject({ forgot: [PAGE], erased: 1 });
+});
+
+it("forgets the lists read before another device locked a note", async () => {
+  await preloadQuery("SELECT preview", [], async () => [{ preview_content: "marmalade" }]);
+  await clearLockedCopies();
+  expect(rememberedQueryCount()).toBe(1);
+  item("i1");
+  await clearLockedCopies();
+  expect(rememberedQueryCount()).toBe(0);
 });
 
 it("removes files whose rows are gone, and keeps those in use or refused by the server", async () => {

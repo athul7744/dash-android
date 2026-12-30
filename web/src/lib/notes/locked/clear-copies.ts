@@ -1,3 +1,4 @@
+import { clearRememberedQueries } from "@/hooks/use-cached-query";
 import { NOTE_ITEM } from "@/lib/notes/locked/content";
 import { db } from "@/lib/powersync/db";
 import { eraseDeleted, overwriteDeleted } from "@/lib/powersync/erase";
@@ -72,6 +73,8 @@ export async function clearLockedCopies(): Promise<boolean> {
   const ready: string[] = [];
   for (const id of todo) if (!(await hasPlainRows(id))) ready.push(id);
   if (ready.length > 0) {
+    // A lock that came from another device: the lists read before it still hold the words.
+    clearRememberedQueries();
     for (const id of ready) await forgetNoteText(id);
     if (await eraseDeleted()) cleared.push(...ready);
   }

@@ -15,6 +15,7 @@ import type { BlockWrite } from "@/lib/notes/editor/block-diff";
 import { NOTE_ITEM, type LockedContent } from "@/lib/notes/locked/content";
 import type { NoteKey } from "@/lib/notes/locked/files";
 import { flushLockedNotes, hasUnsavedLockedNotes, LockedNote } from "@/lib/notes/locked/open-note";
+import { ensureSearchIndex, primeSearchIndexLocal } from "@/lib/search/search-index";
 import { fileOpener } from "@/lib/storage/file-openers";
 
 import { aBlock, addBlock, addFile, addPage, count, device, elsewhere, files, itemIds, outline, PAGE, picture, properties, rank, useNewDevice, words } from "./locked.helpers";
@@ -227,8 +228,30 @@ describe("files", () => {
   });
 });
 
+it("takes no more changes once it is shut", async () => {
+  locked();
+  await addText({ blocks: [aBlock("b1", words("mine"))] });
+  const note = await openNote();
+  note.close();
+  note.setProperties({ summary: "An Undo pressed too late" });
+  expect(note.getContent().properties).toEqual({});
+  expect(hasUnsavedLockedNotes()).toBe(false);
+});
+
 describe("plain text put back by an older Dash", () => {
   const plain = () => [count(db(), "blocks"), count(db(), "edges")];
+
+  it("leaves the search index once it is in", async () => {
+    await ensureSearchIndex();
+    locked();
+    await addText({ blocks: [aBlock("b1", words("mine"))] });
+    addBlock(db(), aBlock("n1", words("zorblequat"), 0));
+    await primeSearchIndexLocal();
+    const hits = () => db().all("SELECT body FROM search_index WHERE body LIKE '%zorblequat%'").length;
+    expect(hits()).toBe(1);
+    await openNote();
+    await vi.waitFor(() => expect(hits()).toBe(0));
+  });
 
   it("moves in when the note is next opened", async () => {
     locked();
