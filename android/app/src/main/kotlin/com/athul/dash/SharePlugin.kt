@@ -20,6 +20,11 @@ class SharePlugin : Plugin() {
 
     private val worker = Executors.newSingleThreadExecutor()
 
+    /** A copied picture may be of a locked note, so it doesn't outlive the next start. */
+    override fun load() {
+        worker.execute { File(context.cacheDir, COPIED).deleteRecursively() }
+    }
+
     /** Opens Android's own list of apps to send text to. */
     @PluginMethod
     fun text(call: PluginCall) {
@@ -37,7 +42,7 @@ class SharePlugin : Plugin() {
     fun copyImage(call: PluginCall) = work(call, "Couldn't copy the picture") {
         val bytes = Base64.decode(call.getString("base64").orEmpty(), Base64.DEFAULT)
         require(bytes.isNotEmpty())
-        val folder = File(context.cacheDir, "copied")
+        val folder = File(context.cacheDir, COPIED)
         // The clipboard holds only the last one, by its address. A new name keeps apps from showing the old picture.
         folder.deleteRecursively()
         folder.mkdirs()
@@ -76,5 +81,9 @@ class SharePlugin : Plugin() {
 
     override fun handleOnDestroy() {
         worker.shutdown()
+    }
+
+    private companion object {
+        const val COPIED = "copied"
     }
 }
