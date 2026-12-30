@@ -8,12 +8,13 @@ import { useToast } from "@/components/toast/ToastProvider";
 import { Button } from "@/components/ui/button";
 import { ColorSwatches } from "@/components/ui/color-swatches";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
-import { FORM_HEADLINE, FORM_ICON, FORM_ROW, FORM_TITLE } from "@/components/ui/form-rows";
+import { FORM_HEADLINE, FORM_ICON, FORM_ROW, FORM_TITLE, SHEET_DELETE, SHEET_SUBMIT } from "@/components/ui/form-rows";
 import { FolderSelector } from "@/components/notes/folders/FolderPicker";
 import { useFolders } from "@/hooks/use-folders";
 import { folderPath } from "@/lib/notes/folder-tree";
 import { createFolder, deleteFolder, FOLDER_NAME_MAX, folderProblem, moveFolder, restoreDeletedFolder, updateFolder } from "@/lib/notes/folders";
 import { haptic } from "@/lib/shared/haptics";
+import { cn } from "@/lib/shared/utils";
 import { getTagDotClass, TAG_COLORS } from "@/lib/tasks/colors";
 
 /** What the editor is open on: a folder there is, or a new one inside `parentId`. */
@@ -165,11 +166,11 @@ function Editor({
           />
           <div className="mt-1 flex gap-2.5">
             {folder ? (
-              <Button type="button" variant="destructive" disabled={busy} onClick={() => void remove()} className="h-[50px] px-5 font-heading text-base font-bold sm:h-10 sm:text-sm">
+              <Button type="button" variant="destructive" disabled={busy} onClick={() => void remove()} className={SHEET_DELETE}>
                 Delete
               </Button>
             ) : null}
-            <Button type="submit" disabled={busy || (isNew && !trimmed)} className="h-[50px] flex-1 bg-foreground font-heading text-base font-bold text-background hover:bg-foreground/85 sm:h-10 sm:text-sm">
+            <Button type="submit" disabled={busy || (isNew && !trimmed)} className={cn(SHEET_SUBMIT, "flex-1")}>
               {isNew ? "Add folder" : "Done"}
             </Button>
           </div>
@@ -185,7 +186,7 @@ function ParentRow({ parent, value, movingId, onPick }: { parent: string; value:
       <FolderInput className={FORM_ICON} aria-hidden />
       <span className="flex-1">Inside</span>
       <FolderSelector
-        title="Inside which folder"
+        title="Put it inside"
         noneLabel="Top level"
         allowCreate={false}
         forFolder
