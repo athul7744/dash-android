@@ -87,13 +87,8 @@ export async function applyUpdate(): Promise<void> {
   if (!waiting) return;
   applying = true;
 
-  try {
-    await flushAllUpdates();
-    await flushAllBlockDocumentPersisters();
-    await flushLockedNotes();
-  } catch {
-    /* a flush that fails shouldn't strand the user on an old version */
-  }
+  // One that fails mustn't keep the others from saving, or the user on an old version.
+  for (const flush of [flushAllUpdates, flushAllBlockDocumentPersisters, flushLockedNotes]) await flush().catch(() => {});
 
   let reloaded = false;
   const reload = () => {
