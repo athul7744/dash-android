@@ -54,9 +54,10 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# Supabase CLI — ignore local CLI state and migrations, but keep the deployable
+# Supabase CLI — ignore local CLI state, but keep the migrations (SETUP.md links to them) and the deployable
 # Edge Function source tracked so anyone cloning the repo can deploy it.
 /supabase/*
+!/supabase/migrations/
 !/supabase/functions/
 CLAUDE.md
 

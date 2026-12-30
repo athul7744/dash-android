@@ -93,6 +93,19 @@ describe("backup and restore", () => {
     expect([h.mode, h.owner]).toEqual(["offline", OWNER]);
   });
 
+  it("brings encrypted rows back byte for byte", async () => {
+    const data = Buffer.from(big.slice(0, 1_000_000)).toString("base64");
+    db.insert("pages", { id: "p1", user_id: OWNER, title: "Secret", properties: '{"locked":true}' });
+    db.insert("encryption_keys", { id: "k1", user_id: OWNER, purpose: "notes", wrapped_key: "a+/b==", kdf: '{ "salt": "c2FsdA==",  "algorithm": "argon2id" }', version: 1, created_at: "2026-12-30T00:00:00.000Z", updated_at: "2026-12-30T00:00:00.000Z" });
+    db.insert("encrypted_items", { id: "e1", user_id: OWNER, item_type: "note", item_id: "p1", key_id: "k1", version: 1, data, created_at: "2026-12-30T00:00:00.000Z" });
+    const read = () => [db.all("SELECT * FROM encryption_keys"), db.all("SELECT * FROM encrypted_items")];
+    const before = read();
+    await makeBackup(quiet);
+    await fresh();
+    await restoreBackup((await openBackup())!, quiet);
+    expect(read()).toEqual(before);
+  });
+
   it("changes nothing when a row can't be written", async () => {
     fill();
     await makeBackup(quiet);
@@ -127,9 +140,18 @@ describe("readBackup", () => {
     const tables = Object.fromEntries(Object.entries(good.tables).slice(1));
     expect(readBackup(JSON.stringify({ ...good, tables })).rows.pages).toEqual([]);
   });
+  it("asks for a newer Dash only when an older one would drop rows", () => {
+    const version = (extra: Partial<DeviceRows>) => {
+      const text = writeBackup({ createdAt: "2026-12-27T00:00:00Z", owner: OWNER, rows: { ...rows, ...extra } });
+      expect(readBackup(text).rows).toEqual({ ...rows, ...extra });
+      return JSON.parse(text).version;
+    };
+    expect(version({ tasks: [{ id: "t" }] })).toBe(1);
+    for (const table of ["folders", "encryption_keys", "encrypted_items"] as const) expect(version({ [table]: [{ id: "x" }] })).toBe(2);
+  });
   it.each([
     ["{", /damaged/], ["null", /isn't a Dash/], ['{"app":"other","version":1}', /isn't a Dash/],
-    [JSON.stringify({ ...good, version: 2 }), /newer Dash/], [JSON.stringify({ ...good, owner: "" }), /damaged/],
+    [JSON.stringify({ ...good, version: 3 }), /newer Dash/], [JSON.stringify({ ...good, owner: "" }), /damaged/],
     [JSON.stringify({ ...good, tables: { tasks: [{ title: "no id" }] } }), /damaged/],
     [JSON.stringify({ ...good, tables: { tasks: [{ id: "a", title: {} }] } }), /damaged/],
   ])("refuses %s", (text, message) => expect(() => readBackup(text)).toThrow(message));

@@ -1,15 +1,22 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { isMissingTable, SERVER_OUTDATED } from "@/lib/powersync/server-tables";
+
 import { SYNCED_TABLES, type AccountRows, type DeviceRows, type Row } from "./merge-plan";
 
 /** Asked for at a time. A project can be set to send fewer. */
 const PAGE = 1000;
 
 /** Every row of a table, a page at a time. */
-async function readAll(client: SupabaseClient, table: string): Promise<Row[]> {
+async function readAll(client: SupabaseClient, table: string, isNeeded: boolean): Promise<Row[]> {
   const rows: Row[] = [];
   for (;;) {
     const { data, error } = await client.from(table).select("*").order("id").range(rows.length, rows.length + PAGE - 1);
+    if (isMissingTable(error?.code)) {
+      // A project set up before this table was added, which matters only with something to put in it.
+      if (!isNeeded) return [];
+      throw new Error(SERVER_OUTDATED);
+    }
     if (error) throw new Error(error.message);
     // Only an empty page is the end: a short one may be the project's own limit.
     if (!data?.length) return rows;
@@ -24,6 +31,7 @@ function asLocal(row: Row): Row {
 
 async function count(client: SupabaseClient, table: string): Promise<number> {
   const { count: n, error } = await client.from(table).select("id", { count: "exact", head: true });
+  if (isMissingTable(error?.code)) return 0;
   if (error) throw new Error(error.message);
   return n ?? 0;
 }
@@ -35,7 +43,7 @@ async function count(client: SupabaseClient, table: string): Promise<number> {
 export async function readAccountRows(client: SupabaseClient, device: DeviceRows): Promise<AccountRows> {
   const isEmpty = SYNCED_TABLES.every((table) => device[table].length === 0);
   const tables = await Promise.all(SYNCED_TABLES.map(async (table) => {
-    const rows = isEmpty ? [] : await readAll(client, table);
+    const rows = isEmpty ? [] : await readAll(client, table, device[table].length > 0);
     return { table, rows, total: isEmpty ? await count(client, table) : rows.length };
   }));
   return {

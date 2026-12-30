@@ -254,6 +254,71 @@ describe("SupabaseConnector.uploadData", () => {
     expect(complete).not.toHaveBeenCalled();
   });
 
+  describe("encrypted text", () => {
+    const sealed = { item_id: "p1", key_id: "k1", data: "c2VhbGVk", version: 1 };
+    const kdf = '{"salt":"c2FsdA=="}';
+
+    it("reaches the server before anything it replaces is deleted", async () => {
+      const { calls } = await upload([
+        { op: PUT, table: "encrypted_items", id: "new", opData: sealed },
+        { op: PUT, table: "encryption_keys", id: "k1", opData: { wrapped_key: "a2V5", kdf } },
+        { op: DELETE, table: "encrypted_items", id: "old" },
+        { op: DELETE, table: "blocks", id: "b1" },
+      ]);
+      expect(calls.map((call) => `${call.kind}:${call.table}`)).toEqual(["upsert:encryption_keys", "upsert:encrypted_items", "delete:blocks", "delete:encrypted_items"]);
+      // Text on the server too, so it leaves as it is stored.
+      expect(calls[0]).toMatchObject({ records: [{ id: "k1", wrapped_key: "a2V5", kdf }] });
+    });
+
+    it("deletes nothing when the text couldn't be sent, and tries the batch again", async () => {
+      const { client, calls } = makeClient(() => ({ error: { message: "network died" } }));
+      hoisted.client = client;
+      const { db, complete } = makeDatabase([{ op: PUT, table: "encrypted_items", id: "new", opData: sealed }, { op: DELETE, table: "blocks", id: "b1" }]);
+      await expect(new SupabaseConnector().uploadData(db)).rejects.toThrow("network died");
+      expect(calls.map((call) => call.kind)).toEqual(["upsert"]);
+      expect(complete).not.toHaveBeenCalled();
+    });
+
+    it.each([1, 2, 3, 4, 5, 6])("is on the server at every step when batches end after %i changes", async (size) => {
+      // Locked, then saved twice: each save adds a row and deletes the one before.
+      const queue: CrudEntry[] = [
+        { op: PUT, table: "encrypted_items", id: "v1", opData: sealed },
+        { op: DELETE, table: "blocks", id: "plain" },
+        { op: PUT, table: "encrypted_items", id: "v2", opData: sealed },
+        { op: DELETE, table: "encrypted_items", id: "v1" },
+        { op: PUT, table: "encrypted_items", id: "v3", opData: sealed },
+        { op: DELETE, table: "encrypted_items", id: "v2" },
+      ];
+      const server = new Set(["plain"]);
+      for (let at = 0; at < queue.length; at += size) {
+        const { calls } = await upload(queue.slice(at, at + size));
+        for (const call of calls) {
+          if (call.kind === "upsert") call.records.forEach((row) => server.add(String(row.id)));
+          if (call.kind === "delete") call.ids.forEach((id) => server.delete(id));
+          expect(server.size).toBeGreaterThan(0);
+        }
+      }
+      expect([...server]).toEqual(["v3"]);
+    });
+
+    it.each(["encryption_keys", "encrypted_items"])("stops everything when the server refuses a row of %s for good", async (table) => {
+      for (const code of ["23503", "23514", "42501"]) {
+        const { client, calls } = makeClient((to) => ({ error: to === table ? { code, message: "refused" } : null }));
+        hoisted.client = client;
+        const { db, complete, setAside } = makeDatabase([
+          { op: PUT, table: "tasks", id: "t1", opData: { title: "x" } },
+          { op: PUT, table, id: "new", opData: sealed },
+          { op: DELETE, table: "blocks", id: "b1" },
+          { op: PATCH, table: "pages", id: "p1", opData: { properties: "{}" } },
+        ]);
+        await expect(new SupabaseConnector().uploadData(db)).rejects.toMatchObject({ code });
+        expect(calls.map((call) => `${call.kind}:${call.table}`)).toEqual([`upsert:${table}`]);
+        expect(setAside).toEqual([]);
+        expect(complete).not.toHaveBeenCalled();
+      }
+    });
+  });
+
   it("applies patches individually, after deletes", async () => {
     const { calls } = await upload([
       { op: PATCH, table: "tasks", id: "t1", opData: { title: "Renamed" } },

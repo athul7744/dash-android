@@ -61,6 +61,25 @@ describe("planMerge", () => {
     expect(summary.joined.tags).toEqual(["travel "]);
   });
 
+  it("joins a folder of the same name in the same place, parents first, and refiles its notes", () => {
+    const { rows, standIns } = plan(
+      device({
+        folders: [
+          { id: id(3), name: "Trips", parent_id: id(2) },
+          { id: id(2), name: "Plans", parent_id: id(1) },
+          { id: id(1), name: "work " },
+          { id: id(4), name: "Plans" },
+        ],
+        pages: [{ id: id(5), title: "A", folder_id: id(2) }, { id: id(6), title: "B", folder_id: id(3) }],
+      }),
+      account({ folders: [{ id: cloudId(1), name: "Work" }, { id: cloudId(2), name: "Plans", parent_id: cloudId(1) }] }),
+    );
+    // The other "Plans" is at the top level, so it is another folder.
+    expect(rows.folders.map((r) => [r.id, r.parent_id ?? null])).toEqual([[id(4), null], [id(3), cloudId(2)]]);
+    expect(standIns.folders.map((r) => r.id).sort()).toEqual([cloudId(1), cloudId(2)]);
+    expect(rows.pages.map((r) => r.folder_id)).toEqual([cloudId(2), id(3)]);
+  });
+
   it("collapses two links to what became one tag", () => {
     const { rows } = plan(
       device({
@@ -220,6 +239,86 @@ describe("planMerge", () => {
       const { rows: up } = own("account", account({ ...spelled, activity_types: [{ id: id(6), name: "Programming" }] }));
       expect(up.activity_types.map((a) => a.name)).toEqual(["Coding"]);
       expect(up.activity_types[0].id).not.toBe(id(6));
+    });
+  });
+
+  describe("encrypted text", () => {
+    const bytes = (n: number) => Buffer.from(Uint8Array.from({ length: n }, (_, i) => (i * 7) % 256)).toString("base64");
+    const aKey = (n: string, extra = {}) => ({ id: n, purpose: "notes", wrapped_key: "b2xk", kdf: '{"salt":"c2FsdA=="}', version: 1, ...extra });
+    const item = (n: string, pageId: string, keyId: string, extra = {}) => ({ id: n, item_type: "note", item_id: pageId, key_id: keyId, version: 1, data: bytes(48), ...extra });
+    const locked = '{"locked":true}';
+
+    it("moves keys and text to the account without changing a byte, while other ids change", () => {
+      const data = bytes(3 * 256 * 40); // every base64 character, but never a dash, so nothing in it looks like an id
+      const day = journal(DEVICE, "2026-12-27");
+      const { rows } = plan(
+        device({
+          pages: [day, { id: id(1), title: "Secret", properties: locked }],
+          encryption_keys: [aKey(id(2))],
+          encrypted_items: [item(id(3), id(1), id(2), { data })],
+        }),
+        account(),
+      );
+      expect(new Set(data.replaceAll("=", "")).size).toBe(64);
+      expect(rows.pages[0].id).not.toBe(day.id);
+      expect(rows.encryption_keys).toEqual([{ ...aKey(id(2)), user_id: ACCOUNT }]);
+      expect(rows.encrypted_items).toEqual([{ ...item(id(3), id(1), id(2), { data }), user_id: ACCOUNT }]);
+    });
+
+    it("keeps keys made apart as two, and has the account's here at once", () => {
+      const { rows, standIns, summary } = plan(device({ encryption_keys: [aKey(id(1))] }), account({ encryption_keys: [aKey(cloudId(1))] }));
+      expect(rows.encryption_keys.map((r) => r.id)).toEqual([id(1)]);
+      expect(standIns.encryption_keys.map((r) => r.id)).toEqual([cloudId(1)]);
+      expect(summary.conflicts.items).toBe(0);
+    });
+
+    it("lets the user choose when one key has two passwords", () => {
+      const d = device({ encryption_keys: [aKey(id(1), { wrapped_key: "bmV3" })] });
+      const a = account({ encryption_keys: [aKey(id(1))] });
+      const accountWins = plan(d, a);
+      expect(accountWins.summary.conflicts.items).toBe(1);
+      expect(accountWins.rows.encryption_keys).toEqual([]);
+      expect(accountWins.standIns.encryption_keys.map((r) => r.wrapped_key)).toEqual(["b2xk"]);
+      const deviceWins = plan(d, a, "device");
+      expect(deviceWins.rows.encryption_keys).toEqual([{ ...aKey(id(1), { wrapped_key: "bmV3" }), user_id: ACCOUNT }]);
+      expect(deviceWins.standIns.encryption_keys).toEqual([]);
+    });
+
+    it.each(["account", "device"] as const)("uploads new text only, and leaves a row in both to the account (%s wins)", (winner) => {
+      const { rows, standIns } = plan(
+        device({ pages: [{ id: id(1), title: "S", properties: locked }], encrypted_items: [item(id(2), id(1), id(9)), item(id(3), id(1), id(9))] }),
+        account({ pages: [{ id: id(1), title: "S", properties: locked }], encrypted_items: [item(id(2), id(1), id(9)), item(cloudId(4), id(1), id(9)), item(cloudId(5), cloudId(6), id(9))] }),
+        winner,
+      );
+      expect(rows.encrypted_items.map((r) => r.id)).toEqual([id(3)]);
+      expect(standIns.encrypted_items.map((r) => r.id)).toEqual([id(2), cloudId(4)]);
+      expect(rows.pages).toEqual([]);
+    });
+
+    describe.each(["account", "device"] as const)("a note locked on one side only, when the %s wins", (winner) => {
+      const plainPage = { id: id(1), title: "Plain", properties: '{"summary":"Short","favorite":true}' };
+      const lockedPage = { id: id(1), title: "Locked", properties: '{"locked":true,"favorite":false}' };
+      const block = { id: id(2), page_id: id(1), type: "text", content: '{"content":["hi"]}', sort_rank: rank };
+      const text = item(id(3), id(1), id(4));
+
+      it("keeps the device's text and marks the account's note locked", () => {
+        const { rows, standIns } = plan(device({ pages: [lockedPage], encryption_keys: [aKey(id(4))], encrypted_items: [text] }), account({ pages: [plainPage], blocks: [block] }), winner);
+        expect(rows.encrypted_items.map((r) => r.id)).toEqual([id(3)]);
+        expect(rows.pages.map((p) => p.title)).toEqual([winner === "account" ? "Plain" : "Locked"]);
+        expect(JSON.parse(String(rows.pages[0].properties))).toEqual({ locked: true, summary: "Short", favorite: winner === "account" });
+        expect(rows.pages[0].user_id).toBe(ACCOUNT);
+        expect(standIns.pages).toEqual([]);
+      });
+
+      it("keeps the device's plain text, and the account's note stays locked", () => {
+        const { rows, standIns } = plan(device({ pages: [plainPage], blocks: [block] }), account({ pages: [lockedPage], encryption_keys: [aKey(id(4))], encrypted_items: [text] }), winner);
+        expect(rows.blocks.map((r) => r.id)).toEqual([id(2)]);
+        expect(rows.pages.map((p) => p.title)).toEqual([winner === "account" ? "Locked" : "Plain"]);
+        expect(JSON.parse(String(rows.pages[0].properties))).toEqual({ locked: true, summary: "Short", favorite: winner === "device" });
+        // Openable before the first download.
+        expect([standIns.encrypted_items[0].id, standIns.encryption_keys[0].id]).toEqual([id(3), id(4)]);
+        expect(rows.encrypted_items).toEqual([]);
+      });
     });
   });
 

@@ -5,7 +5,9 @@ import { SYNCED_TABLES, type DeviceRows, type Row } from "@/lib/cloud-switch/mer
  * the bytes this device held. Raise the version when an older Dash would restore
  * a new backup wrongly.
  */
-const VERSION = 1;
+const VERSION = 2;
+/** Tables that a Dash reading only version 1 would drop without a word. */
+const SINCE_VERSION_2 = ["encryption_keys", "encrypted_items", "folders"] as const;
 export const DATA_ENTRY = "dash.json";
 export const fileEntry = (id: string) => `files/${id}`;
 
@@ -17,7 +19,9 @@ export interface Backup {
 }
 
 export function writeBackup({ createdAt, owner, rows }: Backup): string {
-  return JSON.stringify({ app: "dash", version: VERSION, createdAt, owner, tables: rows });
+  // Without such rows an older Dash can still read it.
+  const version = SINCE_VERSION_2.some((table) => rows[table].length > 0) ? 2 : 1;
+  return JSON.stringify({ app: "dash", version, createdAt, owner, tables: rows });
 }
 
 const isRow = (row: unknown): row is Row =>
