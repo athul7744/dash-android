@@ -10,7 +10,70 @@ This is the Android app of [Dash](https://github.com/athul7744/dash), which runs
   <img src="web/docs/screenshots/light-dash-phone.webp" width="30%" alt="The home screen in light mode">
 </p>
 
+## Install
+
+Download the APK from the [latest release](https://github.com/athul7744/dash-android/releases/latest) on your phone and open it. It needs Android 7 or later. Dash tells you when a newer version is out; install it over the old one and your data stays.
+
 ## What It Does
+
+### Dashboard and search
+
+The home screen opens on today: a ring of its 24 hours in the colors of what you logged, a search field, a row of dots to rate your mood, and one suggestion for what to do next. Scroll down for a quote, a bookmark to revisit, today's tasks, your hours and the week's journal.
+
+Search covers every task, note, bookmark, quote, event and journal entry, including the words inside your notes, and forgives a small typo.
+
+### Tasks and tags
+
+Subtasks, tags, due dates and priorities, grouped by when they are due. Swipe a task right to finish it; Undo takes it back. One set of tags works across tasks, notes, bookmarks, events and highlighted days.
+
+<p align="center">
+  <img src="web/docs/screenshots/tasks-phone.webp" width="30%" alt="Open tasks grouped into overdue, today, upcoming and no date">
+  <img src="web/docs/screenshots/search-phone.webp" width="30%" alt="Search results for “svalbard”, grouped by kind">
+  <img src="web/docs/screenshots/tag-phone.webp" width="30%" alt="The Aurora tag, with its notes, tasks, bookmarks, events and days">
+</p>
+
+### Tracker
+
+Pick an activity and drag across the hours to log your time. Rate your mood each day, write a journal entry, and see a year of hours or moods at a glance. A day also shows what you wrote, how you felt and what you marked on the same date in earlier years.
+
+<p align="center">
+  <img src="web/docs/screenshots/tracker-week-phone.webp" width="30%" alt="A week of logged hours, colored by activity">
+  <img src="web/docs/screenshots/tracker-activity-phone.webp" width="30%" alt="A year of hours, one row a day">
+  <img src="web/docs/screenshots/tracker-mood-phone.webp" width="30%" alt="A year of moods, month by month">
+</p>
+
+### Notes
+
+Nested blocks, markdown shortcuts, slash commands, tables, code, math, images and files. Type `[[` in any item to link it to any other, and see the links as a graph. Copy a note as text, Markdown or an image.
+
+- **Folders**: up to five levels deep. Deleting one keeps its notes
+- **Locked notes**: a password encrypts a note's text, pictures and files on your phone. Your fingerprint or face can open it. Nobody can recover a forgotten password
+- **Import from Logseq**: pick a zip of your notes; you can undo the whole import
+
+<p align="center">
+  <img src="web/docs/screenshots/notes-phone.webp" width="30%" alt="Notes in the gallery view">
+  <img src="web/docs/screenshots/note-phone.webp" width="30%" alt="A note with a banner, tags, colored text and a callout">
+  <img src="web/docs/screenshots/graph-phone.webp" width="30%" alt="The graph of links between items">
+</p>
+
+<p align="center">
+  <img src="web/docs/screenshots/folder-phone.webp" width="30%" alt="The Trips folder, with a folder inside it and its notes">
+  <img src="web/docs/screenshots/locked-note-phone.webp" width="30%" alt="A locked note, showing its title and tag and asking for the password">
+</p>
+
+### Quotes, bookmarks and events
+
+Keep lines worth remembering and links to read later; one of each comes back every day. An event keeps the history of something that repeats, works out when it is next due, and can add a task for it.
+
+<p align="center">
+  <img src="web/docs/screenshots/quotes-phone.webp" width="30%" alt="The quote of the day above the whole collection">
+  <img src="web/docs/screenshots/bookmarks-phone.webp" width="30%" alt="A bookmark to revisit above the saved links">
+  <img src="web/docs/screenshots/events-phone.webp" width="30%" alt="Events, each with how often it happens and when it is next due">
+</p>
+
+[Dash's README](https://github.com/athul7744/dash#readme) describes every feature in full. One is for the web only: push notifications sent from a server.
+
+## Made For Your Phone
 
 ### Widgets
 
@@ -50,72 +113,17 @@ The phone makes them itself, so they need no server and work while Dash is close
 
 ### New versions
 
-Dash asks GitHub once a day if a newer version is out, and shows a link when there is. Install it over the old one and your data stays. **Settings → Updates** turns this off.
-
-### Dashboard and search
-
-The home screen opens on today: a ring of its 24 hours in the colors of what you logged, a search field, a row of dots to rate your mood, and one suggestion for what to do next. Scroll down for a quote, a bookmark to revisit, today's tasks, your hours and the week's journal.
-
-Search covers every task, note, bookmark, quote, event and journal entry, including the words inside your notes, and forgives a small typo.
-
-### Tasks and tags
-
-Subtasks, tags, due dates and priorities, grouped by when they are due. Swipe a task right to finish it; Undo takes it back. One set of tags works across tasks, notes, bookmarks, events and highlighted days.
-
-<p align="center">
-  <img src="web/docs/screenshots/tasks-phone.webp" width="30%" alt="Open tasks grouped into overdue, today, upcoming and no date">
-  <img src="web/docs/screenshots/search-phone.webp" width="30%" alt="Search results for “svalbard”, grouped by kind">
-  <img src="web/docs/screenshots/tag-phone.webp" width="30%" alt="The Aurora tag, with its notes, tasks, bookmarks, events and days">
-</p>
-
-### Tracker
-
-Pick an activity and drag across the hours to log your time. Rate your mood each day, write a journal entry, and see a year of hours or moods at a glance. A day also shows what you wrote, how you felt and what you marked on the same date in earlier years.
-
-<p align="center">
-  <img src="web/docs/screenshots/tracker-week-phone.webp" width="30%" alt="A week of logged hours, colored by activity">
-  <img src="web/docs/screenshots/tracker-activity-phone.webp" width="30%" alt="A year of hours, one row a day">
-  <img src="web/docs/screenshots/tracker-mood-phone.webp" width="30%" alt="A year of moods, month by month">
-</p>
-
-### Notes
-
-Nested blocks, markdown shortcuts, slash commands, tables, code, math, images and files. Type `[[` in any item to link it to any other, and see the links as a graph. Copy a note as text, Markdown or an image.
-
-Sort notes into folders, up to five levels deep. Lock a note with a password when it is only for you: its text, pictures and files are encrypted on your phone, and your fingerprint can open it. Nobody can recover a forgotten password.
-
-<p align="center">
-  <img src="web/docs/screenshots/notes-phone.webp" width="30%" alt="Notes in the gallery view">
-  <img src="web/docs/screenshots/note-phone.webp" width="30%" alt="A note with a banner, tags, colored text and a callout">
-  <img src="web/docs/screenshots/graph-phone.webp" width="30%" alt="The graph of links between items">
-</p>
-
-<p align="center">
-  <img src="web/docs/screenshots/folder-phone.webp" width="30%" alt="The Trips folder, with a folder inside it and its notes">
-  <img src="web/docs/screenshots/locked-note-phone.webp" width="30%" alt="A locked note, showing its title and tag and asking for the password">
-</p>
-
-### Quotes, bookmarks and events
-
-Keep lines worth remembering and links to read later; one of each comes back every day. An event keeps the history of something that repeats, works out when it is next due, and can add a task for it.
-
-<p align="center">
-  <img src="web/docs/screenshots/quotes-phone.webp" width="30%" alt="The quote of the day above the whole collection">
-  <img src="web/docs/screenshots/bookmarks-phone.webp" width="30%" alt="A bookmark to revisit above the saved links">
-  <img src="web/docs/screenshots/events-phone.webp" width="30%" alt="Events, each with how often it happens and when it is next due">
-</p>
-
-[Dash's README](https://github.com/athul7744/dash#readme) describes every feature in full. One is for the web only: push notifications sent from a server.
+Dash asks GitHub once a day if a newer version is out, and shows a link when there is. **Settings → Updates** turns this off.
 
 ## How It Works
 
-Everything is saved in a database on the phone, so it is instant and needs no internet. You choose where else it goes:
+Dash saves everything in a database on the phone, so it is instant and needs no internet. You choose where else it goes:
 
 - **Nowhere**: the default. The header reads **Local**. Uninstalling Dash deletes everything, so keep a backup.
-- **A backup**: **Settings → Backup** saves one zip to the phone, Google Drive or any other place Android lists. **Daily backup** keeps one file up to date once a day, even while Dash is closed. **Restore a backup** puts one back, on this phone or a new one; it is off while cloud sync is on. The zip isn't encrypted.
+- **A backup**: **Settings → Backup** saves one zip to the phone, Google Drive or any other place Android lists, and **Daily backup** keeps it up to date. You can restore it on this phone or a new one while cloud sync is off. The zip isn't encrypted, apart from what is in locked notes.
 - **Cloud sync**: **Settings → Storage** connects the app to your own Supabase and PowerSync projects. The app shows what will happen to your data before it changes anything. See [SETUP.md](SETUP.md#cloud-sync-optional).
 
-## Quick Start
+## Build It Yourself
 
 You need Bun, JDK 21 and the Android SDK (platform 36).
 
