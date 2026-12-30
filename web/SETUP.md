@@ -526,33 +526,9 @@ Development notes:
 - `/share` is where the phone's share list sends links and text, to save as a bookmark, task, note or quote. The dashboard's Capture button and ⌘/Ctrl+I open the same form in the app.
 - Settings → Logs keeps the latest 200 logger entries of the session and shows them. `NEXT_PUBLIC_ENABLE_LOG_VIEW=true` turns it on for anyone who has not chosen.
 
-### Test layout
+[tests/README.md](tests/README.md) says how to run and add tests, and [docs/PROJECT_GUIDE.md](docs/PROJECT_GUIDE.md) where each part of the code lives.
 
-Vitest is split by environment:
-
-- `bun run test` runs both parts once.
-- `bun run test:node` runs only the suites for logic and writes, in Node.
-- `bun run test:dom` runs only the suites for components and the editor, in jsdom.
-- `bun run test:watch` reruns the Node suites as you edit.
-
-Don't use `bun test`: it starts Bun's own runner, which can't run these suites. `bunfig.toml` stops it with a message.
-
-[tests/README.md](tests/README.md) lists what each folder in `tests/` covers.
-
-### Feature implementation notes
-
-Keep feature structure aligned with the existing ownership split:
-
-- Tasks logic lives in `src/app/tasks/page.tsx`, `src/components/tasks/`, and `src/lib/tasks/`.
-- Tracker logic lives in `src/app/tracker/layout.tsx`, `src/components/tracker/`, and `src/lib/tracker/`.
-- Notes route-local UI lives in `src/components/notes/page/`, while the single-document editor lives in `src/components/notes/editor/` (React) and `src/lib/notes/editor/` (schema, persistence, commands).
-
-For notes specifically, `src/app/notes/layout.tsx` mounts `src/components/notes/page/NotesWorkspace.tsx`, which holds the screen together; put reusable sections and hooks beside it in `src/components/notes/page/`.
-
-- Folders are in `src/components/notes/folders/` and `src/lib/notes/folders.ts`. Locked notes are in `src/components/notes/locked/` and `src/lib/notes/locked/`, and their encryption in `src/lib/encryption/`.
-- When you change how notes are edited, pasted or merged, update the tests and [docs/PROJECT_GUIDE.md](docs/PROJECT_GUIDE.md) too.
-- After any change, run `bun run lint` and `bunx tsc --noEmit`.
-- Keep all Tiptap packages on one version.
+Keep the Tiptap packages on one version, since their extensions must share a schema.
 
 ## 4. Deploy to Vercel
 
@@ -654,5 +630,5 @@ Expired/unsubscribed endpoints (HTTP `404`/`410` from the push service) are dele
 
 ## Additional Documentation
 
-- [README.md](README.md) — concise product overview and local quick start
+- [README.md](README.md): what Dash does
 - [docs/PROJECT_GUIDE.md](docs/PROJECT_GUIDE.md): how the code is laid out, how data flows, and the rules to keep
