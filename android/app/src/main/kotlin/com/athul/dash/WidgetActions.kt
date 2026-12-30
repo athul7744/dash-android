@@ -25,6 +25,8 @@ internal object WidgetActions {
     /** A null score clears the day's mood. */
     fun mood(context: Context, dateKey: String, score: Int?) = put(context, MOOD + dateKey, score ?: JSONObject.NULL, null)
 
+    /** Locked with `saved`, which must not drop a tap that lands while it looks. */
+    @Synchronized
     private fun put(context: Context, key: String, value: Any, from: String?) {
         val action = JSONObject().put("value", value).put("at", System.currentTimeMillis()).putOpt("from", from)
         prefs(context).edit().putString(key, action.toString()).commit()
@@ -51,6 +53,7 @@ internal object WidgetActions {
     fun all(context: Context): JSONArray = JSONArray(entries(context).map { (key, action) -> action.put("key", key) })
 
     /** Drops an entry once saved, unless a newer tap has replaced it. */
+    @Synchronized
     fun saved(context: Context, key: String, at: Long) {
         val action = parse(prefs(context).getString(key, null))
         if (action != null && action.optLong("at") == at) prefs(context).edit().remove(key).commit()
