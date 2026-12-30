@@ -73,6 +73,14 @@ describe("BlockDocumentPersister.reconcileRemote", () => {
     expect(editor.getText()).not.toContain("world");
     editor.destroy();
   });
+
+  it("takes rows that arrive in an empty note: its stamped first line is no edit", async () => {
+    const { editor, persister } = setup([]);
+    await persister.flush();
+    persister.reconcileRemote(editor, [row("b1", "hello")]);
+    expect(editor.getText()).toContain("hello");
+    editor.destroy();
+  });
 });
 
 describe("BlockDocumentPersister lazy page creation", () => {

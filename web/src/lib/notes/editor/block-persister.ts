@@ -348,7 +348,10 @@ export class BlockDocumentPersister {
    * doc from the rows without adding to the undo history.
    */
   reconcileRemote(editor: Editor, rows: BlockDocumentRow[]) {
-    if (this.hasPendingWrites()) return;
+    // An empty note's stamped first line is never saved, and is no work to keep:
+    // deferring to it would leave the note empty when its rows arrive.
+    const isUntouched = this.timer === null && this.snapshot.size === 0 && isEmptyDoc(decomposeDoc(this.getDoc()));
+    if (this.hasPendingWrites() && !isUntouched) return;
 
     const { state, view } = editor;
     // Normalize the incoming rows THROUGH the schema so the comparison is
