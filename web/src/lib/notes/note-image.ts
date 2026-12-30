@@ -5,6 +5,7 @@
 
 import { IS_ANDROID_BUILD } from "@/lib/shared/storage-mode";
 import { Share } from "@/lib/shared/share-out";
+import { toBase64 } from "@/lib/shared/utils";
 
 /** Marks what a picture of the note leaves out. */
 export const NOT_IN_PICTURE = "not-in-picture";
@@ -96,15 +97,6 @@ export async function pictureOfNote(sheet: HTMLElement): Promise<Blob> {
   } finally {
     copy.remove();
   }
-}
-
-function toBase64(blob: Blob): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve((reader.result as string).split(",")[1] ?? "");
-    reader.onerror = () => reject(reader.error);
-    reader.readAsDataURL(blob);
-  });
 }
 
 /** A browser wants the copy asked for during the press, so it takes the picture as a promise. */
