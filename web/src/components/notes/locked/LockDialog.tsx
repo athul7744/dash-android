@@ -2,10 +2,12 @@
 
 import { useEffect, useState } from "react";
 
+import { DrawnCheck } from "@/components/motion/DrawnCheck";
 import { useToast } from "@/components/toast/ToastProvider";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
+import { SHEET_SUBMIT } from "@/components/ui/form-rows";
+import { PasswordInput } from "@/components/ui/password-input";
 import { changePassword, createKey, hasKeys, unlockKeys, WrongPasswordError } from "@/lib/encryption/keys";
 import { openSession, sessionKeys } from "@/lib/encryption/session";
 import { flushAllBlockDocumentPersisters } from "@/lib/notes/editor/block-persister";
@@ -14,6 +16,7 @@ import { lockNote, LockProblem, removeLock } from "@/lib/notes/locked/lock";
 import { flushLockedNotes, type LockedNote } from "@/lib/notes/locked/open-note";
 import { ServerOutdatedError } from "@/lib/powersync/server-tables";
 import { logger as log } from "@/lib/shared/logger";
+import { cn } from "@/lib/shared/utils";
 
 export type LockTask = "lock" | "remove" | "password" | "other";
 
@@ -69,10 +72,13 @@ function LockForm({ task, pageId, note, busy, setBusy, onClose }: { task: LockTa
   const asksOld = task === "password" || task === "other" || (task === "lock" && isFirst === false);
   const asksNew = task === "password" || (task === "lock" && isFirst === true);
 
+  const rules: [string, boolean][] = [
+    [`At least ${PASSWORD_MIN} characters`, next.length >= PASSWORD_MIN],
+    ["Both are the same", next !== "" && next === again],
+  ];
+
   const run = async () => {
     if (busy || isFirst === null) return;
-    if (asksNew && next.length < PASSWORD_MIN) return setError(`Use at least ${PASSWORD_MIN} characters.`);
-    if (asksNew && next !== again) return setError("The two new passwords differ.");
     setBusy(true);
     setError(null);
     try {
@@ -86,7 +92,9 @@ function LockForm({ task, pageId, note, busy, setBusy, onClose }: { task: LockTa
         await flushLockedNotes();
         openSession(NOTE_KEYS, new Map([...(sessionKeys(NOTE_KEYS) ?? []), ...found]));
       } else if (task === "remove") {
-        if (note) await removeLock(note);
+        // It shut while this was open: after five idle minutes, or when Dash was hidden.
+        if (!note) return setError("The note locked itself again. Unlock it, then remove the lock.");
+        await removeLock(note);
         toast({ message: "Lock removed" });
       } else {
         const key = isFirst ? await createKey(NOTE_KEYS, next) : firstOf(await unlockKeys(NOTE_KEYS, password));
@@ -110,8 +118,7 @@ function LockForm({ task, pageId, note, busy, setBusy, onClose }: { task: LockTa
   };
 
   const field = (label: string, value: string, set: (value: string) => void, isNew: boolean, autoFocus = false) => (
-    <Input
-      type="password"
+    <PasswordInput
       autoComplete={isNew ? "new-password" : "off"}
       aria-label={label}
       placeholder={label}
@@ -133,30 +140,43 @@ function LockForm({ task, pageId, note, busy, setBusy, onClose }: { task: LockTa
         void run();
       }}
     >
-      <DialogTitle className="font-heading text-[27px] leading-tight font-bold">{TITLES[task]}</DialogTitle>
-      <DialogDescription className="text-[15px] leading-normal text-muted-foreground">
+      <DialogTitle>{TITLES[task]}</DialogTitle>
+      <DialogDescription>
         {task === "lock"
-          ? "Its text, summary, properties, pictures and files are encrypted. The title, icon, tags, folder and dates stay readable."
+          ? "This hides its text, summary, properties, pictures and files. The title, icon, tags, folder and dates still show."
           : task === "remove"
-            ? "Its text goes back to being stored as it is, like your other notes."
+            ? "It opens without a password again, like your other notes."
             : task === "other"
-              ? "Another device locked part of this note with it."
-              : "The new password opens all your locked notes."}
+              ? "Another device locked part of this note with a different password."
+              : "All your locked notes share this password."}
       </DialogDescription>
       {task === "lock" ? (
-        <ul className="list-disc space-y-1.5 pl-5 text-[15px] leading-normal">
-          <li className="font-semibold">Dash can&apos;t recover this password. Forget it, and what is in your locked notes is lost.</li>
-          <li className="text-muted-foreground">Copies made before now keep the old text: Dash backups, and Supabase&apos;s own.</li>
+        <ul className="flex list-disc flex-col gap-1.5 pl-5 text-sm">
+          <li className="font-semibold">If you forget the password, no one can open your locked notes again.</li>
+          <li className="text-muted-foreground">Backups made before now still have the text. Tasks in the note still show in Tasks.</li>
         </ul>
       ) : null}
       {asksOld ? field(task === "password" ? "Current password" : task === "other" ? "Other password" : "Password of your locked notes", password, setPassword, false, true) : null}
       {asksNew ? field("New password", next, setNext, true, !asksOld) : null}
       {asksNew ? field("New password again", again, setAgain, true) : null}
+      {asksNew ? (
+        <ul aria-label="The new password" className="flex flex-wrap gap-x-5 gap-y-1.5 px-1 text-sm">
+          {rules.map(([rule, isMet]) => (
+            <li key={rule} className={cn("flex items-center gap-2 transition-colors", isMet ? "text-foreground" : "text-muted-foreground")}>
+              <span aria-hidden className={cn("grid size-[18px] shrink-0 place-items-center rounded-full border transition-colors", isMet ? "border-app bg-app text-on-app" : "border-muted-foreground/50")}>
+                <DrawnCheck on={isMet} className="size-3" strokeWidth={3.2} />
+              </span>
+              {rule}
+              <span className="sr-only">{isMet ? ", done" : ", not yet"}</span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
       {error ? <p role="alert" className="text-sm text-red-700 dark:text-red-300">{error}</p> : null}
       <Button
         type="submit"
-        disabled={busy || isFirst === null || (asksOld && !password) || (asksNew && (!next || !again))}
-        className="h-[50px] bg-foreground font-heading text-base font-bold text-background hover:bg-foreground/85 sm:h-10 sm:text-sm"
+        disabled={busy || isFirst === null || (asksOld && !password) || (asksNew && rules.some(([, isMet]) => !isMet))}
+        className={SHEET_SUBMIT}
       >
         {BUTTONS[task][busy ? 1 : 0]}
       </Button>

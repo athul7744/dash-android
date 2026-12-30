@@ -28,7 +28,7 @@ const KeyVault = registerPlugin<KeyVaultPlugin>("DashKeyVault");
 /** The phone's fingerprints or faces changed, so the stored copy is lost. The password still works. */
 export class BiometricGoneError extends Error {
   constructor() {
-    super("The fingerprints on this phone changed. Use your password.");
+    super("The fingerprints or faces on this phone changed. Use your password.");
     this.name = "BiometricGoneError";
   }
 }

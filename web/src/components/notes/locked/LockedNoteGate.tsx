@@ -3,17 +3,20 @@
 import { useEffect, useRef, useState } from "react";
 import { Fingerprint, Lock } from "lucide-react";
 
-import { PageIcon } from "@/components/notes/page/ui";
+import { SpriteIcon } from "@/components/notes/SpriteIcon";
 import { TagPill } from "@/components/tags/TagPill";
 import type { NoteTag } from "@/components/notes/page/types";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { SHEET_SUBMIT } from "@/components/ui/form-rows";
+import { PasswordInput } from "@/components/ui/password-input";
+import { Switch } from "@/components/ui/switch";
 import { biometricState, BiometricGoneError, forgetKeys, hasRememberedKeys, recallKeys, rememberKeys } from "@/lib/encryption/biometric";
 import { unlockKeys, WrongPasswordError } from "@/lib/encryption/keys";
 import { openSession, sessionKeys } from "@/lib/encryption/session";
 import { NOTE_KEYS } from "@/lib/notes/locked/content";
 import type { OpenProblem } from "@/lib/notes/locked/open-note";
 import { logger as log } from "@/lib/shared/logger";
+import { cn } from "@/lib/shared/utils";
 
 const PROBLEMS: Record<OpenProblem, string> = {
   missing: "The text of this note isn't on this device yet. It opens once it has synced.",
@@ -56,7 +59,8 @@ export function LockedNoteGate({ title, emoji, tags, isOpening, problem }: { tit
         if (left) return;
         setCanPrint(state === "ready");
         setHasPrint(state === "ready" && has);
-        if (state !== "ready" || !has || askedRef.current || sessionKeys(NOTE_KEYS)) return;
+        if (askedRef.current || sessionKeys(NOTE_KEYS)) return;
+        if (state !== "ready" || !has) return field.current?.focus();
         askedRef.current = true;
         void askRef.current();
       })
@@ -91,7 +95,13 @@ export function LockedNoteGate({ title, emoji, tags, isOpening, problem }: { tit
 
   return (
     <article className="note-arrive min-w-0 px-5 pt-3 sm:px-0 sm:pt-5">
-      {emoji ? <PageIcon emoji={emoji} size={56} className="mb-2 size-14 leading-none" /> : null}
+      {/* As in the open note, so the title stays put when it opens. */}
+      {emoji ? (
+        <div className="mb-1 -ml-1 w-fit p-1">
+          <SpriteIcon name={emoji} size={44} className="sm:hidden" />
+          <SpriteIcon name={emoji} size={56} className="max-sm:hidden" />
+        </div>
+      ) : null}
       <h1 className="font-heading text-[38px] leading-[1.08] font-bold tracking-tight [overflow-wrap:anywhere] sm:text-[50px]">
         {title}
         <span className="text-app">.</span>
@@ -99,7 +109,7 @@ export function LockedNoteGate({ title, emoji, tags, isOpening, problem }: { tit
       {tags.length > 0 ? (
         <div className="mt-3 flex flex-wrap gap-1.5">
           {tags.map((tag) => (
-            <TagPill key={tag.id} tag={tag} />
+            <TagPill key={tag.id} tag={tag} size="md" />
           ))}
         </div>
       ) : null}
@@ -120,9 +130,8 @@ export function LockedNoteGate({ title, emoji, tags, isOpening, problem }: { tit
               void unlock();
             }}
           >
-            <Input
+            <PasswordInput
               ref={field}
-              type="password"
               autoComplete="off"
               aria-label="Password"
               placeholder="Password"
@@ -137,12 +146,12 @@ export function LockedNoteGate({ title, emoji, tags, isOpening, problem }: { tit
             {error ? <p role="alert" className="text-sm text-red-700 dark:text-red-300">{error}</p> : null}
             {canPrint && !hasPrint ? (
               <label className="flex min-h-11 items-center gap-3 text-[15px]">
-                <input type="checkbox" checked={wantsPrint} onChange={(event) => setWantsPrint(event.target.checked)} className="size-5 accent-[var(--app)]" />
-                Use my fingerprint next time
+                <span className="flex-1">Use my fingerprint next time</span>
+                <Switch checked={wantsPrint} onCheckedChange={setWantsPrint} />
               </label>
             ) : null}
             <div className="flex gap-2.5">
-              <Button type="submit" disabled={busy || isOpening || !password} className="h-[50px] flex-1 bg-foreground font-heading text-base font-bold text-background hover:bg-foreground/85 sm:h-10 sm:text-sm">
+              <Button type="submit" disabled={busy || isOpening || !password} className={cn(SHEET_SUBMIT, "flex-1")}>
                 {busy ? "Unlocking…" : "Unlock"}
               </Button>
               {hasPrint ? (

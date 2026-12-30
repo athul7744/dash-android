@@ -114,16 +114,43 @@ it("asks for a new password twice, and for enough of it", async () => {
   render(<Note id="n1" />);
   await ask("lock");
   await waitFor(() => screen.getByLabelText("New password"));
-  expect(screen.getByText(/can't recover this password/)).toBeTruthy();
+  expect(screen.getByText(/no one can open your locked notes/)).toBeTruthy();
+  const state = () => [...screen.getAllByRole("listitem").slice(-2).map((rule) => rule.textContent), screen.getByRole<HTMLButtonElement>("button", { name: "Lock note" }).disabled];
+  expect(state()).toEqual(["At least 8 characters, not yet", "Both are the same, not yet", true]);
   type("New password", "short");
   type("New password again", "short");
-  await press("Lock note");
-  expect(screen.getByRole("alert").textContent).toBe("Use at least 8 characters.");
+  expect(state()).toEqual(["At least 8 characters, not yet", "Both are the same, done", true]);
   type("New password", "long-enough");
   type("New password again", "long-enougH");
+  expect(state()).toEqual(["At least 8 characters, done", "Both are the same, not yet", true]);
   await press("Lock note");
-  expect(screen.getByRole("alert").textContent).toBe("The two new passwords differ.");
   expect(h.db.all("SELECT * FROM encryption_keys")).toHaveLength(0);
+  // What it took before counts for nothing: only the last one opens the note.
+  type("New password again", "long-enough");
+  expect(state()).toEqual(["At least 8 characters, done", "Both are the same, done", false]);
+  await press("Lock note");
+  await waitFor(() => expect(h.toasts).toContain("Note locked"), { timeout: 5000 });
+  await again();
+  for (const wrong of ["short", "long-enougH"]) {
+    type("Password", wrong);
+    await press("Unlock");
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toBe("That password doesn't open it."));
+  }
+  type("Password", "long-enough");
+  await press("Unlock");
+  await waitFor(() => screen.getByTestId("text"));
+});
+
+it("shows what was typed when asked", async () => {
+  render(<Note id="n1" />);
+  await ask("lock");
+  const field = await waitFor(() => screen.getByLabelText<HTMLInputElement>("New password"));
+  type("New password", "made-up-pass");
+  expect(field.type).toBe("password");
+  fireEvent.click(screen.getAllByRole("button", { name: "Show password" })[0]);
+  expect([field.type, field.value]).toEqual(["text", "made-up-pass"]);
+  fireEvent.click(screen.getByRole("button", { name: "Hide password" }));
+  expect(field.type).toBe("password");
 });
 
 it("changes the password, then takes the lock off", async () => {
@@ -155,6 +182,21 @@ it("changes the password, then takes the lock off", async () => {
   expect(screen.getByTestId("plain").textContent).toBe("1");
   expect(h.db.all("SELECT * FROM encrypted_items")).toHaveLength(0);
   expect(h.db.all<{ properties: string }>("SELECT properties FROM pages")[0].properties).toContain("marmalade too");
+});
+
+it("doesn't say a lock was removed from a note that shut while it was asked", async () => {
+  render(<Note id="n1" />);
+  await lockIt("made-up-pass");
+  type("Password", "made-up-pass");
+  await press("Unlock");
+  await waitFor(() => screen.getByTestId("text"));
+
+  await ask("remove");
+  await act(() => closeSession("notes"));
+  await press("Remove lock");
+  await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("locked itself again"));
+  expect(h.toasts).not.toContain("Lock removed");
+  expect(h.db.all("SELECT * FROM encrypted_items")).toHaveLength(1);
 });
 
 it("says so when the text hasn't arrived", async () => {
