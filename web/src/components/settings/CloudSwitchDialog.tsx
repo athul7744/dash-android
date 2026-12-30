@@ -6,6 +6,7 @@ import { Check, Loader2, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { describeMerge, describeUploads } from "@/lib/cloud-switch/describe";
 import type { Winner } from "@/lib/cloud-switch/merge-plan";
 import { applySwitch, bringFilesHere, previewSwitch, type Leaving, type SwitchPreview, type SyncTarget } from "@/lib/cloud-switch/switch";
@@ -218,7 +219,7 @@ function SignIn({ server, error, onSubmit, onChangeServer }: { server: ServerCon
         <Button type="button" variant="outline" onClick={onChangeServer}>Change</Button>
       </div>
       <Input type="email" required autoComplete="email" aria-label="Email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} />
-      <Input type="password" required autoComplete="current-password" aria-label="Password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} />
+      <PasswordInput required autoComplete="current-password" aria-label="Password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} />
       {error ? <p role="alert" className="px-1 text-sm text-destructive">{error}</p> : null}
       <DialogFooter>
         <Button type="submit" disabled={busy}>{busy ? "Signing in…" : "Sign in and check"}</Button>
