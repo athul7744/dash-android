@@ -73,6 +73,9 @@ This folder holds the project's Vitest suites and lightweight test helpers.
 - `tests/notes/properties.test.ts`
   Covers property definition config parsing (parseJsonColumns) and custom property value extraction (parseCustomPropertyValues) including malformed JSON and empty inputs.
 
+- `tests/notes/query-block-sql.test.ts`
+  What each filter and sort of a query finds, run on a real SQLite: numbers, days, lists, `%` and `_`, the trash, and older notes.
+
 - `tests/notes/query-block-content.test.ts`
   Covers the query-block content codec: encoding a config into a `queryBlock` note document, round-tripping, decoding JSON strings and legacy raw-config forms, and default values.
 
