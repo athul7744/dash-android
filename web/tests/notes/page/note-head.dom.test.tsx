@@ -6,6 +6,10 @@ import type { ReactNode } from "react";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 
 vi.mock("@/lib/powersync/db", () => ({ db: {} }));
+const node = (id: string, children: object[] = []) => ({ id, name: id, color: "sky", parentId: null, depth: 0, count: 0, total: 0, children });
+vi.mock("@/hooks/use-folders", () => ({ useFolders: () => ({ rows: [], tree: [node("work", [node("plans")])] }) }));
+vi.mock("@/hooks/use-media-query", () => ({ useMediaQuery: () => false }));
+vi.mock("@/components/toast/ToastProvider", () => ({ useToast: () => ({ toast: () => {} }) }));
 vi.mock("@/hooks/use-tags", () => ({ useAllTags: () => ({ tags: [{ id: "t1", name: "walks", color: "green" }] }) }));
 vi.mock("@/components/tags/TagSelector", () => ({
   TagSelector: ({ selectedTagIds, onSelectedTagIdsChange, triggerProps, triggerContent }: { selectedTagIds: string[]; onSelectedTagIdsChange: (ids: string[]) => void; triggerProps: object; triggerContent: ReactNode }) => (
@@ -21,6 +25,7 @@ function head(over: Partial<NoteHeadProps> = {}) {
   const props: NoteHeadProps = {
     hasBanner: false,
     selectedTagIdsDraft: [],
+    folderId: null,
     titleDraft: "Coast walk",
     titleError: null,
     summaryDraft: "",
@@ -32,6 +37,7 @@ function head(over: Partial<NoteHeadProps> = {}) {
     onEmojiPickerOpenChange: vi.fn(),
     onSelectEmoji: vi.fn(),
     onSelectedTagIdsChange: vi.fn(),
+    onFolderChange: vi.fn(),
     ...over,
   };
   render(<NoteHead {...props} />);
@@ -39,6 +45,14 @@ function head(over: Partial<NoteHeadProps> = {}) {
 }
 
 describe("NoteHead", () => {
+  it("names the folder the note is in, and offers one when it is in none", () => {
+    head({ folderId: "plans" });
+    expect(screen.getByRole("button", { name: "In work, plans. Change folder" }).textContent).toBe("plans");
+    cleanup();
+    head({ folderId: "deleted elsewhere" });
+    expect(screen.getByRole("button", { name: "Add to folder" })).toBeTruthy();
+  });
+
   it("edits the title on one line, and saves it on Enter", () => {
     const props = head();
     const title = screen.getByRole("textbox", { name: "Page title" });

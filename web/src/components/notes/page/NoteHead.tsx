@@ -1,14 +1,17 @@
 "use client";
 
 import { useMemo, useState, type ReactNode } from "react";
-import { SmilePlus, Tag as TagIcon, TextQuote } from "lucide-react";
+import { Folder, SmilePlus, Tag as TagIcon, TextQuote } from "lucide-react";
 
+import { FolderSelector } from "@/components/notes/folders/FolderPicker";
 import { IconPicker } from "@/components/notes/IconPicker";
 import { SpriteIcon } from "@/components/notes/SpriteIcon";
 import { TagPill } from "@/components/tags/TagPill";
 import { TagSelector } from "@/components/tags/TagSelector";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { useFolders } from "@/hooks/use-folders";
 import { useAllTags } from "@/hooks/use-tags";
+import { folderPath } from "@/lib/notes/folder-tree";
 import { cn } from "@/lib/shared/utils";
 
 import { MAX_PAGE_TAGS } from "./NoteBars";
@@ -17,6 +20,7 @@ import { HEAD_CHIP } from "./ui";
 export type NoteHeadProps = {
   hasBanner: boolean;
   selectedTagIdsDraft: string[];
+  folderId: string | null;
   titleDraft: string;
   titleError: string | null;
   summaryDraft: string;
@@ -30,6 +34,7 @@ export type NoteHeadProps = {
   onEmojiPickerOpenChange: (open: boolean) => void;
   onSelectEmoji: (emoji: string | null) => void;
   onSelectedTagIdsChange: (tagIds: string[]) => void;
+  onFolderChange: (folderId: string | null) => void;
 };
 
 /** Whether this key press belongs to an input method: its Enter accepts a word, not the field. */
@@ -39,6 +44,7 @@ const isComposing = (event: React.KeyboardEvent) => event.nativeEvent.isComposin
 export function NoteHead({
   hasBanner,
   selectedTagIdsDraft,
+  folderId,
   titleDraft,
   titleError,
   summaryDraft,
@@ -51,8 +57,10 @@ export function NoteHead({
   onEmojiPickerOpenChange,
   onSelectEmoji,
   onSelectedTagIdsChange,
+  onFolderChange,
 }: NoteHeadProps) {
   const { tags: allTags } = useAllTags();
+  const path = folderPath(useFolders().tree, folderId).map((folder) => folder.name);
   const [isEditingSummary, setIsEditingSummary] = useState(false);
 
   const visibleTags = useMemo(
@@ -169,6 +177,15 @@ export function NoteHead({
             </>
           }
         />
+        <FolderSelector
+          title="Folder"
+          value={path.length > 0 ? folderId : null}
+          onPick={onFolderChange}
+          triggerProps={{ type: "button", className: HEAD_CHIP, "aria-label": path.length > 0 ? `In ${path.join(", ")}. Change folder` : "Add to folder", title: path.join(" › ") || undefined }}
+        >
+          <Folder className="size-4" aria-hidden />
+          <span className="max-w-44 truncate">{path.at(-1) ?? "Add to folder"}</span>
+        </FolderSelector>
         {!emoji
           ? iconPicker(
               <>

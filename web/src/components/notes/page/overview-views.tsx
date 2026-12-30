@@ -5,6 +5,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { ChevronDown, Star, type LucideIcon } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 
+import { dragProps } from "@/components/notes/folders/folder-drag";
 import { AnimatedList, MotionListItem } from "@/components/motion/AnimatedList";
 import { useImageSource } from "@/hooks/use-image-source";
 import type { OverviewView } from "@/lib/notes/overview-view";
@@ -93,6 +94,7 @@ function CardLink({ page, onSelectPage, className }: Omit<ItemProps, "onToggleFa
   return (
     <Link
       href={`/notes/${page.id}`}
+      {...dragProps("note", page.id)}
       onClick={selectPageOnClick(onSelectPage, page.id)}
       className={cn("absolute inset-0 outline-none focus-visible:ring-2 focus-visible:ring-ring", className)}
       aria-label={`Open ${page.title || "Untitled note"}`}

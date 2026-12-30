@@ -5,6 +5,7 @@ This folder holds the project's Vitest suites and lightweight test helpers.
 ## Layout
 
 - `tests/notes/` — notes-specific logic and write-path tests.
+- `tests/notes/folders.test.ts`, `folder-screens.dom.test.tsx` — the folder tree and its writes, and the folder screens over a real SQLite.
 - `tests/notes/import/` — the Logseq/markdown importer (normalizer, property and tag mapping, title allocation, the scan, the writes).
 - `tests/notes/page/` — note-page surfaces rendered in jsdom.
 - `tests/tasks/` — task-specific test entry points and notes about where task suites belong.

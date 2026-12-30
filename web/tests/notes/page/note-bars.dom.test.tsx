@@ -7,6 +7,8 @@ import { act, cleanup, createEvent, fireEvent, render, screen } from "@testing-l
 import { NotesPageBreadcrumb } from "@/components/notes/NotesPageBreadcrumb";
 import { NoteDesktopBar, NotePhoneBar, NoteTools, type NoteBarProps } from "@/components/notes/page/NoteBars";
 
+vi.mock("@/lib/powersync/db", () => ({ db: {} }));
+vi.mock("@/hooks/use-folders", () => ({ useFolders: () => ({ rows: [], tree: [] }) }));
 vi.mock("@/components/events/EventLogNow", () => ({ EventComposeDialog: ({ open, subjectId }: { open: boolean; subjectId: string }) => (open ? <div>log for {subjectId}</div> : null) }));
 vi.mock("@/components/toast/ToastProvider", () => ({ useToast: () => ({ toast: () => {} }) }));
 vi.mock("@/components/command/CommandPaletteProvider", () => ({ useCommandPalette: () => () => {} }));
@@ -28,6 +30,8 @@ function barProps(over: Partial<NoteBarProps> = {}): NoteBarProps {
     showAbsoluteTime: false,
     onToggleTimestamp: vi.fn(),
     isFavorite: false,
+    folderId: null,
+    onMoveToFolder: vi.fn(),
     isReady: true,
     isPagesOpen: false,
     onTogglePages: vi.fn(),
@@ -92,7 +96,7 @@ describe("the bars", () => {
       };
       await open();
       const items = screen.getAllByRole("menuitem").map((item) => item.textContent);
-      expect(items.slice(0, 4)).toEqual(["Log an event", "Copy as text", "Copy as Markdown", "Copy as image"]);
+      expect(items.slice(0, 5)).toEqual(["Log an event", "Move to folder", "Copy as text", "Copy as Markdown", "Copy as image"]);
       // Only the phone's holds the rest of the app: a desktop's header has it.
       expect(items.includes("Settings")).toBe(label === "More");
       await act(async () => { fireEvent.click(screen.getByRole("menuitem", { name: "Copy as image" })); });

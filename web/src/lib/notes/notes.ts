@@ -30,6 +30,7 @@ export type NoteBlockInsert = {
 };
 
 interface CreatePageInput {
+  folderId?: string | null;
   id?: string;
   title?: string;
   properties?: Record<string, JsonValue>;
@@ -125,9 +126,9 @@ async function createNotePage(input: CreatePageInput = {}) {
   const now = new Date().toISOString();
 
   await db.execute(
-    `INSERT INTO pages (id, user_id, title, properties, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?)`,
-    [pageId, userId, normalizedTitle, toJson(input.properties), now, now]
+    `INSERT INTO pages (id, user_id, title, properties, created_at, updated_at, folder_id)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    [pageId, userId, normalizedTitle, toJson(input.properties), now, now, input.folderId ?? null]
   );
 
   return pageId;
@@ -211,8 +212,8 @@ export async function createNoteBlocks(inputs: CreateBlockInput[]) {
   return insertNoteBlocksImmediately(inputs);
 }
 
-export async function createStarterPage(title = "Untitled") {
-  const pageId = await createNotePage({ title });
+export async function createStarterPage(title = "Untitled", folderId: string | null = null) {
+  const pageId = await createNotePage({ title, folderId });
   await createNoteBlock({
     pageId,
     sortRank: LexoRank.middle().format(),
@@ -227,8 +228,8 @@ export async function createStarterPage(title = "Untitled") {
  * the capture flow. Page titles are unique, so a colliding title gets a numeric
  * suffix (then a short random one as a last resort). Returns the new page id.
  */
-export async function createNoteFromText(title: string, body: string): Promise<string> {
-  const pageId = await createUniqueNotePage(title);
+export async function createNoteFromText(title: string, body: string, folderId: string | null = null): Promise<string> {
+  const pageId = await createUniqueNotePage(title, folderId);
   await createNoteBlock({
     pageId,
     sortRank: LexoRank.middle().format(),
@@ -239,18 +240,18 @@ export async function createNoteFromText(title: string, body: string): Promise<s
 }
 
 /** A page with no blocks yet, its title given a number if another page has it. */
-export async function createUniqueNotePage(title: string): Promise<string> {
+export async function createUniqueNotePage(title: string, folderId: string | null = null): Promise<string> {
   const base = normalizeNotePageTitle(title) || "Untitled";
   let pageId: string | null = null;
   for (let attempt = 1; attempt <= 5 && !pageId; attempt++) {
     const candidate = attempt === 1 ? base : `${base} (${attempt})`;
     try {
-      pageId = await createNotePage({ title: candidate });
+      pageId = await createNotePage({ title: candidate, folderId });
     } catch {
       // Title already exists — try the next suffix.
     }
   }
-  return pageId ?? (await createNotePage({ title: `${base} ${uuidv4().slice(0, 6)}` }));
+  return pageId ?? (await createNotePage({ title: `${base} ${uuidv4().slice(0, 6)}`, folderId }));
 }
 
 /**

@@ -1,11 +1,12 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { Copy, Ellipsis, FileCode, Image as ImageIcon, Keyboard, Link2, ListChecks, List, PanelLeft, Plus, Redo2, Star, Tag, Timer, Trash2, Undo2 } from "lucide-react";
+import { Copy, Ellipsis, FileCode, FolderInput, Image as ImageIcon, Keyboard, Link2, ListChecks, List, PanelLeft, Plus, Redo2, Star, Tag, Timer, Trash2, Undo2 } from "lucide-react";
 
 import { SyncIndicator } from "@/components/SyncIndicator";
 import { EventComposeDialog } from "@/components/events/EventLogNow";
 import { MarkdownCheatsheetDialog } from "@/components/notes/MarkdownCheatsheetDialog";
+import { FolderPickerDialog } from "@/components/notes/folders/FolderPicker";
 import { MoreMenu } from "@/components/shell/AppBar";
 import { TagSelector } from "@/components/tags/TagSelector";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -36,6 +37,8 @@ export type NoteBarProps = {
   showAbsoluteTime: boolean;
   onToggleTimestamp: () => void;
   isFavorite: boolean;
+  folderId: string | null;
+  onMoveToFolder: (folderId: string | null) => void;
   /** Whether the open note has loaded; its own actions wait for it. */
   isReady: boolean;
   isPagesOpen: boolean;
@@ -144,14 +147,17 @@ export function NoteDesktopBar(props: NoteBarProps) {
  */
 function NotePageMenu({
   pageId,
+  folderId,
+  onMoveToFolder,
   isReady,
   onCopyDocument,
   getText,
   onDelete,
   placement,
-}: Pick<NoteBarProps, "pageId" | "isReady" | "onCopyDocument" | "getText" | "onDelete"> & { placement: "phone" | "desktop" }) {
+}: Pick<NoteBarProps, "pageId" | "folderId" | "onMoveToFolder" | "isReady" | "onCopyDocument" | "getText" | "onDelete"> & { placement: "phone" | "desktop" }) {
   const [isCheatsheetOpen, setIsCheatsheetOpen] = useState(false);
   const [isLogOpen, setIsLogOpen] = useState(false);
+  const [isFolderOpen, setIsFolderOpen] = useState(false);
 
   // A dialog hides everything behind it from assistive tech, so nothing back
   // there may still hold the focus when one opens.
@@ -165,6 +171,10 @@ function NotePageMenu({
       <DropdownMenuItem disabled={!isReady} onClick={fromMenu(() => setIsLogOpen(true))}>
         <Timer aria-hidden />
         Log an event
+      </DropdownMenuItem>
+      <DropdownMenuItem disabled={!isReady} onClick={fromMenu(() => setIsFolderOpen(true))}>
+        <FolderInput aria-hidden />
+        Move to folder
       </DropdownMenuItem>
       <DropdownMenuItem disabled={!isReady} onClick={() => onCopyDocument("text")}>
         <Copy aria-hidden />
@@ -206,6 +216,7 @@ function NotePageMenu({
         </DropdownMenu>
       )}
       <MarkdownCheatsheetDialog open={isCheatsheetOpen} onOpenChange={setIsCheatsheetOpen} />
+      <FolderPickerDialog open={isFolderOpen} onOpenChange={setIsFolderOpen} title="Move to folder" value={folderId} onPick={onMoveToFolder} />
       <EventComposeDialog subjectId={pageId} subjectKind="note" open={isLogOpen} onOpenChange={setIsLogOpen} />
     </>
   );

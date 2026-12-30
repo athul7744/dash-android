@@ -38,7 +38,7 @@ const EMPTY_LINKED_REFS_QUERY = [
 
 export function useNotePage(pageId?: string | null) {
   const query = pageId
-    ? "SELECT id, user_id, title, properties, created_at, updated_at FROM pages WHERE id = ? AND deleted_at IS NULL LIMIT 1"
+    ? "SELECT id, user_id, title, properties, created_at, updated_at, folder_id FROM pages WHERE id = ? AND deleted_at IS NULL LIMIT 1"
     : EMPTY_PAGE_QUERY;
   const args = pageId ? [pageId] : [];
   const { data = [], isLoading } = useQuery<NotePageRow>(query, args);
@@ -78,12 +78,12 @@ export function useNoteBlocks(pageId?: string | null) {
  * handful of cards and not for a list of every page in the vault.
  */
 const NOTE_PAGE_COLUMNS = [
-  "SELECT id, user_id, title, properties, created_at, updated_at",
+  "SELECT id, user_id, title, properties, created_at, updated_at, folder_id",
   "FROM pages",
 ].join(" ");
 
 const NOTE_PAGE_SELECT = [
-  "SELECT id, user_id, title, properties, created_at, updated_at,",
+  "SELECT id, user_id, title, properties, created_at, updated_at, folder_id,",
   "  (SELECT content FROM blocks WHERE page_id = pages.id ORDER BY sort_rank ASC LIMIT 1) AS preview_content",
   "FROM pages",
 ].join(" ");
@@ -92,15 +92,28 @@ const NOTE_PAGE_SELECT = [
 // Excludes trashed pages (deleted_at set) so they only appear in /trash.
 const NOTE_PAGE_WHERE = "WHERE json_extract(properties, '$.kind') IS NULL AND deleted_at IS NULL";
 
-export function useRecentNotePages(limit = 8) {
-  const { data, isLoading } = useCachedQuery<NotePageRow>(
-    [NOTE_PAGE_SELECT, NOTE_PAGE_WHERE, "ORDER BY updated_at DESC, created_at DESC", "LIMIT ?"].join(" "),
-    [limit]
+/** The notes in one folder, those in none, or every note. */
+export type FolderFilter = { folderId: string } | "unfiled" | null;
+
+export function folderClause(filter: FolderFilter): { sql: string; params: string[] } {
+  if (!filter) return { sql: "", params: [] };
+  // A note can name a folder that another device has deleted: it is in none.
+  if (filter === "unfiled") return { sql: "AND (folder_id IS NULL OR folder_id NOT IN (SELECT id FROM folders))", params: [] };
+  return { sql: "AND folder_id = ?", params: [filter.folderId] };
+}
+
+export function useRecentNotePages(limit = 8, folder: FolderFilter = null) {
+  const { sql, params } = folderClause(folder);
+  const { data, isLoading, isStale } = useCachedQuery<NotePageRow>(
+    [NOTE_PAGE_SELECT, NOTE_PAGE_WHERE, sql, "ORDER BY updated_at DESC, created_at DESC", "LIMIT ?"].join(" "),
+    [...params, limit]
   );
 
   return {
     pages: data,
-    isLoading
+    isLoading,
+    /** Still the last folder's rows, until this one's are read. */
+    isStale
   };
 }
 

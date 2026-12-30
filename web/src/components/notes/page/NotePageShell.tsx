@@ -18,9 +18,11 @@ import { useEntityTagsState, useOptimisticTagIds } from "@/hooks/use-entity-tags
 import { NoteFoot } from "./NoteFoot";
 import { LINKED_FROM_ID, NoteOutlineMargin, NoteOutlineSheet, type OutlineTarget } from "./NoteOutline";
 import { NotesEditorContent } from "./NotesEditorContent";
+import { useToast } from "@/components/toast/ToastProvider";
 import { EmptyState } from "@/components/shell/EmptyState";
 import { NotesEditorMainSkeleton } from "@/components/notes/NotesPageSkeleton";
 import { openInsertMenu, startLink, toggleChecklist } from "@/lib/notes/editor/note-tools";
+import { setPageFolder } from "@/lib/notes/folders";
 import { buildNoteBlockTree, flattenNoteBlockTree } from "@/lib/notes/notes-tree";
 import { useNotePageActions, type CopyFormat } from "./useNotePageActions";
 import { buildOutlineEntries, formatTimestampLabel, normalizePageEmoji, parseProperties, resolveNoteTags } from "./utils";
@@ -67,6 +69,7 @@ export function NotePageShell({
   onOutlineOpenChange,
   outlineMarginClassName,
 }: NotePageShellProps) {
+  const { toast } = useToast();
   // ─── Queries (gate rendering) ──────────────────────────────────────────────
   const { page, blocks: selectedBlocks, isLoading: isLoadingPage } = useNotePageWithBlocks(pageId);
   const { attachments, isLoading: isLoadingAttachments } = usePageAttachments(pageId);
@@ -395,6 +398,8 @@ export function NotePageShell({
           onEmojiPickerOpenChange={setIsEmojiPickerOpen}
           onSelectEmoji={handleSelectPageEmoji}
           onSelectedTagIdsChange={handleSelectedTagIdsChange}
+          folderId={page!.folder_id}
+          onFolderChange={(folderId) => void setPageFolder(pageId, folderId).catch(() => toast({ message: "Couldn't move the note", kind: "failed" }))}
           onOpenPageReference={handleOpenPageReference}
           onPeekPageReference={onPeekPageReference}
           onSingleEditorChange={setSingleEditor}
