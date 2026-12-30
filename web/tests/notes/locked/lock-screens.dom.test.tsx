@@ -103,6 +103,13 @@ it("locks a note, refuses a wrong password, opens with the right one and shuts o
   await waitFor(() => expect(sessionKeys("notes")).toBeNull());
 });
 
+it("shows a note made read-only in Dash 1.5 as the plain note it is", () => {
+  h.db.all("UPDATE pages SET properties = ?", ['{"locked":true}']);
+  render(<Note id="n1" />);
+  expect(screen.getByTestId("plain").textContent).toBe("1");
+  expect(screen.queryByText("This note is locked")).toBeNull();
+});
+
 it("asks for a new password twice, and for enough of it", async () => {
   render(<Note id="n1" />);
   await ask("lock");

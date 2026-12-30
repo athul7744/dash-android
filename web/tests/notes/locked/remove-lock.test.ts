@@ -16,7 +16,7 @@ import type { NoteKey } from "@/lib/notes/locked/files";
 import { lockNote, LockProblem, removeLock } from "@/lib/notes/locked/lock";
 import { LockedNote } from "@/lib/notes/locked/open-note";
 
-import { aBlock, addBlock, addFile, addPage, count, device, doc, elsewhere, files, itemIds, outline, PAGE, picture, properties, rank, useNewDevice, words } from "./locked.helpers";
+import { aBlock, addBlock, addFile, addPage, count, device, doc, elsewhere, everything, files, itemIds, outline, PAGE, picture, properties, rank, useNewDevice, words } from "./locked.helpers";
 
 const TARGET = "33333333-3333-4333-8333-333333333333";
 const BANNER = "44444444-4444-4444-8444-444444444444";
@@ -71,6 +71,25 @@ it("gives back the same blocks, properties, links and files", async () => {
   expect(db().all("SELECT title, folder_id FROM pages WHERE id = ?", [PAGE])).toEqual([{ title: "Holiday", folder_id: "f" }]);
   expect(itemIds(db())).toEqual([]);
   await vi.waitFor(() => expect([...files.keys()].sort()).toEqual([banner.id, photo.id].sort()));
+});
+
+it("keeps a read-only note read-only, and a task's card a card, through a lock and back", async () => {
+  await removeLock(note);
+  const TASK = "22222222-2222-4222-8222-222222222222";
+  const card = doc({ type: "paragraph", attrs: { embed: "task" }, content: [{ type: "entityRef", attrs: { kind: "task", id: TASK, label: "Buy rope" } }] });
+  db().all("DELETE FROM blocks");
+  db().all("DELETE FROM edges");
+  addBlock(db(), aBlock("b9", card));
+  db().all("UPDATE pages SET properties = ?", [JSON.stringify({ locked: true, summary: "Short" })]);
+  await lockNote(PAGE, key);
+  expect(properties(db())).toEqual({ locked: true, encrypted: true });
+  expect(everything(db())).not.toContain("Buy rope");
+  const again = await LockedNote.open(PAGE, new Map([[key.id, key.key]]));
+  await removeLock(again);
+  again.close();
+  expect(properties(db())).toEqual({ locked: true, summary: "Short" });
+  expect(plainBlocks()).toEqual([aBlock("b9", card)]);
+  expect(db().all("SELECT target_id FROM edges")).toEqual([{ target_id: TASK }]);
 });
 
 it("includes edits that weren't saved yet, and can be locked again", async () => {
