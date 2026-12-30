@@ -14,6 +14,23 @@ export interface VersionNotes {
 
 export const VERSION_HISTORY: readonly VersionNotes[] = [
   {
+    version: "1.7",
+    date: "2026-12-31",
+    summary: "Folders for your notes, a password for the private ones, and a better import from Logseq.",
+    changes: [
+      { name: "Folders", text: "Put notes in folders, and folders in folders. Deleting a folder keeps its notes." },
+      { name: "Lock with password", text: "Hide what is in a note behind a password, or your fingerprint or face. If you forget the password, no one can open those notes again. Backups made before you lock a note still have its text." },
+      { name: "Make read-only", text: "The new name for Lock a note. It stops changes by accident, and anyone can still read the note." },
+      { name: "Import from Logseq", text: "Pick a zip of your notes. Journal pages go to their days, and you can undo the whole import." },
+      { name: "Your font, your size", text: "Each note can have its own font and text size." },
+      { name: "Tidier notes", text: "One Add button under the title, and a shorter menu." },
+      { name: "Sort tasks both ways", text: "Turn any order around, with a heading for each part." },
+      { name: "Easier graph", text: "It stays steadier under your finger, and what you pick shows in a card." },
+      { name: "Smoother screens", text: "Notes open without a blank moment, long links wrap, and widgets show your taps." },
+      { name: "Copy as image", text: "It failed when a line ended with a link. Not any more." },
+    ],
+  },
+  {
     version: "1.6",
     date: "2026-12-30",
     summary: "More colors and emojis, icons that show at once, and simpler links in notes.",
