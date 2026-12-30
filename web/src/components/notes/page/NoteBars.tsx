@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { ALargeSmall, ChevronsDownUp, ChevronsUpDown, Copy, Ellipsis, FileCode, FolderInput, Image as ImageIcon, Keyboard, Link2, ListChecks, List, Lock, LockKeyhole, LockOpen, PanelLeft, Pencil, PencilOff, Plus, Redo2, Search, Star, Tag, Timer, Trash2, Undo2 } from "lucide-react";
+import { ALargeSmall, ChevronsDownUp, ChevronsUpDown, Copy, Ellipsis, FileCode, FolderInput, Image as ImageIcon, KeyRound, Keyboard, Link2, ListChecks, List, Lock, LockKeyhole, LockOpen, PanelLeft, Pencil, PencilOff, Plus, Redo2, Search, Star, Tag, Timer, Trash2, Type, Undo2 } from "lucide-react";
 
 import { SyncIndicator } from "@/components/SyncIndicator";
 import { EventComposeDialog } from "@/components/events/EventLogNow";
@@ -9,7 +9,7 @@ import { MarkdownCheatsheetDialog } from "@/components/notes/MarkdownCheatsheetD
 import { FolderPickerDialog } from "@/components/notes/folders/FolderPicker";
 import { MoreMenu } from "@/components/shell/AppBar";
 import { TagSelector } from "@/components/tags/TagSelector";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { ShareItem } from "@/components/shell/ShareItem";
 import type { LockTask } from "@/components/notes/locked/LockDialog";
 import type { InkColor, InkKind } from "@/lib/notes/editor/ink";
@@ -145,7 +145,7 @@ export function NoteDesktopBar(props: NoteBarProps) {
       </BarButton>
       <div className="min-w-0 flex-1 px-1.5">{props.path}</div>
       <EditedTime {...props} className="mr-1.5 h-9 shrink-0" />
-      <TextColorButton disabled={!props.isReady || props.isReadOnly} side="bottom" className={BAR_BUTTON} iconClassName="size-[18px]" getInk={props.getInk} onInk={props.onInk} />
+      <TextColorButton disabled={!props.isReady || props.isReadOnly || props.lock === "shut"} side="bottom" className={BAR_BUTTON} iconClassName="size-[18px]" getInk={props.getInk} onInk={props.onInk} />
       <BarButton label="Undo" disabled={!props.canUndo} onClick={props.onUndo}>
         <Undo2 className="size-[18px]" aria-hidden />
       </BarButton>
@@ -246,28 +246,45 @@ function NotePageMenu({
             <Lock aria-hidden />
             Lock now
           </DropdownMenuItem>
-          <DropdownMenuItem onClick={fromMenu(() => onChangeLock("password"))}>
-            <LockKeyhole aria-hidden />
-            Change password
-          </DropdownMenuItem>
-          <DropdownMenuItem onClick={fromMenu(() => onChangeLock("remove"))}>
-            <LockOpen aria-hidden />
-            Remove lock
-          </DropdownMenuItem>
+          <DropdownMenuSub>
+            <DropdownMenuSubTrigger>
+              <LockKeyhole aria-hidden />
+              Lock options
+            </DropdownMenuSubTrigger>
+            <DropdownMenuSubContent>
+              <DropdownMenuItem onClick={fromMenu(() => onChangeLock("password"))}>
+                <KeyRound aria-hidden />
+                Change password
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={fromMenu(() => onChangeLock("remove"))}>
+                <LockOpen aria-hidden />
+                Remove lock
+              </DropdownMenuItem>
+            </DropdownMenuSubContent>
+          </DropdownMenuSub>
         </>
       ) : null}
-      <DropdownMenuItem disabled={!hasText} onClick={() => onCopyDocument("text")}>
-        <Copy aria-hidden />
-        Copy as text
-      </DropdownMenuItem>
-      <DropdownMenuItem disabled={!hasText} onClick={() => onCopyDocument("markdown")}>
-        <FileCode aria-hidden />
-        Copy as Markdown
-      </DropdownMenuItem>
-      <DropdownMenuItem disabled={!hasText} onClick={() => onCopyDocument("image")}>
-        <ImageIcon aria-hidden />
-        Copy as image
-      </DropdownMenuItem>
+      <DropdownMenuSeparator />
+      <DropdownMenuSub>
+        <DropdownMenuSubTrigger disabled={!hasText}>
+          <Copy aria-hidden />
+          Copy as
+        </DropdownMenuSubTrigger>
+        <DropdownMenuSubContent>
+          <DropdownMenuItem onClick={() => onCopyDocument("text")}>
+            <Type aria-hidden />
+            Text
+          </DropdownMenuItem>
+          <DropdownMenuItem onClick={() => onCopyDocument("markdown")}>
+            <FileCode aria-hidden />
+            Markdown
+          </DropdownMenuItem>
+          <DropdownMenuItem onClick={() => onCopyDocument("image")}>
+            <ImageIcon aria-hidden />
+            Image
+          </DropdownMenuItem>
+        </DropdownMenuSubContent>
+      </DropdownMenuSub>
       <ShareItem disabled={!hasText} getText={getText} />
       <DropdownMenuItem onClick={fromMenu(() => setIsCheatsheetOpen(true))}>
         <Keyboard aria-hidden />
@@ -284,7 +301,7 @@ function NotePageMenu({
   return (
     <>
       {placement === "phone" ? (
-        <MoreMenu items={items} current="notes" placement="phone" />
+        <MoreMenu items={items} current="notes" placement="phone" isLong />
       ) : (
         <DropdownMenu>
           <DropdownMenuTrigger className={BAR_BUTTON} aria-label="Note actions" title="Note actions">

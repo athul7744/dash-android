@@ -82,6 +82,8 @@ describe("the path", () => {
   });
 });
 
+const openInner = (name: string) => act(async () => { fireEvent.click(screen.getByRole("menuitem", { name })); });
+
 describe("the bars", () => {
   it("runs the phone's buttons", () => {
     const props = barProps();
@@ -109,10 +111,14 @@ describe("the bars", () => {
       };
       await open();
       const items = screen.getAllByRole("menuitem").map((item) => item.textContent);
-      expect(items.slice(0, 10)).toEqual(["Find in note", "Fold all", "Font and size", "Make read-only", "Log an event", "Move to folder", "Lock with password", "Copy as text", "Copy as Markdown", "Copy as image"]);
+      expect(items.filter((item) => item !== "Share")).toEqual(["Find in note", "Fold all", "Font and size", "Make read-only", "Log an event", "Move to folder", "Lock with password", "Copy as", "Shortcuts", "Delete note", ...(label === "More" ? ["Go to"] : [])]);
       // Only the phone's holds the rest of the app: a desktop's header has it.
-      expect(items.includes("Settings")).toBe(label === "More");
-      await act(async () => { fireEvent.click(screen.getByRole("menuitem", { name: "Copy as image" })); });
+      if (label === "More") {
+        await openInner("Go to");
+        expect(screen.getByRole("menuitem", { name: "Settings" })).toBeTruthy();
+      }
+      await openInner("Copy as");
+      await act(async () => { fireEvent.click(screen.getByRole("menuitem", { name: "Image" })); });
       expect(props.onCopyDocument).toHaveBeenCalledExactlyOnceWith("image");
       await open();
       await act(async () => { fireEvent.click(screen.getByRole("menuitem", { name: "Delete note" })); });
@@ -147,6 +153,30 @@ describe("a read-only note", () => {
     expect(screen.getAllByRole("button").map((button) => button.textContent)).toEqual(["Allow editing"]);
     fireEvent.click(screen.getByRole("button"));
     expect(onAllowEditing).toHaveBeenCalledOnce();
+  });
+});
+
+describe("a note with a lock", () => {
+  it("offers nothing that needs its text while it is shut", async () => {
+    render(<NoteDesktopBar {...barProps({ lock: "shut" })} />);
+    for (const name of ["Text color", "In this note"]) expect(screen.getByRole<HTMLButtonElement>("button", { name }).disabled).toBe(true);
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Note actions" })); });
+    for (const name of ["Find in note", "Font and size", "Make read-only", "Copy as"]) {
+      expect(screen.getByRole("menuitem", { name }).getAttribute("aria-disabled")).toBe("true");
+    }
+    expect(screen.queryByRole("menuitem", { name: /lock|password/i })).toBeNull();
+  });
+
+  it("can be shut, given another password or freed while it is open", async () => {
+    const props = barProps({ lock: "open" });
+    render(<NoteDesktopBar {...props} />);
+    for (const name of ["Lock now", "Change password", "Remove lock"]) {
+      await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Note actions" })); });
+      if (name !== "Lock now") await openInner("Lock options");
+      await act(async () => { fireEvent.click(screen.getByRole("menuitem", { name })); });
+    }
+    expect(vi.mocked(props.onChangeLock).mock.calls).toEqual([["close"], ["password"], ["remove"]]);
+    expect(screen.queryByRole("menuitem", { name: "Lock with password" })).toBeNull();
   });
 });
 
