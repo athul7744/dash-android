@@ -32,7 +32,7 @@ This folder holds the project's Vitest suites and lightweight test helpers.
   Covers a copied note as Markdown and as text: marks, links as their label, nested lines as list items, checkboxes, code, and a pasted list coming back out the same. Also how sharp its image is.
 
 - `tests/notes/note-image.dom.test.ts`
-  Covers what a note copied as a picture leaves out: its controls, the selection and its entrance.
+  Covers what a note copied as a picture leaves out: its controls, the selection, its entrance and the editor's empty images.
 
 - `tests/notes/add-pictures.test.ts`
   Covers shared pictures going into a note, on real SQLite: at the end of an old one or in a new one, each file's row after its block, and nothing left when one can't be kept.
