@@ -9,7 +9,7 @@ import org.json.JSONObject
 /** What is due today and overdue, for the tasks widget and the reminder: saved tasks, and those events are about to add. */
 internal object TodayTasks {
 
-    fun read(context: Context, data: WidgetData, now: Calendar): List<Task> {
+    fun read(context: Context, data: WidgetData, now: Calendar, held: Map<String, Boolean> = emptyMap()): List<Task> {
         val ticks = WidgetActions.tickTimes(context)
         val today = WidgetLogic.midnight(now, 0) * 1000
 
@@ -29,7 +29,7 @@ internal object TodayTasks {
             }
         }
 
-        return WidgetLogic.withTicks(data.today(now) + fromEvents, WidgetActions.ticks(context))
+        return WidgetLogic.withTicks(data.today(now) + fromEvents, WidgetActions.ticks(context), held)
             // Ticked on an earlier day, and only waiting to be saved.
             .filter { !it.done || (ticks[it.id] ?: today) >= today }
     }

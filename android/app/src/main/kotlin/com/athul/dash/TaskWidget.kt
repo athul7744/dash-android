@@ -11,7 +11,7 @@ internal class TaskWidget : DashWidget() {
 
     override fun build(context: Context, data: WidgetData?, size: Size, now: Calendar): RemoteViews {
         if (data == null) return message(context, R.string.widget_open_first, "/")
-        val tasks = TodayTasks.read(context, data, now)
+        val tasks = TodayTasks.read(context, data, now, held)
         val left = WidgetLogic.openCount(tasks)
         val today = WidgetLogic.midnight(now, 0)
 
@@ -44,10 +44,20 @@ internal class TaskWidget : DashWidget() {
 
     override fun onTap(context: Context, what: Uri) {
         val parts = what.schemeSpecificPart.split("/", limit = 3)
-        WidgetActions.tick(context, parts[0], parts[1] == "done", parts.getOrNull(2))
+        val (id, done) = parts[0] to (parts[1] == "done")
+        WidgetActions.tick(context, id, done, parts.getOrNull(2))
+        // Rows that moved at once would put another task under the next tap.
+        held.putIfAbsent(id, !done)
+        Live.later(HOLD_MS) {
+            held.remove(id)
+            refresh(context)
+        }
     }
 
     private companion object {
+        /** Tasks ticked a moment ago, and whether they were done before. Only Live's thread uses it. */
+        val held = mutableMapOf<String, Boolean>()
+        const val HOLD_MS = 3_000L
         const val HEADER_DP = 66
         const val ROW_DP = 40
     }

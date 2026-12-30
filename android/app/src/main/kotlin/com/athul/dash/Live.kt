@@ -12,6 +12,7 @@ import android.util.Log
 import java.util.Calendar
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 /**
  * Keeps the widgets current without opening Dash: when data changes, as time
@@ -20,7 +21,7 @@ import java.util.concurrent.Executors
  */
 internal object Live {
 
-    private val worker = Executors.newSingleThreadExecutor()
+    private val worker = Executors.newSingleThreadScheduledExecutor()
     private val waiting: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
     /** Those that change with the clock. */
@@ -37,6 +38,11 @@ internal object Live {
                 pending?.finish()
             }
         }
+    }
+
+    /** Android may stop Dash first; the next redraw then does the work's part. */
+    fun later(ms: Long, work: () -> Unit) {
+        worker.schedule({ run(null, work) }, ms, TimeUnit.MILLISECONDS)
     }
 
     /** Dash saved a change to "tasks", "tracker" or "quotes". Changes that come faster than the drawing share one. */

@@ -37,6 +37,9 @@ class WidgetLogicTest {
         val shown = WidgetLogic.withTicks(tasks, mapOf("a" to true, "b" to false))
         assertEquals("b-c-a+", shown.joinToString("") { it.id + if (it.done) "+" else "-" })
         assertEquals(2, WidgetLogic.openCount(shown))
+        // One ticked a moment ago stays where it was, ticked.
+        val held = WidgetLogic.withTicks(tasks, mapOf("a" to true), mapOf("a" to false))
+        assertEquals("a+c-b+", held.joinToString("") { it.id + if (it.done) "+" else "-" })
     }
 
     @Test

@@ -4,6 +4,7 @@
     android:layout_width="0dp"
     android:layout_height="match_parent"
     android:layout_weight="1"
+    android:background="@drawable/widget_press"
     android:gravity="center"
     android:orientation="vertical">
     <FrameLayout
@@ -32,5 +33,5 @@
         android:maxLines="1"
         android:ellipsize="end"
         android:textColor="@color/widget_muted"
-        android:textSize="11sp" />
+        android:textSize="12sp" />
 </LinearLayout>

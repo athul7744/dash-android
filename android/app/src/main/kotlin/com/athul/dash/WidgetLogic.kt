@@ -20,9 +20,12 @@ internal object WidgetLogic {
     /** Same grammar as `lib/links/tokens.ts`. */
     private val REF = Regex("""\[\[([^\]|]+?)(?:\|(?:note|task|bookmark|quote|event|day):[0-9a-fA-F-]+)?]]""")
 
-    /** Applies ticks that Dash hasn't saved yet and puts finished tasks last. */
-    fun withTicks(tasks: List<Task>, ticks: Map<String, Boolean>): List<Task> =
-        tasks.map { it.copy(done = ticks[it.id] ?: it.done) }.sortedBy { it.done }
+    /**
+     * Applies ticks that Dash hasn't saved yet and puts finished tasks last. `held` says which
+     * tasks keep the place they had, and whether that was among the finished.
+     */
+    fun withTicks(tasks: List<Task>, ticks: Map<String, Boolean>, held: Map<String, Boolean> = emptyMap()): List<Task> =
+        tasks.map { it.copy(done = ticks[it.id] ?: it.done) }.sortedBy { held[it.id] ?: it.done }
 
     fun openCount(tasks: List<Task>) = tasks.count { !it.done }
 

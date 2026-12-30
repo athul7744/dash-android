@@ -884,6 +884,8 @@ A static export (`bun run build:android`, `NEXT_PUBLIC_BUILD_TARGET=android`) in
 - A tick or a mood goes into a list on the phone (`WidgetActions`) and shows at once. `applyWidgetActions()` saves it through the app's own code: at once if Dash is running, in a [background run](#background-runs) if sync is on, otherwise when Dash next opens. The task keeps the time of the tap
 - `startWidgets()` tells the native side when a widget's tables change, and `Live.kt` redraws it, joining changes that come faster than it draws. An edit in Dash can wait a second in `debouncedUpdate` first; leaving Dash saves it at once (`MainActivity.onPause` calls `window.dashPause`). That takes the focus from the field being typed in, since titles save when they lose it, writes notes and fields, and for 1.5s lets no write wait (`flushForPause`): a note's title is looked up before it is queued
 - `Live.kt` also redraws at midnight, and every 10 minutes while a day ring is placed. That alarm doesn't wake the phone: with the screen off it runs when the phone next wakes. Android's own redraw every 30 minutes stays as a fallback
+- A task ticked in the widget keeps its row for 3 seconds before it joins the finished ones, so a second tap can't land on another task (`TaskWidget.held`)
+- Whatever takes a tap has a ripple: `widget_press` where it has no background of its own
 - Another device's change shows once Dash has synced: at once while it runs, else after the next background run
 - A tap that opens Dash carries a route from the list in `MainActivity`. `WidgetLinks` follows it while Dash runs; from closed, Android loads the route
 - Widgets follow the phone's theme, not Dash's. Their colours are in `values/widget_colors.xml` and `values-night/`, copied from `globals.css`

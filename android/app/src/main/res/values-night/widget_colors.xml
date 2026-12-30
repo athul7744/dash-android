@@ -17,6 +17,7 @@
     <color name="widget_quotes_tint">#3a1219</color>
     <color name="widget_bookmarks">#38bdf8</color>
     <color name="widget_bookmarks_tint">#0a2738</color>
+    <color name="widget_press">#2effffff</color>
     <!-- One picture for each theme; the launcher shows the right one. -->
     <style name="WidgetLightOnly"><item name="android:visibility">gone</item></style>
     <style name="WidgetDarkOnly"><item name="android:visibility">visible</item></style>
