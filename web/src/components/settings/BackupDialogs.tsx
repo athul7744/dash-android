@@ -3,14 +3,14 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog";
 import { discardBackupFiles, makeBackup, openBackup, restoreBackup, type OpenedBackup } from "@/lib/backup/backup";
 import { describeRows } from "@/lib/backup/format";
 import { readDeviceRows } from "@/lib/cloud-switch/switch";
 import { db } from "@/lib/powersync/db";
 import { logger } from "@/lib/shared/logger";
 
-import { Buttons, restart, Working } from "./CloudSwitchDialog";
+import { restart, Working } from "./CloudSwitchDialog";
 
 const messageOf = (error: unknown) => (error as { message?: string } | null)?.message || "Something went wrong. Try again.";
 export const formatWhen = (iso: string) => new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
@@ -44,10 +44,10 @@ function MakeBackup({ close }: { close: () => void }) {
           <DialogDescription>
             Saves all your data and files in one zip. Android asks where to put it: the menu at the top left lists this phone, Drive and other places. Anyone who can open the file can read it.
           </DialogDescription>
-          <Buttons>
-            <Button variant="ghost" onClick={close}>Cancel</Button>
+          <DialogFooter>
+            <Button variant="outline" onClick={close}>Cancel</Button>
             <Button onClick={() => void start()}>Choose where</Button>
-          </Buttons>
+          </DialogFooter>
         </>
       ) : null}
       {step.name === "working" ? <Working>{step.text}</Working> : null}
@@ -57,7 +57,7 @@ function MakeBackup({ close }: { close: () => void }) {
             If you chose Drive, it uploads in the background, so keep the phone online for a while.
             {step.missing > 0 ? ` ${step.missing} ${step.missing === 1 ? "file isn't" : "files aren't"} on this device and couldn't download, so the backup has only the name.` : ""}
           </DialogDescription>
-          <Buttons><Button onClick={close}>Done</Button></Buttons>
+          <DialogFooter><Button onClick={close}>Done</Button></DialogFooter>
         </>
       ) : null}
       {step.name === "failed" ? <Failed reason={step.reason} close={close} retry={() => void start()} /> : null}
@@ -117,10 +117,10 @@ function Restore({ close }: { close: () => void }) {
       {step.name === "ask" ? (
         <>
           <DialogDescription>Choose a Dash backup from Drive or this device. You&apos;ll see what is in it before anything changes.</DialogDescription>
-          <Buttons>
-            <Button variant="ghost" onClick={close}>Cancel</Button>
+          <DialogFooter>
+            <Button variant="outline" onClick={close}>Cancel</Button>
             <Button onClick={() => void choose()}>Choose a backup</Button>
-          </Buttons>
+          </DialogFooter>
         </>
       ) : null}
       {step.name === "working" ? <Working>{step.text}</Working> : null}
@@ -133,10 +133,10 @@ function Restore({ close }: { close: () => void }) {
           </dl>
           {without > 0 ? <p className="text-sm">{without} {without === 1 ? "file isn't" : "files aren't"} in the backup and won&apos;t open.</p> : null}
           {step.here !== "nothing" ? <p className="text-[13px] text-muted-foreground">You can&apos;t undo this. To keep what is here now, cancel and back it up first.</p> : null}
-          <Buttons>
-            <Button variant="ghost" onClick={close}>Cancel</Button>
-            <Button variant={step.here === "nothing" ? "default" : "destructive"} onClick={() => void apply(step.backup)}>{step.here === "nothing" ? "Restore" : "Replace and restore"}</Button>
-          </Buttons>
+          <DialogFooter>
+            <Button variant="outline" onClick={close}>Cancel</Button>
+            <Button className={step.here === "nothing" ? "" : "bg-red-600 text-white hover:bg-red-700"} onClick={() => void apply(step.backup)}>{step.here === "nothing" ? "Restore" : "Replace and restore"}</Button>
+          </DialogFooter>
         </>
       ) : null}
       {step.name === "failed" ? <Failed reason={step.reason} close={close} retry={() => void choose()} /> : null}
@@ -152,10 +152,10 @@ function Failed({ reason, close, retry }: { reason: string; close: () => void; r
   return (
     <>
       <DialogDescription role="alert">{reason}</DialogDescription>
-      <Buttons>
-        <Button variant="ghost" onClick={close}>Close</Button>
+      <DialogFooter>
+        <Button variant="outline" onClick={close}>Close</Button>
         <Button onClick={retry}>Try again</Button>
-      </Buttons>
+      </DialogFooter>
     </>
   );
 }

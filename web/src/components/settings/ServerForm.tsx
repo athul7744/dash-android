@@ -4,7 +4,7 @@ import { type FormEvent, useState } from "react";
 import { ExternalLink } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { DialogDescription } from "@/components/ui/dialog";
+import { DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { ANDROID_REPO_URL, DASH_REPO_URL, SYNC_GUIDE_URL } from "@/lib/shared/links";
 import { readServerInput, type ServerConfig, type ServerErrors } from "@/lib/shared/server-config";
@@ -12,7 +12,7 @@ import { readServerInput, type ServerConfig, type ServerErrors } from "@/lib/sha
 const FIELDS: { name: keyof ServerConfig; label: string; placeholder: string; url: boolean }[] = [
   { name: "supabaseUrl", label: "Supabase project URL", placeholder: "https://your-project.supabase.co", url: true },
   { name: "publishableKey", label: "Supabase publishable key", placeholder: "sb_publishable_…", url: false },
-  { name: "powersyncUrl", label: "PowerSync instance URL", placeholder: "https://your-instance.powersync.journeyapps.com", url: true },
+  { name: "powersyncUrl", label: "PowerSync instance URL", placeholder: "https://….powersync.journeyapps.com", url: true },
 ];
 
 const LINKS = [
@@ -72,10 +72,10 @@ export function ServerForm({ server, editing, onNext, onOtherAccount }: { server
           {errors[name] ? <span id={`${name}-error`} role="alert" className="px-1 text-destructive">{errors[name]}</span> : null}
         </label>
       ))}
-      <div className="flex justify-end gap-2">
-        {onOtherAccount ? <Button type="button" variant="ghost" onClick={onOtherAccount}>Use another account</Button> : null}
+      <DialogFooter>
+        {onOtherAccount ? <Button type="button" variant="outline" onClick={onOtherAccount}>Use another account</Button> : null}
         <Button type="submit">{editing ? "Check" : "Next"}</Button>
-      </div>
+      </DialogFooter>
     </form>
   );
 }

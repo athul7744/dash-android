@@ -4,14 +4,14 @@ import { useState, useSyncExternalStore } from "react";
 import { CalendarSync, HardDriveDownload, HardDriveUpload } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog";
 import { useStorageMode } from "@/hooks/use-storage-mode";
 import { lastBackup } from "@/lib/backup/backup";
 import { chooseDailyPlace, onDailyBackupChange, parseDaily, retryDailyBackup, stopDailyBackup, storedDaily, type DailyBackup } from "@/lib/backup/daily";
 import { logger } from "@/lib/shared/logger";
 
 import { BackupDialog, formatWhen, RestoreDialog } from "./BackupDialogs";
-import { Buttons, Working } from "./CloudSwitchDialog";
+import { Working } from "./CloudSwitchDialog";
 import { RowAction, Rows, SettingsSection } from "./rows";
 
 const useDaily = () => parseDaily(useSyncExternalStore(onDailyBackupChange, storedDaily, () => null));
@@ -83,20 +83,20 @@ function Daily({ close }: { close: () => void }) {
           {daily?.missing ? <p className="text-sm">{daily.missing} {daily.missing === 1 ? "file isn't" : "files aren't"} on this device and couldn&apos;t download, so the backup lacks {daily.missing === 1 ? "it" : "them"}.</p> : null}
           {daily?.failure || error ? <p role="alert" className="rounded-2xl bg-muted px-4 py-3 text-sm">{error || daily?.failure?.reason}</p> : null}
           {!daily ? <p className="text-[13px] text-muted-foreground">If you lose the phone, a backup kept on it is lost too. Drive is safer.</p> : null}
-          <Buttons>
+          <DialogFooter>
             {daily ? (
               <>
-                <Button variant="ghost" onClick={() => void run(stopDailyBackup)}>Turn off</Button>
-                <Button variant={daily.failure ? "ghost" : "default"} onClick={choose}>Change place</Button>
+                <Button variant="outline" onClick={() => void run(stopDailyBackup)}>Turn off</Button>
+                <Button variant={daily.failure ? "outline" : "default"} onClick={choose}>Change place</Button>
                 {daily.failure ? <Button onClick={() => void run(retryDailyBackup)}>Try again</Button> : null}
               </>
             ) : (
               <>
-                <Button variant="ghost" onClick={close}>Cancel</Button>
+                <Button variant="outline" onClick={close}>Cancel</Button>
                 <Button onClick={choose}>Choose where</Button>
               </>
             )}
-          </Buttons>
+          </DialogFooter>
         </>
       )}
     </DialogContent>

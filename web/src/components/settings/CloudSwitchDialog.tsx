@@ -4,7 +4,7 @@ import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "rea
 import { Check, Loader2, TriangleAlert } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { describeMerge, describeUploads } from "@/lib/cloud-switch/describe";
 import type { Winner } from "@/lib/cloud-switch/merge-plan";
@@ -161,10 +161,10 @@ function CloudSwitch({ close, editing }: { close: () => void; editing?: boolean 
           <DialogDescription>
             {step.failed} {step.failed === 1 ? "file is" : "files are"} only in your current account and couldn&apos;t download. If you go on, {step.failed === 1 ? "it stays" : "they stay"} there and won&apos;t open in the new one.
           </DialogDescription>
-          <Buttons>
-            <Button variant="ghost" onClick={() => setStep({ name: "sign-in", server: step.server })}>Go on without</Button>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setStep({ name: "sign-in", server: step.server })}>Go on without</Button>
             <Button onClick={() => void leaveFor(step.server)}>Try again</Button>
-          </Buttons>
+          </DialogFooter>
         </>
       ) : null}
       {step.name === "sign-in" ? <SignIn server={step.server} error={step.error} onChangeServer={() => setStep({ name: "server" })} onSubmit={(email, password) => signIn(step.server, email, password)} /> : null}
@@ -179,10 +179,10 @@ function CloudSwitch({ close, editing }: { close: () => void; editing?: boolean 
             {step.doing === "check" ? "Couldn't check your account." : "Couldn't move your data."} Everything on this device is as it was.
           </DialogDescription>
           <p role="alert" className="rounded-2xl bg-muted px-4 py-3 text-sm">{step.reason}</p>
-          <Buttons>
-            <Button variant="ghost" onClick={step.doing === "check" ? () => setStep({ name: "server" }) : close}>{step.doing === "check" ? "Check server" : "Close"}</Button>
+          <DialogFooter>
+            <Button variant="outline" onClick={step.doing === "check" ? () => setStep({ name: "server" }) : close}>{step.doing === "check" ? "Check server" : "Close"}</Button>
             <Button onClick={step.retry}>Try again</Button>
-          </Buttons>
+          </DialogFooter>
         </>
       ) : null}
     </DialogContent>
@@ -215,14 +215,14 @@ function SignIn({ server, error, onSubmit, onChangeServer }: { server: ServerCon
       <DialogDescription>Sign in with the user you added in Supabase. You&apos;ll see what happens to your data before anything changes.</DialogDescription>
       <div className="flex items-center gap-2 rounded-2xl bg-muted py-1 pr-1 pl-4 text-sm">
         <span className="min-w-0 flex-1 truncate">{new URL(server.supabaseUrl).host}</span>
-        <Button type="button" variant="ghost" onClick={onChangeServer}>Change</Button>
+        <Button type="button" variant="outline" onClick={onChangeServer}>Change</Button>
       </div>
       <Input type="email" required autoComplete="email" aria-label="Email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} />
       <Input type="password" required autoComplete="current-password" aria-label="Password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} />
       {error ? <p role="alert" className="px-1 text-sm text-destructive">{error}</p> : null}
-      <Buttons>
+      <DialogFooter>
         <Button type="submit" disabled={busy}>{busy ? "Signing in…" : "Sign in and check"}</Button>
-      </Buttons>
+      </DialogFooter>
     </form>
   );
 }
@@ -325,10 +325,10 @@ function Confirm({ label, onCancel, onConfirm }: { label: string; onCancel: () =
       <p className="text-[13px] text-muted-foreground">
         If the connection drops, your data stays here and uploads later. Anything the account refuses is kept and listed in Settings.
       </p>
-      <Buttons>
-        <Button variant="ghost" onClick={onCancel}>Cancel</Button>
+      <DialogFooter>
+        <Button variant="outline" onClick={onCancel}>Cancel</Button>
         <Button onClick={onConfirm}>{label}</Button>
-      </Buttons>
+      </DialogFooter>
     </>
   );
 }
@@ -340,8 +340,4 @@ export function Working({ children }: { children: ReactNode }) {
       <DialogDescription>{children}</DialogDescription>
     </div>
   );
-}
-
-export function Buttons({ children }: { children: ReactNode }) {
-  return <div className="flex justify-end gap-2">{children}</div>;
 }

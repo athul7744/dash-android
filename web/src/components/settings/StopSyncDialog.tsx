@@ -4,12 +4,12 @@ import { useEffect, useState } from "react";
 import { useQuery } from "@powersync/react";
 
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog";
 import { bringFilesHere, switchToOffline } from "@/lib/cloud-switch/switch";
 import { logger } from "@/lib/shared/logger";
 import { missingFiles } from "@/lib/storage/attachment-sync";
 
-import { Buttons, restart, Working } from "./CloudSwitchDialog";
+import { restart, Working } from "./CloudSwitchDialog";
 
 type Step = { name: "ask" } | { name: "files"; done: number; total: number } | { name: "missing"; failed: number } | { name: "stopping" } | { name: "failed" };
 
@@ -74,10 +74,10 @@ function StopSync({ close }: { close: () => void }) {
               {files ? <li>{files} {files === 1 ? "file is" : "files are"} only in your account and will download first.</li> : null}
             </ul>
           ) : null}
-          <Buttons>
-            <Button variant="ghost" onClick={close}>Cancel</Button>
+          <DialogFooter>
+            <Button variant="outline" onClick={close}>Cancel</Button>
             <Button onClick={() => void start()}>Turn off sync</Button>
-          </Buttons>
+          </DialogFooter>
         </>
       ) : null}
       {step.name === "files" ? <Working>{step.total > 0 ? `Downloading file ${Math.min(step.done + 1, step.total)} of ${step.total}.` : "Checking files."}</Working> : null}
@@ -87,16 +87,16 @@ function StopSync({ close }: { close: () => void }) {
           <DialogDescription>
             {step.failed} {step.failed === 1 ? "file" : "files"} couldn&apos;t download. They stay in your account, but this device won&apos;t show them while sync is off.
           </DialogDescription>
-          <Buttons>
-            <Button variant="ghost" onClick={() => void stop()}>Turn off anyway</Button>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => void stop()}>Turn off anyway</Button>
             <Button onClick={() => void start()}>Try again</Button>
-          </Buttons>
+          </DialogFooter>
         </>
       ) : null}
       {step.name === "failed" ? (
         <>
           <DialogDescription role="alert">Couldn&apos;t turn sync off. Your data is as it was.</DialogDescription>
-          <Buttons><Button onClick={restart}>Restart Dash</Button></Buttons>
+          <DialogFooter><Button onClick={restart}>Restart Dash</Button></DialogFooter>
         </>
       ) : null}
     </DialogContent>
