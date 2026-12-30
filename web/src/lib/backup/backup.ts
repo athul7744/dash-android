@@ -6,6 +6,7 @@ import { db } from "@/lib/powersync/db";
 import { resetSearchIndex } from "@/lib/search/search-index";
 import { logger } from "@/lib/shared/logger";
 import { deviceOwnerId, rememberStorage, storageMode } from "@/lib/shared/storage-mode";
+import { toBase64 } from "@/lib/shared/utils";
 import { fetchMissingFiles, missingFiles } from "@/lib/storage/attachment-sync";
 import * as blobStore from "@/lib/storage/local-blob-store";
 
@@ -19,15 +20,6 @@ const LAST_BACKUP_KEY = "last-backup";
 export type Progress = (text: string) => void;
 
 export const lastBackup = () => window.localStorage.getItem(LAST_BACKUP_KEY);
-
-function toBase64(blob: Blob): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result).split(",")[1] ?? "");
-    reader.onerror = () => reject(reader.error ?? new Error("Couldn't read a file."));
-    reader.readAsDataURL(blob);
-  });
-}
 
 async function writeEntry(name: string, blob: Blob): Promise<void> {
   let at = 0;

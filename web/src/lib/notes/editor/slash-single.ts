@@ -14,6 +14,7 @@ import { Selection, TextSelection } from "@tiptap/pm/state";
 import type { SlashCommand } from "@/components/notes/NoteBlockEditorSlash";
 import { BLOCK_NODE_TYPE } from "@/lib/notes/editor/block-document";
 import { createEmptyTextBlock, LINE_TYPES } from "@/lib/notes/editor/block-commands";
+import { TASK_EMBED_NODE_TYPE } from "@/lib/notes/editor/task-embed";
 
 export interface SlashContext {
   /** Text between the "/" and the caret. */
@@ -53,10 +54,18 @@ export function getSlashContext(editor: Editor): SlashContext | null {
   };
 }
 
-/** Swap the slash text described by `ctx` for what `command` makes. */
-export function applySlashCommand(editor: Editor, command: SlashCommand, ctx: SlashContext): void {
+/**
+ * Swap the slash text described by `ctx` for what `command` makes. False, with nothing
+ * changed, when that text is no longer there: a picker or a fetch can outlast the note,
+ * or a change from another device can arrive under it.
+ */
+export function applySlashCommand(editor: Editor, command: SlashCommand, ctx: SlashContext): boolean {
   const { schema, view } = editor;
   const { linePos, blockPos } = ctx;
+  const { doc } = editor.state;
+  if (editor.isDestroyed || ctx.to > doc.content.size) return false;
+  const $from = doc.resolve(ctx.from);
+  if ($from.depth < 2 || $from.before() !== linePos || $from.parent.textBetween($from.parentOffset, $from.parentOffset + ctx.to - ctx.from, "", "\0") !== `/${ctx.query}`) return false;
   const tr = editor.state.tr.delete(ctx.from, ctx.to);
   const line = tr.doc.nodeAt(linePos)!;
   const node = schema.nodeFromJSON(command.createContent().content![0]);
@@ -79,7 +88,7 @@ export function applySlashCommand(editor: Editor, command: SlashCommand, ctx: Sl
     tr.setNodeAttribute(blockPos, "blockType", blockType);
     tr.setSelection(TextSelection.create(tr.doc, linePos + 1 + text.length));
   } else if (node.type.name === "blockquote") {
-    tr.replaceWith(linePos, linePos + line.nodeSize, node.type.create(null, schema.nodes.paragraph.create(null, line.content)));
+    tr.replaceWith(linePos, linePos + line.nodeSize, node.type.create(node.attrs, schema.nodes.paragraph.create(null, line.content)));
     tr.setNodeAttribute(blockPos, "blockType", blockType);
     tr.setSelection(TextSelection.create(tr.doc, ctx.from + 1));
   } else {
@@ -97,11 +106,12 @@ export function applySlashCommand(editor: Editor, command: SlashCommand, ctx: Sl
     const end = at + tr.doc.nodeAt(at)!.nodeSize;
     // Never the last thing in the note: there would be no line to go on from.
     if (!command.custom && end === tr.doc.content.size) tr.insert(end, createEmptyTextBlock(schema));
-    // A divider or a query is done; a table, a formula or an empty line is there to fill in.
-    const done = node.type.name === "horizontalRule" || blockType === "query";
+    // A divider, a query or a task is done; a table, a formula or an empty line is there to fill in.
+    const done = node.type.name === "horizontalRule" || node.type.name === TASK_EMBED_NODE_TYPE || blockType === "query";
     tr.setSelection(Selection.near(tr.doc.resolve(done ? end : at + 1), 1));
   }
 
   view.dispatch(tr.scrollIntoView());
   view.focus();
+  return true;
 }

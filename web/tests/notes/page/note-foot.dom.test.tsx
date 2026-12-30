@@ -18,23 +18,28 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("@/lib/powersync/db", () => ({ db: {} }));
 vi.mock("@/hooks/use-events", () => ({ useOccurrences: () => ({ occurrences: mocks.occurrences }) }));
+const storage = vi.hoisted(() => ({ mode: "cloud" }));
+vi.mock("@/hooks/use-storage-mode", () => ({ useStorageMode: () => storage.mode }));
 vi.mock("@/hooks/use-attachment-url", () => ({ useAttachmentUrl: () => "blob:file" }));
 vi.mock("@/components/events/OccurrenceLog", () => ({ OccurrenceLog: () => <div>the log</div> }));
 vi.mock("@/components/links/EntityRefNode", () => ({ dispatchOpenEntity: mocks.dispatchOpenEntity }));
 vi.mock("@/components/notes/graph/LocalGraphPanel", () => ({ LocalGraphPanel: () => <div>the graph</div> }));
+vi.mock("@/components/notes/page/NoteMentions", () => ({ NoteMentions: () => <div>the mentions</div> }));
 vi.mock("@/lib/storage/attachments", () => ({ attachFile: mocks.attachFile, deleteAttachmentById: mocks.deleteAttachmentById, MAX_ATTACHMENT_BYTES: 10 * 1024 * 1024 }));
 vi.mock("@/lib/notes/banner", async (original) => ({ ...(await original<object>()), writePageBanner: mocks.writePageBanner }));
 
 import { NoteFoot, type NoteFootProps } from "@/components/notes/page/NoteFoot";
 
-let showNear: () => void = () => {};
+let near: (() => void)[] = [];
+const showNear = () => near.forEach((show) => show());
 
 beforeEach(() => {
   mocks.backlinks = [];
   mocks.occurrences = [];
+  near = [];
   vi.clearAllMocks();
   vi.stubGlobal("IntersectionObserver", class {
-    constructor(callback: (entries: { isIntersecting: boolean }[]) => void) { showNear = () => callback([{ isIntersecting: true }]); }
+    constructor(callback: (entries: { isIntersecting: boolean }[]) => void) { near.push(() => callback([{ isIntersecting: true }])); }
     observe() {}
     disconnect() {}
   });
@@ -65,7 +70,7 @@ const foot = (over: Partial<NoteFootProps> = {}) => {
     attachments: [],
     isLoadingAttachments: false,
     createdAt: "3 Nov 2026, 10:00",
-    blockCount: 14,
+    blocks: Array.from({ length: 14 }, () => ({ content: null })),
     onOpenPage: vi.fn(),
     ...over,
   };
@@ -80,6 +85,30 @@ describe("NoteFoot", () => {
     expect(screen.queryByText("Logged here")).toBeNull();
     expect(screen.getByRole("button", { name: "Add a file" })).toBeTruthy();
     expect(screen.getByText("Created 3 Nov 2026, 10:00. 14 blocks.")).toBeTruthy();
+  });
+
+  it("counts the words and how long they take to read", () => {
+    const { container } = foot({ blocks: [{ content: reference(1, "word ".repeat(700)).source_block_content }] });
+    expect(container.textContent).toContain("1 block. 700 words, 3 min read.");
+  });
+
+  it("offers nothing that changes the files of a locked note", () => {
+    foot({ isLocked: true, attachments: [file("plan")] });
+    expect(screen.getByRole("link", { name: "Open plan.pdf" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Delete plan.pdf" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Add a file" })).toBeNull();
+  });
+
+  it("says a file is uploading only where files are uploaded", () => {
+    const attachments = [file("plan", { sync_state: "queued_upload" })];
+    const online = foot({ attachments });
+    expect(screen.getByText("Uploading…")).toBeTruthy();
+    online.unmount();
+    storage.mode = "offline";
+    foot({ attachments });
+    storage.mode = "cloud";
+    expect(screen.getByText("plan.pdf")).toBeTruthy();
+    expect(screen.queryByText("Uploading…")).toBeNull();
   });
 
   it("lists the notes that link here with the words around the link, and opens them", () => {

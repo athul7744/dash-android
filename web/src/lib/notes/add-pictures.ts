@@ -7,21 +7,8 @@ import { db } from "@/lib/powersync/db";
 import { discardStoredBytes, insertAttachmentRow, storeFileBytes, type StoredBytes } from "@/lib/storage/attachments";
 
 async function isLockedPage(pageId: string): Promise<boolean> {
-  const row = await db.getOptional<{ locked: number | null }>("SELECT json_extract(properties, '$.locked') AS locked FROM pages WHERE id = ?", [pageId]);
+  const row = await db.getOptional<{ locked: number | null }>("SELECT json_extract(properties, '$.encrypted') AS locked FROM pages WHERE id = ?", [pageId]);
   return Boolean(row?.locked);
-}
-
-/** The rank after a note's last top-level block. */
-async function endRank(pageId: string): Promise<LexoRank> {
-  const last = await db.getOptional<{ sort_rank: string }>(
-    "SELECT sort_rank FROM blocks WHERE page_id = ? AND parent_block_id IS NULL ORDER BY sort_rank DESC LIMIT 1",
-    [pageId],
-  );
-  try {
-    return last?.sort_rank ? LexoRank.parse(last.sort_rank).genNext() : LexoRank.middle();
-  } catch {
-    return LexoRank.middle();
-  }
 }
 
 /**
@@ -41,7 +28,17 @@ export async function addPicturesToNote(note: { id: string } | { title: string }
     // Checked here too: these would be stored as they are, in a note that promises otherwise.
     if ("id" in note && (await isLockedPage(note.id))) throw new Error("That note is locked");
     const pageId = "id" in note ? note.id : await createUniqueNotePage(note.title);
-    let rank = await endRank(pageId);
+    const last = await db.getOptional<{ sort_rank: string }>(
+      "SELECT sort_rank FROM blocks WHERE page_id = ? AND parent_block_id IS NULL ORDER BY sort_rank DESC LIMIT 1",
+      [pageId],
+    );
+    // After the note's last top-level block.
+    let rank = LexoRank.middle();
+    try {
+      if (last?.sort_rank) rank = LexoRank.parse(last.sort_rank).genNext();
+    } catch {
+      // A rank that can't be read: start from the middle.
+    }
     const blocks = [
       ...(text.trim() ? [{ id: uuidv4(), content: createNoteDocumentFromText(text.trim()) }] : []),
       ...stored.map(({ blockId, bytes }) => ({ id: blockId, content: { type: "doc", content: [{ type: "image", attrs: { attachmentId: bytes.id } }] } })),

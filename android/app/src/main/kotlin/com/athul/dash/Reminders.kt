@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import java.util.Calendar
@@ -73,8 +74,15 @@ internal object Reminders {
             val due = prefs(context).getLong(key, 0)
             val following = ReminderLogic.next(now, times)
             // Saved before it shows, so a failure can't bring the same one back.
-            prefs(context).edit().putLong(key, following).commit()
-            if (due in now.timeInMillis - LATE_MS..now.timeInMillis) show(context, kind, now)
+            if (following != due) prefs(context).edit().putLong(key, following).commit()
+            if (due in now.timeInMillis - LATE_MS..now.timeInMillis) {
+                try {
+                    show(context, kind, now)
+                } catch (e: Exception) {
+                    // One that can't be shown must not leave the next without an alarm.
+                    Log.e("DashReminders", "Could not show $kind", e)
+                }
+            }
             following
         }.minOrNull()
         val alarm = DashReceiver.alarm(context, DashReceiver.REMIND)
@@ -98,11 +106,7 @@ internal object Reminders {
                 Kind.QUOTE -> quote(context, data, now)
             }
         }
-        if (notification == null) manager.cancel(kind.id) else notify(context, kind, notification)
-    }
-
-    private fun notify(context: Context, kind: Kind, notification: Notification) {
-        val manager = context.getSystemService(NotificationManager::class.java)
+        if (notification == null) return manager.cancel(kind.id)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             manager.createNotificationChannel(NotificationChannel(kind.channel, context.getString(kind.channelName), NotificationManager.IMPORTANCE_DEFAULT))
         }

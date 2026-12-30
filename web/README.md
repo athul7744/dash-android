@@ -21,8 +21,8 @@ Search covers everything (⌘K, or Ctrl K, anywhere): every task, note, bookmark
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/search-desktop.webp" width="76%" alt="Search results for “run”, grouped into tasks, notes and bookmarks, on a desktop">
-  <img src="docs/screenshots/search-phone.webp" width="22%" alt="Search results for “run”, grouped into tasks, notes and bookmarks, on a phone">
+  <img src="docs/screenshots/search-desktop.webp" width="76%" alt="Search results for “svalbard”, grouped by kind, on a desktop">
+  <img src="docs/screenshots/search-phone.webp" width="22%" alt="Search results for “svalbard”, grouped by kind, on a phone">
 </p>
 
 ### Tasks
@@ -44,8 +44,8 @@ One set of tags works across tasks, notes, bookmarks, events, and highlighted da
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/tag-desktop.webp" width="76%" alt="The Travel tag, with its notes, tasks and bookmarks, on a desktop">
-  <img src="docs/screenshots/tag-phone.webp" width="22%" alt="The Travel tag, with its notes, tasks and bookmarks, on a phone">
+  <img src="docs/screenshots/tag-desktop.webp" width="76%" alt="The Aurora tag, with its notes, tasks, bookmarks, events and days, on a desktop">
+  <img src="docs/screenshots/tag-phone.webp" width="22%" alt="The Aurora tag, with its notes, tasks, bookmarks, events and days, on a phone">
 </p>
 
 ### Tracker
@@ -69,7 +69,7 @@ Pick an activity and drag across the hours to log how you spend your time, a wee
 
 ### Notes
 
-A structured editor for thinking and writing. See your notes as rows, a gallery or a timeline. Create pages, nest blocks into outlines, and write with markdown shortcuts, slash commands, tables, code blocks with syntax highlighting, and LaTeX math. Attach custom properties to pages (dates, tags, checkboxes, URLs), and build filtered, sorted query-block views over them — a lightweight database. Put images in a page by pasting a screenshot, dragging a file in, or typing `/image` — and paste an image's web address and Dash keeps its own copy. Give a page a banner image across the top — upload one, paste a link, or reuse a picture already on the page — and drag it to choose which part shows; it becomes the page's cover in the gallery too. Paste a web address into `/embed` and it becomes a card — the page's title, description and picture, kept with your note so it still reads offline; an ordinary pasted link stays an ordinary link. Attach documents too; they sit at the foot of the page. Everything you add is stored with the note, available offline and across your devices. Hover a page link for a peek preview. A trail above the page shows the pages you came through, and an outline jumps to any heading. Under the text you find what links to the page, its part of the graph, its files, and anything logged on it.
+A structured editor for thinking and writing. See your notes as rows, a gallery or a timeline. Create pages, nest blocks into outlines, and write with markdown shortcuts, slash commands, live tasks, colored text, callouts, tables, code blocks with syntax highlighting, and LaTeX math. Attach custom properties to pages (dates, tags, checkboxes, URLs), and build filtered, sorted query-block views over them — a lightweight database. Put images in a page by pasting a screenshot, dragging a file in, or typing `/image` — and paste an image's web address and Dash keeps its own copy. Give a page a banner image across the top — upload one, paste a link, or reuse a picture already on the page — and drag it to choose which part shows; it becomes the page's cover in the gallery too. Paste a web address into `/embed` and it becomes a card — the page's title, description and picture, kept with your note so it still reads offline; an ordinary pasted link stays an ordinary link. Attach documents too; they sit at the foot of the page. Everything you add is stored with the note, available offline and across your devices. Hover a page link for a peek preview. A trail above the page shows the pages you came through, and an outline jumps to any heading. Under the text you find what links to the page, its part of the graph, its files, and anything logged on it.
 
 Already keeping notes somewhere else? Point Dash at a Logseq vault and bring it across — the outline structure, checkboxes, images, banners and `[[links]]` all survive — including images that lived at a web address, so they keep working offline once they're yours. A page's banner arrives cropped the way you left it. Every file is listed with what it found inside, so you tick the ones you want, and you decide where their properties and tags land: onto fields you already have, into new ones, or left aside. Nothing is imported twice. And because you only really know an import worked once you've read a few of the pages, the undo waits for you: open the notes, look around, and if something came across wrong, Settings offers to undo the last import — the whole batch goes to the Trash, where any of it can still be restored.
 
@@ -81,8 +81,8 @@ Linking isn't limited to notes. Type `[[` in any item — a task (or subtask), b
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/note-desktop.webp" width="76%" alt="A note with a banner, tags, headings and links, on a desktop">
-  <img src="docs/screenshots/note-phone.webp" width="22%" alt="A note with a banner, tags, headings and links, on a phone">
+  <img src="docs/screenshots/note-desktop.webp" width="76%" alt="A note with a banner, tags, colored text and a callout, on a desktop">
+  <img src="docs/screenshots/note-phone.webp" width="22%" alt="A note with a banner, tags, colored text and a callout, on a phone">
 </p>
 
 <p align="center">
@@ -95,8 +95,8 @@ Linking isn't limited to notes. Type `[[` in any item — a task (or subtask), b
 Every app records *when*, so any date opens as a page of its own — reach one by typing a date into ⌘K ("sep 15", "yesterday"), from the calendar behind its weekday, or from any date you can see in a note, a heatmap or an event log: the day's journal entry ready to write in, the mood you gave it, the hours you tracked with the grid there to fill in, the tasks due and the ones you finished, what you logged, and what you saved. Step a day either way with the arrows.
 
 <p align="center">
-  <img src="docs/screenshots/day-desktop.webp" width="76%" alt="One day, with its highlight, journal entry, mood and tracked hours, on a desktop">
-  <img src="docs/screenshots/day-phone.webp" width="22%" alt="One day, with its highlight, journal entry, mood and tracked hours, on a phone">
+  <img src="docs/screenshots/day-desktop.webp" width="76%" alt="One day, with its highlight, journal entry, the same day last year, and mood, on a desktop">
+  <img src="docs/screenshots/day-phone.webp" width="22%" alt="One day, with its highlight, journal entry, the same day last year, and mood, on a phone">
 </p>
 
 ### Highlights

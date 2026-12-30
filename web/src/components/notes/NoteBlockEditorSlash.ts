@@ -1,7 +1,10 @@
 import type { Editor, JSONContent } from "@tiptap/core";
-import { Calendar, CalendarDays, CalendarPlus, Code2, Database, Heading1, Heading2, Heading3, Heading4, Heading5, ImageIcon, Link2, ListTodo, Minus, Paintbrush, Quote, Sigma, SquareArrowOutUpRight, Table2, TextCursorInput, Type, type LucideIcon } from "lucide-react";
+import { Calendar, CalendarDays, CalendarPlus, CircleCheckBig, Code2, Database, Heading1, Heading2, Heading3, Heading4, Heading5, ImageIcon, Info, Lightbulb, Link2, ListTodo, Minus, OctagonAlert, Paintbrush, Quote, Sigma, SquareArrowOutUpRight, Table2, TextCursorInput, TriangleAlert, Type, type LucideIcon } from "lucide-react";
 
 import { DATE_TOKEN_NODE_TYPE, formatDateLabel, getRelativeDate } from "@/lib/notes/date-tokens";
+import { CALLOUTS, CALLOUT_KINDS, type CalloutKind } from "@/lib/notes/editor/callout";
+import { INK_COLORS, inkName, type InkColor } from "@/lib/notes/editor/ink";
+import { TASK_EMBED_NODE_TYPE } from "@/lib/notes/editor/task-embed";
 import { encodeQueryConfig } from "@/lib/notes/query-block-content";
 import { filterSlashCommands, groupSlashCommands, type SlashCommandSection } from "@/lib/notes/slash-command-filter";
 export type { SlashCommandSection } from "@/lib/notes/slash-command-filter";
@@ -20,8 +23,10 @@ export type SlashCommand = {
   blockType?: string;
   /** Marks a command handled specially by the menu UI (e.g. opening a picker)
    *  instead of inserting `createContent` directly. */
-  custom?: "date-picker" | "image-picker" | "link-embed" | "link";
+  custom?: "date-picker" | "image-picker" | "link-embed" | "link" | "task";
 };
+
+export const CALLOUT_ICONS: Record<CalloutKind, LucideIcon> = { note: Info, tip: Lightbulb, important: OctagonAlert, warning: TriangleAlert };
 
 function createParagraphNode(text: string): JSONContent {
   return {
@@ -108,6 +113,7 @@ function emptyMathBlockDocument(): JSONContent {
 
 export const slashCommandSections: Array<{ id: SlashCommandSection; title: string; icon: LucideIcon }> = [
   { id: "basic", title: "Basic", icon: TextCursorInput },
+  { id: "callouts", title: "Callouts", icon: Info },
   { id: "structure", title: "Structure", icon: Table2 },
   { id: "media", title: "Media", icon: ImageIcon },
   { id: "dates", title: "Dates", icon: Calendar },
@@ -183,17 +189,39 @@ export const slashCommands: SlashCommand[] = [
     description: "Start a block quote.",
     shortcut: "/quote",
     icon: Quote,
-    keywords: ["blockquote", "quote", "callout"],
+    keywords: ["blockquote", "quote"],
     createContent: () => emptyBlockquoteDocument(),
+  },
+  ...CALLOUT_KINDS.map((kind): SlashCommand => ({
+    id: `callout-${kind}`,
+    section: "callouts",
+    title: CALLOUTS[kind].label,
+    description: CALLOUTS[kind].description,
+    shortcut: `/${kind}`,
+    icon: CALLOUT_ICONS[kind],
+    keywords: ["callout", "box", "admonition", kind],
+    createContent: () => ({ type: "doc", content: [{ type: "blockquote", attrs: { callout: kind }, content: [{ type: "paragraph" }] }] }),
+  })),
+  {
+    id: "task",
+    section: "structure",
+    title: "Task",
+    description: "A task that is in Tasks too: a new one, or one you have.",
+    shortcut: "/task",
+    icon: CircleCheckBig,
+    keywords: ["task", "embed", "due", "reminder"],
+    custom: "task",
+    // The prompt replaces the slash text with the task; nothing to insert here.
+    createContent: () => emptyDocument(),
   },
   {
     id: "task-list",
     section: "structure",
-    title: "Task List",
-    description: "Checklist block with one item.",
+    title: "To-do",
+    description: "A checkbox that stays in this note.",
     shortcut: "/todo",
     icon: ListTodo,
-    keywords: ["task", "todo", "checklist", "checkbox"],
+    keywords: ["to-do", "todo", "checklist", "checkbox", "task list"],
     blockType: "task",
     createContent: () => emptyTaskDocument(),
   },
@@ -382,95 +410,20 @@ function setBlockColor(editor: Editor, color: string | null) {
   }
 }
 
+const OTHER_NAMES: Partial<Record<InkColor, string[]>> = { gray: ["grey"], purple: ["violet"] };
+
 export const colorSlashCommands: SlashCommand[] = [
-  {
-    id: "color-gray",
+  ...INK_COLORS.map((color): SlashCommand => ({
+    id: `color-${color}`,
     section: "color",
-    title: "Gray",
-    description: "Gray background.",
-    shortcut: "/gray",
+    title: inkName(color),
+    description: `A ${color} background.`,
+    shortcut: `/${color}`,
     icon: Paintbrush,
-    keywords: ["color", "background", "gray", "grey"],
+    keywords: ["color", "background", color, ...(OTHER_NAMES[color] ?? [])],
     createContent: () => emptyDocument(),
-    execute: (editor) => setBlockColor(editor, "gray"),
-  },
-  {
-    id: "color-brown",
-    section: "color",
-    title: "Brown",
-    description: "Brown background.",
-    shortcut: "/brown",
-    icon: Paintbrush,
-    keywords: ["color", "background", "brown"],
-    createContent: () => emptyDocument(),
-    execute: (editor) => setBlockColor(editor, "brown"),
-  },
-  {
-    id: "color-orange",
-    section: "color",
-    title: "Orange",
-    description: "Orange background.",
-    shortcut: "/orange",
-    icon: Paintbrush,
-    keywords: ["color", "background", "orange"],
-    createContent: () => emptyDocument(),
-    execute: (editor) => setBlockColor(editor, "orange"),
-  },
-  {
-    id: "color-yellow",
-    section: "color",
-    title: "Yellow",
-    description: "Yellow background.",
-    shortcut: "/yellow",
-    icon: Paintbrush,
-    keywords: ["color", "background", "yellow"],
-    createContent: () => emptyDocument(),
-    execute: (editor) => setBlockColor(editor, "yellow"),
-  },
-  {
-    id: "color-green",
-    section: "color",
-    title: "Green",
-    description: "Green background.",
-    shortcut: "/green",
-    icon: Paintbrush,
-    keywords: ["color", "background", "green"],
-    createContent: () => emptyDocument(),
-    execute: (editor) => setBlockColor(editor, "green"),
-  },
-  {
-    id: "color-blue",
-    section: "color",
-    title: "Blue",
-    description: "Blue background.",
-    shortcut: "/blue",
-    icon: Paintbrush,
-    keywords: ["color", "background", "blue"],
-    createContent: () => emptyDocument(),
-    execute: (editor) => setBlockColor(editor, "blue"),
-  },
-  {
-    id: "color-purple",
-    section: "color",
-    title: "Purple",
-    description: "Purple background.",
-    shortcut: "/purple",
-    icon: Paintbrush,
-    keywords: ["color", "background", "purple", "violet"],
-    createContent: () => emptyDocument(),
-    execute: (editor) => setBlockColor(editor, "purple"),
-  },
-  {
-    id: "color-pink",
-    section: "color",
-    title: "Pink",
-    description: "Pink background.",
-    shortcut: "/pink",
-    icon: Paintbrush,
-    keywords: ["color", "background", "pink", "red"],
-    createContent: () => emptyDocument(),
-    execute: (editor) => setBlockColor(editor, "pink"),
-  },
+    execute: (editor) => setBlockColor(editor, color),
+  })),
   {
     id: "color-none",
     section: "color",
@@ -483,6 +436,15 @@ export const colorSlashCommands: SlashCommand[] = [
     execute: (editor) => setBlockColor(editor, null),
   },
 ];
+
+/** The task command once a task is chosen: it puts that one in the note. */
+export function embedTaskCommand(command: SlashCommand, task: { id: string; title: string }): SlashCommand {
+  return {
+    ...command,
+    custom: undefined,
+    createContent: () => ({ type: "doc", content: [{ type: TASK_EMBED_NODE_TYPE, attrs: { taskId: task.id, label: task.title } }] }),
+  };
+}
 
 /** Which slash commands a menu offers. "dates" is date actions only: the journal, table cells and quotes. */
 export type SlashScope = "all" | "dates";

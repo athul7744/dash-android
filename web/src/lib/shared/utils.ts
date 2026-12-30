@@ -55,3 +55,13 @@ export function autoResizeTextarea(textarea: HTMLTextAreaElement | null) {
  * seconds. Awaiting this between batches keeps progress visible.
  */
 export const yieldToUI = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+
+/** A blob's bytes as base64, for the native side. */
+export function toBase64(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve((reader.result as string).split(",")[1] ?? "");
+    reader.onerror = () => reject(reader.error ?? new Error("Couldn't read a file."));
+    reader.readAsDataURL(blob);
+  });
+}

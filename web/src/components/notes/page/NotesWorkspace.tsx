@@ -13,6 +13,7 @@ import { ManagePropertiesDialog } from "@/components/notes/ManagePropertiesDialo
 import { NotesEditorMainSkeleton } from "@/components/notes/NotesPageSkeleton";
 import { NotesPageBreadcrumb } from "@/components/notes/NotesPageBreadcrumb";
 import { PagePeekPopover } from "@/components/notes/PagePeekPopover";
+import type { InkAtCaret } from "@/components/notes/page/TextColorButton";
 import { NoteDesktopBar, NotePhoneBar, NoteTools, type NoteBarProps } from "@/components/notes/page/NoteBars";
 import { NotePageShell, type NotePageShellHandle } from "@/components/notes/page/NotePageShell";
 import { NotesListBar } from "@/components/notes/page/NotesListBar";
@@ -322,8 +323,8 @@ export function NotesWorkspace() {
 
   const mainAction = { label: isCreatingPage ? "Creating…" : "New note", onClick: openNewNote, disabled: isCreatingPage };
   const isNoteReady = note?.isReady === true;
-  const canUndo = isNoteReady && undoState.canUndo;
-  const canRedo = isNoteReady && undoState.canRedo;
+  const canUndo = isNoteReady && !note?.isLocked && undoState.canUndo;
+  const canRedo = isNoteReady && !note?.isLocked && undoState.canRedo;
 
   const pagesPanel = (
     <NotesPagesPanel
@@ -353,6 +354,8 @@ export function NotesWorkspace() {
   const outlineMarginClassName = layout.showDesktopPagesPanel ? "hidden min-[1310px]:block" : "hidden min-[1040px]:block";
   const outlineButtonClassName = layout.showDesktopPagesPanel ? "min-[1310px]:hidden" : "min-[1040px]:hidden";
 
+  const getInk = (): InkAtCaret => note?.getInk() ?? { text: null, highlight: null };
+
   const barProps = (isPagesOpen: boolean, onTogglePages: () => void): NoteBarProps => ({
     pageId: selectedPageId ?? "",
     timestamp: note?.updatedTimestamp ?? null,
@@ -361,6 +364,11 @@ export function NotesWorkspace() {
     isFavorite: note?.isFavorite === true,
     folderId: allPages.find((page) => page.id === selectedPageId)?.folder_id ?? null,
     onMoveToFolder: moveOpenNote,
+    isLocked: note?.isLocked === true,
+    onToggleLock: () => note?.toggleLock(),
+    onFind: () => note?.find(),
+    getFolding: () => note?.getFolding() ?? { any: false, folded: false },
+    onFoldAll: (folded) => note?.foldAll(folded),
     isReady: isNoteReady,
     lock: note?.lock ?? "none",
     onChangeLock: (task) => note?.changeLock(task),
@@ -373,6 +381,8 @@ export function NotesWorkspace() {
     onDelete: () => setDeletingPageId(selectedPageId),
     onUndo: () => note?.undo(),
     onRedo: () => note?.redo(),
+    getInk,
+    onInk: (kind, color) => note?.setInk(kind, color),
     canUndo,
     canRedo,
     path: (
@@ -460,12 +470,16 @@ export function NotesWorkspace() {
               <NoteTools
                 key={selectedPageId}
                 isReady={isNoteReady && note?.lock !== "shut"}
+                isLocked={note?.isLocked === true && note.lock !== "shut"}
+                onUnlock={() => note?.toggleLock()}
                 canUndo={canUndo}
                 canRedo={canRedo}
                 tagIds={note?.tagIds ?? []}
                 onInsert={() => note?.insertBlock()}
                 onLink={() => note?.startLink()}
                 onChecklist={() => note?.toggleChecklist()}
+                getInk={getInk}
+                onInk={(kind, color) => note?.setInk(kind, color)}
                 onTagIdsChange={(tagIds) => note?.setTagIds(tagIds)}
                 onUndo={() => note?.undo()}
                 onRedo={() => note?.redo()}
@@ -485,7 +499,7 @@ export function NotesWorkspace() {
             ) : null}
             <main className="flex min-w-0 flex-1 flex-col">
               <NoteDesktopBar {...barProps(layout.showDesktopPagesPanel, () => layout.setShowDesktopPagesPanel(!layout.showDesktopPagesPanel))} />
-              <div ref={noteScrollRef} className="relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto pb-[calc(var(--app-bar-top)+var(--keyboard-inset,0px)+16px)] sm:pb-0">
+              <div ref={noteScrollRef} data-note-scroller className="relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto pb-[calc(var(--app-bar-top)+var(--keyboard-inset,0px)+16px)] sm:pb-0">
                 {selectedPageId ? (
                   <NotePageShell
                     key={selectedPageId}

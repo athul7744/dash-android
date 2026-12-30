@@ -30,24 +30,21 @@ internal object Shortcuts {
         }
     }
 
-    private fun shortcut(context: Context, id: String, label: Int, glyph: Int, tint: Int, route: String) =
-        ShortcutInfoCompat.Builder(context, id)
-            .setShortLabel(context.getString(label))
-            .setIcon(IconCompat.createWithAdaptiveBitmap(icon(context, glyph, tint)))
-            .setIntent(DashWidget.intent(context, route))
-            .build()
-
-    /** The glyph on its tint, 108 across, of which the launcher shows the middle 72. */
-    private fun icon(context: Context, glyph: Int, tint: Int): Bitmap {
+    private fun shortcut(context: Context, id: String, label: Int, glyph: Int, tint: Int, route: String): ShortcutInfoCompat {
+        // The glyph on its tint, 108 across, of which the launcher shows the middle 72.
         val dp = context.resources.displayMetrics.density
         val size = (108 * dp).toInt()
         val edge = (39 * dp).toInt()
-        val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
-        bitmap.eraseColor(ContextCompat.getColor(context, tint))
+        val icon = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        icon.eraseColor(ContextCompat.getColor(context, tint))
         ContextCompat.getDrawable(context, glyph)!!.apply {
             setBounds(edge, edge, size - edge, size - edge)
-            draw(Canvas(bitmap))
+            draw(Canvas(icon))
         }
-        return bitmap
+        return ShortcutInfoCompat.Builder(context, id)
+            .setShortLabel(context.getString(label))
+            .setIcon(IconCompat.createWithAdaptiveBitmap(icon))
+            .setIntent(DashWidget.intent(context, route))
+            .build()
     }
 }

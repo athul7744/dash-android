@@ -616,22 +616,20 @@ body[data-display-font="bricolage"] {
 
 /* What an icon does as it arrives with its news. */
 @keyframes iconPop {
-  from { scale: 0.3; rotate: -25deg; }
-  55% { scale: 1.3; rotate: 8deg; }
+  from { scale: 0.6; opacity: 0; }
+  60% { scale: 1.08; opacity: 1; }
 }
 @keyframes iconToss {
   0%, 100% { rotate: 0deg; translate: 0 0; }
-  30% { rotate: -20deg; translate: 0 -4px; }
-  60% { rotate: 14deg; translate: 0 0; }
-  80% { rotate: -6deg; }
+  40% { rotate: -10deg; translate: 0 -2px; }
 }
 @keyframes iconShake {
   0%, 100% { translate: 0 0; }
   20%, 60% { translate: -3px 0; }
   40%, 80% { translate: 3px 0; }
 }
-.icon-pop { animation: iconPop 0.45s ease-out 0.1s backwards; }
-.icon-toss { animation: iconToss 0.55s ease-out 0.1s; }
+.icon-pop { animation: iconPop 0.32s ease-out 0.1s backwards; }
+.icon-toss { animation: iconToss 0.4s ease-out 0.1s; }
 .icon-shake { animation: iconShake 0.4s ease-in-out 0.1s; }
 
 /* RefField (card link inputs): empty-state placeholder via a node decoration. */
@@ -675,150 +673,28 @@ body[data-display-font="bricolage"] {
 }
 
 /* A whole block the caret is on: a divider, an image, a query, a formula. */
-.note-block-content > .ProseMirror-selectednode {
+html[data-tabbing] .note-block-content > .ProseMirror-selectednode {
   border-radius: 0.5rem;
   outline: 2px solid color-mix(in oklab, var(--color-ring) 70%, transparent);
   outline-offset: 3px;
 }
 
+/* No ring after a tap or a click, only while moving with the Tab key (FocusRings.tsx).
+   A popup's own edge is a ring too, so it is left alone. */
+html:not([data-tabbing]) :focus-visible:not([data-slot$="content"]),
+html:not([data-tabbing]) [data-slot="input-group"] {
+  --tw-ring-shadow: 0 0 #0000 !important;
+  outline: none !important;
+}
+
 /* Links in the editor: look like links (they don't open on click — the
-   floating toolbar on hover/tap does open/copy/edit/unlink). */
+   bar on hover or tap does, `LinkMenuLayer`). */
 .ProseMirror a[href] {
   color: color-mix(in oklab, var(--color-primary) 80%, var(--color-foreground));
   text-decoration: underline;
   text-underline-offset: 2px;
   text-decoration-color: color-mix(in oklab, var(--color-primary) 45%, transparent);
   cursor: text;
-}
-
-/*
- * Floating link toolbar — anchored to a link on hover/tap, positioned outside
- * the text flow (fixed) so it never reflows the paragraph. Appended to <body>.
- */
-.note-link-toolbar {
-  position: fixed;
-  z-index: 50;
-  display: none;
-  align-items: center;
-  gap: 0.125rem;
-  padding: 0.25rem;
-  border-radius: 1.125rem;
-  border: 1px solid var(--color-border);
-  background: var(--color-popover);
-  box-shadow: 0 8px 24px -8px rgb(0 0 0 / 0.28);
-  opacity: 0;
-  transform: translateY(-2px);
-  transition: opacity 0.12s ease, transform 0.12s ease;
-}
-
-.note-link-toolbar.is-open {
-  opacity: 1;
-  transform: none;
-}
-
-.note-link-bar {
-  display: flex;
-  align-items: center;
-  gap: 0.125rem;
-}
-
-.note-link-ctl {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 1.75rem;
-  height: 1.75rem;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  border-radius: 999px;
-  font-size: 0.95rem;
-  color: var(--color-muted-foreground);
-  cursor: pointer;
-  transition: color 0.12s, background-color 0.12s;
-}
-
-.note-link-ctl:hover {
-  color: color-mix(in oklab, var(--color-primary) 80%, var(--color-foreground));
-  background: var(--color-accent);
-}
-
-.note-link-ctl.is-copied {
-  color: var(--color-emerald-600, #059669);
-}
-
-@media (max-width: 639px) {
-  .note-link-ctl { width: 2.75rem; height: 2.75rem; }
-}
-
-/* Edit form (shown when the pencil is clicked). */
-.note-link-form {
-  display: none;
-  flex-direction: column;
-  gap: 0.375rem;
-  min-width: 15rem;
-  padding: 0.125rem;
-}
-
-.note-link-input {
-  width: 100%;
-  height: 1.9rem;
-  padding: 0 0.5rem;
-  font-size: 0.8125rem;
-  color: var(--color-foreground);
-  background: var(--color-input, transparent);
-  border: 1px solid color-mix(in oklab, var(--color-border) 70%, transparent);
-  border-radius: 0.375rem;
-  outline: none;
-}
-
-.note-link-input:focus {
-  border-color: color-mix(in oklab, var(--color-primary) 55%, var(--color-border));
-}
-
-.note-link-form-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 0.375rem;
-}
-
-.note-link-form-cancel,
-.note-link-form-save {
-  height: 1.75rem;
-  padding: 0 0.75rem;
-  font-size: 0.75rem;
-  font-weight: 500;
-  border-radius: 0.375rem;
-  cursor: pointer;
-  transition: opacity 0.12s, background-color 0.12s;
-}
-
-.note-link-form-cancel {
-  color: var(--color-muted-foreground);
-  background: transparent;
-  border: 0;
-}
-
-.note-link-form-cancel:hover {
-  background: var(--color-accent);
-  color: var(--color-foreground);
-}
-
-.note-link-form-save {
-  color: var(--color-primary-foreground);
-  background: var(--color-primary);
-  border: 0;
-}
-
-.note-link-form-save:hover {
-  opacity: 0.9;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .note-link-toolbar {
-    transition: none;
-    transform: none;
-  }
 }
 
 .note-ref-token-page {
@@ -877,235 +753,6 @@ body[data-display-font="bricolage"] {
   font-size: 0;
 }
 
-/* ── Link preview card ───────────────────────────────────────────────────────
-   A `linkEmbed` block: the whole card is the anchor. Sized so the thumbnail is
-   a fixed rail and the text takes the rest — a long title wraps to two lines and
-   stops, so cards in a list stay the same height. */
-.note-link-embed {
-  position: relative;
-  margin: 0.5rem 0;
-}
-
-/* The card's own actions, over its top-right corner. Hidden until the card is
-   hovered or one of them has focus, so the card stays a card when you're just
-   reading — the same bargain the block grip makes. */
-.note-link-embed-actions {
-  position: absolute;
-  top: 0.5rem;
-  right: 0.5rem;
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  gap: 0.125rem;
-  padding: 0.125rem;
-  border: 1px solid color-mix(in oklab, var(--color-border) 60%, transparent);
-  border-radius: 0.5rem;
-  background: color-mix(in oklab, var(--color-popover) 92%, transparent);
-  backdrop-filter: blur(6px);
-  box-shadow: 0 4px 14px -8px rgb(15 23 42 / 0.5);
-  opacity: 0;
-  transition: opacity 0.12s ease;
-}
-
-.note-link-embed:hover > .note-link-embed-actions,
-.note-link-embed-actions:focus-within {
-  opacity: 1;
-}
-
-.note-link-embed-actions button {
-  display: grid;
-  place-items: center;
-  height: 1.5rem;
-  width: 1.5rem;
-  border-radius: 0.375rem;
-  color: var(--color-muted-foreground);
-  transition: background-color 0.12s ease, color 0.12s ease;
-}
-
-.note-link-embed-actions button:hover {
-  background: var(--color-accent);
-  color: var(--color-foreground);
-}
-
-/* The edit form stands in for the card, so the block keeps its place in the
-   document while you change where it points. */
-.note-link-embed-form {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  padding: 0.75rem;
-  border: 1px solid color-mix(in oklab, var(--color-border) 65%, transparent);
-  border-radius: 0.75rem;
-  background: color-mix(in oklab, var(--color-card) 50%, transparent);
-}
-
-.note-link-embed-form input {
-  width: 100%;
-  border: 1px solid color-mix(in oklab, var(--color-border) 60%, transparent);
-  border-radius: 0.5rem;
-  background: var(--color-background);
-  padding: 0.375rem 0.5rem;
-  font-size: 0.875rem;
-  outline: none;
-}
-
-.note-link-embed-form input:focus-visible {
-  border-color: var(--color-ring);
-}
-
-.note-link-embed-form input:disabled {
-  opacity: 0.6;
-}
-
-.note-link-embed-form-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 0.375rem;
-}
-
-.note-link-embed-form-actions button {
-  border-radius: 0.5rem;
-  padding: 0.3rem 0.7rem;
-  font-size: 0.75rem;
-  font-weight: 500;
-  color: var(--color-muted-foreground);
-  transition: background-color 0.12s ease, color 0.12s ease;
-}
-
-.note-link-embed-form-actions button:hover:not(:disabled) {
-  background: var(--color-accent);
-  color: var(--color-foreground);
-}
-
-.note-link-embed-form-actions button:disabled {
-  opacity: 0.5;
-}
-
-/* Reduced motion still needs the actions to appear — only the fade goes. */
-@media (prefers-reduced-motion: reduce) {
-  .note-link-embed-actions,
-  .note-link-embed-actions button {
-    transition: none;
-  }
-}
-
-/* The editor tints and underlines every anchor (`.ProseMirror a[href]`), which
-   is right for a link in a sentence and wrong for a card. Scoped under
-   `.ProseMirror` so it outranks those rules rather than racing them by order. */
-.ProseMirror a.note-link-embed-card,
-.ProseMirror a.note-link-embed-card:hover {
-  color: inherit;
-  text-decoration: none;
-}
-
-.note-link-embed-card {
-  display: flex;
-  align-items: stretch;
-  gap: 0.875rem;
-  /* Floor the height so a card with no description can't squeeze the thumbnail
-     into a sliver, which crops an og banner to nothing. */
-  min-height: 6.5rem;
-  overflow: hidden;
-  border: 1px solid color-mix(in oklab, var(--color-border) 65%, transparent);
-  border-radius: 0.75rem;
-  background: color-mix(in oklab, var(--color-card) 50%, transparent);
-  text-decoration: none;
-  color: inherit;
-  transition: border-color 0.15s ease, background-color 0.15s ease;
-}
-
-.note-link-embed-card:hover {
-  border-color: var(--color-border);
-  background: color-mix(in oklab, var(--color-accent) 40%, transparent);
-}
-
-.note-link-embed-body {
-  display: flex;
-  min-width: 0;
-  flex: 1;
-  flex-direction: column;
-  gap: 0.25rem;
-  padding: 0.75rem 0 0.75rem 0.875rem;
-}
-
-.note-link-embed-host {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  font-size: 0.75rem;
-  color: var(--color-muted-foreground);
-}
-
-.note-link-embed-title {
-  color: var(--color-foreground);
-  font-weight: 600;
-  line-height: 1.35;
-  /* Two lines, so a wordy title can't set the height of every card in a list. */
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow: hidden;
-}
-
-.note-link-embed-description {
-  font-size: 0.8125rem;
-  line-height: 1.45;
-  color: var(--color-muted-foreground);
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow: hidden;
-}
-
-/* An og:image is almost always a ~1.9:1 banner whose logo and headline run its
-   full width, so the rail is wide enough to stay near that shape: a narrower one
-   centre-crops a third off each side and takes the words with it. */
-.note-link-embed-thumb {
-  position: relative;
-  flex: 0 0 auto;
-  width: 11rem;
-  align-self: stretch;
-  background: color-mix(in oklab, var(--color-muted) 60%, transparent);
-}
-
-/* Pinned to the rail, so it fills whatever height the card's text gives it.
-   Scoped under `.ProseMirror` to outrank that stylesheet's own `img` rule, which
-   ties on specificity and would otherwise win on source order: its `height:auto`
-   makes a *replaced* element take its intrinsic height and ignore `bottom` —
-   the gap — and its radius rounds the image inside a square rail. */
-.ProseMirror .note-link-embed-thumb img,
-.note-link-embed-thumb img {
-  position: absolute;
-  inset: 0;
-  height: 100%;
-  width: 100%;
-  max-width: none;
-  border-radius: 0;
-  object-fit: cover;
-  display: block;
-}
-
-/* On a narrow column the thumbnail rail would leave the text no room, so the
-   card stacks and the image becomes a banner. */
-@media (max-width: 30rem) {
-  .note-link-embed-card {
-    flex-direction: column-reverse;
-    gap: 0;
-  }
-
-  .note-link-embed-body {
-    padding: 0.75rem 0.875rem;
-  }
-
-  .note-link-embed-thumb {
-    width: 100%;
-    /* Stacked, there is room to show the banner at its own shape. */
-    aspect-ratio: 1.91;
-    height: auto;
-    align-self: auto;
-  }
-}
-
 .ProseMirror h1,
 .ProseMirror h2,
 .ProseMirror h3,
@@ -1150,6 +797,28 @@ body[data-display-font="bricolage"] {
 .note-block .note-block:hover > .note-block-content:has(> p)::before {
   opacity: 0;
 }
+
+/* The space between blocks, by the block's `data-kind`. Margins that meet don't
+   add up, the larger one counts, so each kind says only what it needs around it:
+   text a little more than its own lines have, a box the same on both sides. A
+   heading and a divider have their own space besides. */
+.ProseMirror .note-block { margin-top: 0.375rem; }
+.ProseMirror .note-block[data-kind="box"] { margin-block: 0.75rem; }
+/* Lines of a list sit closer together. */
+.ProseMirror .note-block .note-block:is([data-kind="text"], [data-kind="todo"]),
+.ProseMirror .note-block[data-kind="todo"] + .note-block[data-kind="todo"] { margin-top: 0.25rem; }
+/* A divider counts as text to what is above it, and opens the part below. */
+.ProseMirror .note-block[data-kind="rule"]:has(+ .note-block[data-kind="heading"]) { padding-bottom: 0.375rem; }
+/* The first line nested under a box. A colored one has its lines inside it. */
+.ProseMirror .note-block[data-kind="box"]:not([class*="block-color-"]) > .note-block-content > :not(.note-block) + .note-block { margin-top: 0.75rem; }
+.ProseMirror :is(blockquote, th, td) > p + p { margin-top: 0.375rem; }
+/* An open note gives each heading level its own (`.note-sheet`). */
+.ProseMirror .note-block[data-kind="heading"] { margin-top: 1rem; }
+.ProseMirror > .note-block:first-child { margin-top: 0; }
+/* More than one thing in a single block, as in older notes. */
+.note-block-content > :not(.note-block, hr) + :not(.note-block, hr) { margin-top: 0.5rem; }
+/* A colored box's own padding is its space at the end. */
+[class*="block-color-"] > .note-block-content > :last-child { margin-bottom: 0 !important; }
 
 /* Block wrapper + hover-reveal grip (plain-DOM NodeView). */
 .note-block {
@@ -1208,13 +877,13 @@ body[data-display-font="bricolage"] {
 /* Blocks whose leading element isn't a single text line: pin the grip to the
    first row/line/rule instead of centering on a line-box. */
 .note-block:has(> .note-block-content > hr) > .note-block-grip {
-  top: 0.14rem; /* rule sits ~0.75rem down via padding-top */
+  top: calc(0.375rem - 0.625rem); /* centered on the rule, 0.375rem down */
 }
 .note-block:has(> .note-block-content > table) > .note-block-grip {
-  top: 0.8rem; /* 0.5rem table margin + first-row cell padding */
+  top: 0.55rem; /* first row */
 }
 .note-block:has(> .note-block-content > .code-block-wrapper) > .note-block-grip {
-  top: 0.6rem; /* 0.5rem wrapper margin + toolbar row */
+  top: 0.25rem; /* toolbar row */
 }
 .note-block:has(> .note-block-content > .note-query-block) > .note-block-grip {
   top: 0.5rem; /* no spacing CSS; align near the block's top */
@@ -1264,22 +933,110 @@ body[data-display-font="bricolage"] {
   color: var(--color-muted-foreground);
   text-decoration-color: currentColor;
 }
-/* Sticky section headings: stick the heading element itself (not the block
-   wrapper, which spans the whole section incl. children) so only the heading
-   line pins while its section scrolls. */
-@media (min-width: 640px) {
-  .note-block-content > h1,
-  .note-block-content > h2,
-  .note-block-content > h3,
-  .note-block-content > h4,
-  .note-block-content > h5 {
-    position: sticky;
-    top: 0;
-    z-index: 10;
-    /* Inside a colored block, pin against the block's color (set below), not the
-       page background — otherwise the heading gets a black strip on desktop. */
-    background: var(--note-block-bg, var(--color-background));
-  }
+/* Folding (`folding.ts`): a mark in the right margin of any line with something
+   under it, and how much is hidden, on a line of its own, once it is folded. */
+.note-fold {
+  display: none;
+}
+.note-block.can-fold > .note-fold {
+  /* Out of the flow, or it would keep the space of a nested block from meeting the next one's. */
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: block;
+  outline: none;
+  cursor: pointer;
+  font-family: var(--font-sans), sans-serif;
+  color: var(--color-muted-foreground);
+}
+.note-fold-mark {
+  position: absolute;
+  right: -1.625rem;
+  top: calc((var(--note-first-line, 1.734rem) - 1.5rem) / 2);
+  display: grid;
+  place-items: center;
+  height: 1.5rem;
+  width: 1.5rem;
+  border-radius: 0.4rem;
+  opacity: 0;
+  transition: opacity 0.12s ease, background-color 0.12s ease;
+}
+/* An easier target than it looks. */
+.note-fold-mark::after {
+  content: "";
+  position: absolute;
+  inset: -0.5rem -0.5rem -0.5rem -0.75rem;
+}
+.note-fold-mark::before {
+  content: "";
+  height: 0.4375rem;
+  width: 0.4375rem;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: translateY(-0.125rem) rotate(45deg);
+  transition: transform 0.18s ease;
+}
+.is-folded > .note-fold .note-fold-mark::before {
+  transform: translateX(-0.125rem) rotate(-45deg);
+}
+.note-block:hover > .note-fold .note-fold-mark,
+.is-folded > .note-fold .note-fold-mark,
+.note-fold:focus-visible .note-fold-mark {
+  opacity: 1;
+}
+.note-fold:hover .note-fold-mark {
+  background: var(--color-accent);
+}
+.note-fold:focus-visible .note-fold-mark {
+  box-shadow: 0 0 0 2px var(--color-ring);
+}
+.note-block.is-folded > .note-fold { position: static; }
+.is-folded > .note-fold .note-fold-count {
+  display: block;
+  padding-block: 0.125rem 0.375rem;
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+}
+.note-block.is-folded-away {
+  display: none;
+}
+/* No pointer to hover with, so the mark is always there, quietly. */
+@media (hover: none) {
+  .note-block.can-fold > .note-fold .note-fold-mark { opacity: 0.55; }
+}
+@media (max-width: 639px) {
+  .note-fold-mark { right: -1.25rem; }
+  .note-fold-mark::after { right: 0; }
+}
+.note-readonly .note-block.can-fold > .note-fold { display: none; }
+.note-readonly .note-block.is-folded-away { display: revert; }
+
+/* Find in note. */
+.note-find {
+  border-radius: 0.2rem;
+  background: oklch(0.9 0.13 95 / 0.75);
+  color: oklch(0.2 0.02 95);
+}
+.note-find-current {
+  background: oklch(0.78 0.16 65);
+}
+:is(.note-link-embed, .note-task-embed, .math-block-node, .note-image).note-find,
+.react-renderer.note-find {
+  border-radius: 0.875rem;
+  background: none;
+  color: inherit;
+  box-shadow: 0 0 0 2px oklch(0.85 0.14 95);
+}
+.react-renderer.note-find-current {
+  box-shadow: 0 0 0 3px oklch(0.75 0.17 65);
+}
+
+/* A locked note: what would change it is gone. */
+.ProseMirror[contenteditable="false"] :is(.note-block-grip, .note-edit-only) {
+  display: none;
+}
+.ProseMirror[contenteditable="false"] :is(.note-task-checkbox, .code-block-lang-trigger, .math-inline-node, .math-block-node) {
+  cursor: default;
 }
 
 .ProseMirror p {
@@ -1310,6 +1067,7 @@ body[data-display-font="bricolage"] {
    (their own rules win). Scoped to the editor content, so notes chrome
    (nav rail, overview, breadcrumbs) stays sans. */
 .notes-reading .ProseMirror p,
+.notes-reading .ProseMirror .note-task-text,
 .notes-reading .ProseMirror li {
   font-family: var(--font-serif), Georgia, serif;
   font-size: 1.02rem;
@@ -1325,9 +1083,21 @@ body[data-display-font="bricolage"] {
   padding-left: 0;
 }
 .note-sheet .ProseMirror p,
+.note-sheet .ProseMirror .note-task-text,
 .note-sheet .ProseMirror li {
   font-size: 1.125rem;
   line-height: 1.6;
+}
+/* Room for the table's button, which sits in the row being edited. */
+.note-sheet .ProseMirror[contenteditable="true"] :is(td, th):last-child {
+  padding-right: 2.5rem;
+}
+/* A task's card in a note keeps its own type: its fields are editors too. */
+.note-sheet .note-task-embed .ProseMirror,
+.note-sheet .note-task-embed .ProseMirror p {
+  font: inherit;
+  color: inherit;
+  text-decoration: inherit;
 }
 .note-sheet .note-block { --note-first-line: 1.8rem; }
 .note-sheet .note-block:has(> .note-block-content > h1) { --note-first-line: 2.1rem; margin-top: 1.25rem; }
@@ -1445,8 +1215,9 @@ body[data-display-font="bricolage"] {
   border: 0;
   height: auto;
   margin: 0;
-  padding-top: calc(0.75rem - 1px);
-  padding-bottom: 0.75rem;
+  /* With the space every block has above it, the same on both sides. */
+  padding-top: calc(0.375rem - 1px);
+  padding-bottom: 0.375rem;
 }
 
 .ProseMirror hr::after {
@@ -1476,9 +1247,8 @@ body[data-display-font="bricolage"] {
 
 .ProseMirror .code-block-wrapper {
   position: relative;
-  margin: 0.5rem 0;
   border: 1px solid color-mix(in oklab, var(--color-foreground) 12%, transparent);
-  border-radius: 0.5rem;
+  border-radius: 14px;
   background: color-mix(in oklab, var(--color-foreground) 6%, var(--color-background));
 }
 
@@ -1565,8 +1335,7 @@ body[data-display-font="bricolage"] {
   cursor: pointer;
 }
 
-.ProseMirror .code-block-lang-option:hover,
-.ProseMirror .code-block-lang-option[data-active="true"] {
+.ProseMirror .code-block-lang-option:hover {
   background: color-mix(in oklab, var(--color-foreground) 10%, transparent);
   color: var(--color-foreground);
 }
@@ -1601,6 +1370,13 @@ body[data-display-font="bricolage"] {
   border-radius: 0;
   background: transparent;
   padding: 0.75rem 0.9rem;
+}
+
+/* Where code has no toolbar, as in the journal, it is its own box. */
+.ProseMirror .note-block-content > pre {
+  border: 1px solid color-mix(in oklab, var(--color-foreground) 12%, transparent);
+  border-radius: 14px;
+  background: color-mix(in oklab, var(--color-foreground) 5%, transparent);
 }
 
 .ProseMirror pre code {
@@ -1680,37 +1456,14 @@ body[data-display-font="bricolage"] {
   text-underline-offset: 0.14em;
 }
 
-.ProseMirror ul[data-type="taskList"] {
-  margin: 0;
-  padding-left: 0;
-  list-style: none;
-}
-
-.ProseMirror ul[data-type="taskList"] li {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.5rem;
-  margin: 0;
-}
-
-.ProseMirror ul[data-type="taskList"] li > label {
-  margin-top: 0.22rem;
-  flex: 0 0 auto;
-}
-
-.ProseMirror ul[data-type="taskList"] li > div {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
 .ProseMirror table {
   width: 100%;
   border-collapse: separate;
   border-spacing: 0;
   table-layout: fixed;
-  margin: 0.5rem 0;
+  margin: 0;
   border: 1px solid color-mix(in oklab, var(--color-foreground) 12%, transparent);
-  border-radius: 0.5rem;
+  border-radius: 14px;
   overflow: hidden;
 }
 
@@ -1721,6 +1474,17 @@ body[data-display-font="bricolage"] {
   padding: 0.45rem 0.6rem;
   vertical-align: top;
   text-align: left;
+}
+
+/* Four columns or more would break words in half on a phone, so the table scrolls. */
+@media (max-width: 639px) {
+  .ProseMirror table:has(tr > :nth-child(4)) {
+    display: block;
+    overflow-x: auto;
+  }
+  .ProseMirror table:has(tr > :nth-child(4)) :is(th, td) {
+    min-width: 7.5rem;
+  }
 }
 
 .ProseMirror th:last-child,
@@ -1734,7 +1498,7 @@ body[data-display-font="bricolage"] {
 }
 
 .ProseMirror th {
-  background: color-mix(in oklab, var(--color-foreground) 4%, var(--color-background));
+  background: color-mix(in oklab, var(--color-foreground) 5%, transparent);
   font-weight: 600;
 }
 
@@ -1742,7 +1506,7 @@ body[data-display-font="bricolage"] {
   display: block;
   max-width: 100%;
   height: auto;
-  border-radius: 0.9rem;
+  border-radius: 14px;
 }
 
 /* ── Inline images ───────────────────────────────────────── */
@@ -1751,8 +1515,7 @@ body[data-display-font="bricolage"] {
   position: relative;
 }
 
-.note-image-selected img,
-.note-image-selected .note-image-placeholder {
+html[data-tabbing] .note-image-selected :is(img, .note-image-placeholder) {
   outline: 2px solid color-mix(in oklab, var(--color-ring) 70%, transparent);
   outline-offset: 2px;
 }
@@ -1766,7 +1529,7 @@ body[data-display-font="bricolage"] {
   min-height: 8rem;
   overflow: hidden;
   border: 1px dashed color-mix(in oklab, var(--color-border) 80%, transparent);
-  border-radius: 0.9rem;
+  border-radius: 14px;
   background: color-mix(in oklab, var(--color-foreground) 3%, var(--color-background));
   color: var(--color-muted-foreground);
   font-size: 0.8125rem;
@@ -1859,7 +1622,7 @@ body[data-display-font="bricolage"] {
   overflow: hidden;
   height: 8rem;
   margin-bottom: 0.75rem;
-  border-radius: 0.9rem;
+  border-radius: 14px;
   background: color-mix(in oklab, var(--color-foreground) 4%, var(--color-background));
 }
 
@@ -1959,16 +1722,19 @@ body[data-display-font="bricolage"] {
 .math-block-node {
   display: block;
   cursor: pointer;
-  margin: 0.75rem 0;
   padding: 0.75rem 1rem;
   background: color-mix(in oklab, var(--color-foreground) 3%, var(--color-background));
   border: 1px solid color-mix(in oklab, var(--color-foreground) 8%, transparent);
-  border-radius: 0.5rem;
+  border-radius: 14px;
   text-align: center;
 }
 
 .math-block-node .math-rendered .katex-display {
   margin: 0;
+}
+/* One wider than the page scrolls on its own. */
+.math-block-node .math-rendered {
+  overflow: auto hidden;
 }
 
 .math-block-input {
@@ -1996,12 +1762,88 @@ body[data-display-font="bricolage"] {
   font-size: 0.85em;
 }
 
-/* Block colors — subtle backgrounds for colored blocks (Notion-style) */
-[class*="block-color-"] {
-  border-left: 3px solid;
-  border-radius: 0.375rem;
-  padding: 0.375rem 0.5rem 0.375rem 0.625rem;
+/* The colours of words, highlights and whole blocks (`lib/notes/editor/ink.ts`). */
+[data-ink="gray"], [data-highlight="gray"], .block-color-gray { --ink: #5c5c68; --mark: #dcdce2; }
+.dark [data-ink="gray"], .dark [data-highlight="gray"], .dark .block-color-gray { --ink: #a3a3ad; }
+[data-ink="brown"], [data-highlight="brown"], .block-color-brown { --ink: #85552f; --mark: #ecd9c6; }
+.dark [data-ink="brown"], .dark [data-highlight="brown"], .dark .block-color-brown { --ink: #d0a07a; }
+[data-ink="red"], [data-highlight="red"], .block-color-red { --ink: #b91c1c; --mark: #ffcccc; }
+.dark [data-ink="red"], .dark [data-highlight="red"], .dark .block-color-red { --ink: #f87171; }
+[data-ink="orange"], [data-highlight="orange"], .block-color-orange { --ink: #a8430a; --mark: #ffd9b0; }
+.dark [data-ink="orange"], .dark [data-highlight="orange"], .dark .block-color-orange { --ink: #fb923c; }
+[data-ink="yellow"], [data-highlight="yellow"], .block-color-yellow { --ink: #7d5900; --mark: #ffea85; }
+.dark [data-ink="yellow"], .dark [data-highlight="yellow"], .dark .block-color-yellow { --ink: #facc15; }
+[data-ink="lime"], [data-highlight="lime"], .block-color-lime { --ink: #4a7010; --mark: #ddf2ae; }
+.dark [data-ink="lime"], .dark [data-highlight="lime"], .dark .block-color-lime { --ink: #a3e635; }
+[data-ink="green"], [data-highlight="green"], .block-color-green { --ink: #15703b; --mark: #bdf0cd; }
+.dark [data-ink="green"], .dark [data-highlight="green"], .dark .block-color-green { --ink: #4ade80; }
+[data-ink="teal"], [data-highlight="teal"], .block-color-teal { --ink: #0f6e66; --mark: #b5eee4; }
+.dark [data-ink="teal"], .dark [data-highlight="teal"], .dark .block-color-teal { --ink: #2dd4bf; }
+[data-ink="cyan"], [data-highlight="cyan"], .block-color-cyan { --ink: #0e6f8a; --mark: #bcecf8; }
+.dark [data-ink="cyan"], .dark [data-highlight="cyan"], .dark .block-color-cyan { --ink: #22d3ee; }
+[data-ink="blue"], [data-highlight="blue"], .block-color-blue { --ink: #1d5bd6; --mark: #c9dfff; }
+.dark [data-ink="blue"], .dark [data-highlight="blue"], .dark .block-color-blue { --ink: #7ab2ff; }
+[data-ink="indigo"], [data-highlight="indigo"], .block-color-indigo { --ink: #4f46e5; --mark: #d9dbff; }
+.dark [data-ink="indigo"], .dark [data-highlight="indigo"], .dark .block-color-indigo { --ink: #939dff; }
+[data-ink="purple"], [data-highlight="purple"], .block-color-purple { --ink: #7c3aed; --mark: #e2d4ff; }
+.dark [data-ink="purple"], .dark [data-highlight="purple"], .dark .block-color-purple { --ink: #b69cff; }
+[data-ink="pink"], [data-highlight="pink"], .block-color-pink { --ink: #b51c65; --mark: #ffd0e4; }
+.dark [data-ink="pink"], .dark [data-highlight="pink"], .dark .block-color-pink { --ink: #f472b6; }
+/* In the dark a highlight is a wash of its own ink. */
+.dark :is([data-ink], [data-highlight]) { --mark: color-mix(in oklab, var(--ink) 28%, transparent); }
+[data-ink] { color: var(--ink); }
+[data-highlight] {
+  border-radius: 0.25em;
+  background: var(--mark);
+  box-decoration-break: clone;
 }
+
+/* Callouts: a quote with a kind (`lib/notes/editor/callout.ts`). */
+[data-callout="note"], [data-callout-tone="note"] { --callout: #1d5bd6; --callout-wash: #e3edff; }
+.dark [data-callout="note"], .dark [data-callout-tone="note"] { --callout: #7ab2ff; }
+[data-callout="note"] { --callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M12 16v-4M12 8h.01'/%3E%3C/svg%3E"); }
+[data-callout="tip"], [data-callout-tone="tip"] { --callout: #15703b; --callout-wash: #ddf7e5; }
+.dark [data-callout="tip"], .dark [data-callout-tone="tip"] { --callout: #4ade80; }
+[data-callout="tip"] { --callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5M9 18h6M10 22h4'/%3E%3C/svg%3E"); }
+[data-callout="important"], [data-callout-tone="important"] { --callout: #7c3aed; --callout-wash: #eee6ff; }
+.dark [data-callout="important"], .dark [data-callout-tone="important"] { --callout: #b69cff; }
+[data-callout="important"] { --callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 16h.01M12 8v4M15.312 2a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586l-4.688-4.688A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2z'/%3E%3C/svg%3E"); }
+[data-callout="warning"], [data-callout-tone="warning"] { --callout: #96500a; --callout-wash: #fff1cc; }
+.dark [data-callout="warning"], .dark [data-callout-tone="warning"] { --callout: #fbbf24; }
+[data-callout="warning"] { --callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3M12 9v4M12 17h.01'/%3E%3C/svg%3E"); }
+.dark :is([data-callout], [data-callout-tone]) { --callout-wash: color-mix(in oklab, var(--callout) 14%, var(--color-background)); }
+[data-callout-tone] { color: var(--callout); }
+.ProseMirror blockquote[data-callout] {
+  position: relative;
+  border-left: 0;
+  border-radius: 14px;
+  padding: 0.7rem 0.9rem 0.7rem 2.65rem;
+  background: var(--callout-wash);
+  color: inherit;
+}
+.ProseMirror blockquote[data-callout]::before {
+  content: "";
+  position: absolute;
+  left: 0.85rem;
+  /* Centred on the first line. */
+  top: calc(0.7rem + (1lh - 1.2rem) / 2);
+  width: 1.2rem;
+  height: 1.2rem;
+  background: var(--callout);
+  mask: var(--callout-icon) center / contain no-repeat;
+}
+
+/* Block colors: a callout's box without the icon. */
+[class*="block-color-"] {
+  border-radius: 14px;
+  padding: 0.7rem 0.9rem;
+  background: color-mix(in oklab, var(--mark) 55%, var(--color-background));
+}
+/* The same box as a callout, so the grip goes down to the first line in both. */
+[class*="block-color-"] > .note-block-grip,
+[class*="block-color-"] > .note-fold .note-fold-mark,
+.note-block:has(> .note-block-content > blockquote[data-callout]) > .note-block-grip,
+.note-block:has(> .note-block-content > blockquote[data-callout]) > .note-fold .note-fold-mark { margin-top: 0.7rem; }
 
 /* Override tree line inside colored blocks for better contrast */
 [class*="block-color-"] > .border-l { border-color: color-mix(in oklab, currentColor 25%, transparent) !important; }
@@ -2012,25 +1854,7 @@ body[data-display-font="bricolage"] {
   box-shadow: none !important;
 }
 
-/* Each color exposes `--note-block-bg` so descendants (e.g. sticky headings)
-   can pin against the block's own color instead of the page background. */
-.block-color-gray { --note-block-bg: oklch(0.97 0.005 250); background: var(--note-block-bg); border-color: oklch(0.75 0.02 250); }
-.block-color-brown { --note-block-bg: oklch(0.96 0.02 55); background: var(--note-block-bg); border-color: oklch(0.65 0.08 50); }
-.block-color-orange { --note-block-bg: oklch(0.97 0.03 65); background: var(--note-block-bg); border-color: oklch(0.78 0.12 55); }
-.block-color-yellow { --note-block-bg: oklch(0.98 0.035 95); background: var(--note-block-bg); border-color: oklch(0.85 0.12 90); }
-.block-color-green { --note-block-bg: oklch(0.97 0.03 155); background: var(--note-block-bg); border-color: oklch(0.72 0.12 155); }
-.block-color-blue { --note-block-bg: oklch(0.97 0.025 240); background: var(--note-block-bg); border-color: oklch(0.68 0.10 240); }
-.block-color-purple { --note-block-bg: oklch(0.97 0.025 300); background: var(--note-block-bg); border-color: oklch(0.68 0.12 295); }
-.block-color-pink { --note-block-bg: oklch(0.97 0.03 350); background: var(--note-block-bg); border-color: oklch(0.72 0.12 345); }
-
-.dark .block-color-gray { --note-block-bg: oklch(0.20 0.006 250); background: var(--note-block-bg); border-color: oklch(0.50 0.02 250); }
-.dark .block-color-brown { --note-block-bg: oklch(0.20 0.018 55); background: var(--note-block-bg); border-color: oklch(0.50 0.08 50); }
-.dark .block-color-orange { --note-block-bg: oklch(0.21 0.028 55); background: var(--note-block-bg); border-color: oklch(0.60 0.14 55); }
-.dark .block-color-yellow { --note-block-bg: oklch(0.22 0.028 90); background: var(--note-block-bg); border-color: oklch(0.70 0.14 90); }
-.dark .block-color-green { --note-block-bg: oklch(0.20 0.021 155); background: var(--note-block-bg); border-color: oklch(0.55 0.12 155); }
-.dark .block-color-blue { --note-block-bg: oklch(0.20 0.021 245); background: var(--note-block-bg); border-color: oklch(0.55 0.12 245); }
-.dark .block-color-purple { --note-block-bg: oklch(0.20 0.025 300); background: var(--note-block-bg); border-color: oklch(0.55 0.14 295); }
-.dark .block-color-pink { --note-block-bg: oklch(0.20 0.025 345); background: var(--note-block-bg); border-color: oklch(0.55 0.14 345); }
+.dark [class*="block-color-"] { background: color-mix(in oklab, var(--ink) 20%, var(--color-background)); }
 /* ── Horizontal scroller affordance ──
    Scrollbars are hidden app-wide, so this fade is the only cue that a row has
    more to show. Both bands track the scroller's own scroll position: a band is

@@ -27,6 +27,45 @@ export function nodeRadius(degree: number): number {
 
 type Size = { width: number; height: number };
 
+/** A name on the graph, cut to what fits. */
+export function graphLabel(title: string): string {
+  return title.length > 22 ? `${title.slice(0, 21)}…` : title;
+}
+
+/** Room for a node with its name under it. The width is a guess from the letters, at 12px. */
+export const labelWidth = (node: SimNode) => Math.max(36, graphLabel(node.title).length * 7 + 8);
+const LABELED_HEIGHT = 48;
+
+/** Moves nodes apart until no name lies over another node or its name. */
+export function forceLabels() {
+  let nodes: SimNode[] = [];
+  let widths: number[] = [];
+  // Runs on every tick, so it makes nothing and measures no name twice.
+  const force = () => {
+    for (let i = 0; i < nodes.length; i++) {
+      for (let j = i + 1; j < nodes.length; j++) {
+        const a = nodes[i];
+        const b = nodes[j];
+        const dx = b.x! - a.x!;
+        const dy = b.y! - a.y!;
+        const overX = (widths[i] + widths[j]) / 2 - Math.abs(dx);
+        const overY = LABELED_HEIGHT - Math.abs(dy);
+        if (overX <= 0 || overY <= 0) continue;
+        // Whichever way is shorter. Up or down for names side by side, as a rule.
+        const axis = overY <= overX ? "y" : "x";
+        const push = (Math.min(overX, overY) / 2) * ((axis === "y" ? dy : dx) < 0 ? -1 : 1);
+        a[axis]! -= push;
+        b[axis]! += push;
+      }
+    }
+  };
+  force.initialize = (given: SimNode[]) => {
+    nodes = given;
+    widths = given.map(labelWidth);
+  };
+  return force;
+}
+
 export type ForceSimulation = {
   /** Simulation nodes; positions are mutated in place by d3 every tick. */
   nodes: SimNode[];
@@ -64,6 +103,8 @@ export function useForceSimulation(
   inputNodes: GraphViewNode[],
   inputLinks: GraphLink[],
   size: Size,
+  /** Every node shows its name, so they keep clear of each other. */
+  labelled = false,
 ): ForceSimulation {
   const [, setTick] = useState(0);
   const simRef = useRef<Simulation<SimNode, SimLink> | null>(null);
@@ -107,6 +148,7 @@ export function useForceSimulation(
       .force("x", forceX<SimNode>(cx).strength(0.09))
       .force("y", forceY<SimNode>(cy).strength(0.09))
       .force("collide", forceCollide<SimNode>().radius((node) => nodeRadius(node.degree) + 6))
+      .force("labels", labelled ? forceLabels() : null)
       .velocityDecay(0.35)
       .on("tick", () => {
         if (rafRef.current == null) {
@@ -136,7 +178,7 @@ export function useForceSimulation(
         rafRef.current = null;
       }
     };
-  }, [nodes, links, size.width, size.height]);
+  }, [nodes, links, size.width, size.height, labelled]);
 
   return {
     nodes,

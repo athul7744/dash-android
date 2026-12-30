@@ -1,5 +1,7 @@
 import { formatRefTokenFromAttrs, ENTITY_REF_NODE_TYPE } from "@/lib/links/tokens";
+import { calloutKind } from "@/lib/notes/editor/callout";
 import { DATE_TOKEN_NODE_TYPE, dateLabelToToken } from "@/lib/notes/date-tokens";
+import { TASK_EMBED_NODE_TYPE } from "@/lib/notes/editor/task-embed";
 import { LINK_EMBED_NODE_TYPE, linkEmbedMarkdown, linkEmbedSearchText, parseLinkEmbedAttrs } from "@/lib/notes/link-embed";
 
 /** The `{MMM d, yyyy}` token a dateToken node stands for (text extraction/markdown). */
@@ -352,11 +354,12 @@ function serializeMarkdownBlock(node: unknown): string {
   }
 
   if (node.type === "blockquote") {
-    return getNodeContent(node)
+    const lines = getNodeContent(node)
       .map((child) => serializeMarkdownBlock(child))
       .filter((line) => line.length > 0)
-      .map((line) => line.split("\n").map((segment) => `> ${segment}`).join("\n"))
-      .join("\n");
+      .map((line) => line.split("\n").map((segment) => `> ${segment}`).join("\n"));
+    const kind = calloutKind(getNodeAttrs(node)?.callout);
+    return [...(kind ? [`> [!${kind.toUpperCase()}]`] : []), ...lines].join("\n");
   }
 
   if (node.type === "codeBlock") {
@@ -367,6 +370,11 @@ function serializeMarkdownBlock(node: unknown): string {
 
   if (node.type === "horizontalRule") {
     return "---";
+  }
+
+  if (node.type === TASK_EMBED_NODE_TYPE) {
+    const label = getNodeAttrs(node)?.label;
+    return typeof label === "string" ? label : "";
   }
 
   if (node.type === LINK_EMBED_NODE_TYPE) {

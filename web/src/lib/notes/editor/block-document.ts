@@ -22,6 +22,8 @@ import type { JSONContent } from "@tiptap/core";
 import { v4 as uuidv4 } from "uuid";
 
 import { normalizeNoteDocument, serializeNoteDocument } from "@/lib/notes/notes-content";
+import { pourInk, stowInk } from "@/lib/notes/editor/ink";
+import { pourTaskEmbeds, stowTaskEmbeds } from "@/lib/notes/editor/task-embed";
 import { parseRank } from "@/lib/shared/ranked-order";
 
 export const BLOCK_NODE_TYPE = "block";
@@ -52,14 +54,6 @@ export interface DecomposedBlock {
 
 function isBlockNode(node: JSONContent | undefined | null): boolean {
   return Boolean(node && node.type === BLOCK_NODE_TYPE);
-}
-
-/** Parse a row's stored content document into its top-level content nodes. */
-function contentNodesOf(row: BlockDocumentRow): JSONContent[] {
-  const doc = normalizeNoteDocument(row.content) as JSONContent;
-  const nodes = Array.isArray(doc.content) ? doc.content : [];
-  // Every block must hold at least one content node so the schema stays valid.
-  return nodes.length > 0 ? nodes : [{ type: "paragraph" }];
 }
 
 /**
@@ -95,7 +89,9 @@ export function assembleDoc(rows: BlockDocumentRow[]): JSONContent {
 
   const buildBlockNodes = (row: BlockDocumentRow): JSONContent[] => {
     const childBlocks = (childrenByParent.get(row.id) ?? []).flatMap(buildBlockNodes);
-    const contentNodes = contentNodesOf(row);
+    const stored = (normalizeNoteDocument(row.content) as JSONContent).content;
+    // Every block must hold at least one content node so the schema stays valid.
+    const contentNodes: JSONContent[] = Array.isArray(stored) && stored.length > 0 ? pourTaskEmbeds(pourInk(stored)) : [{ type: "paragraph" }];
 
     // Legacy migration: a `taskList` content node (many items in one row) expands
     // into one task block per item, so each checkbox is its own block. The first
@@ -185,7 +181,7 @@ export function decomposeDoc(doc: JSONContent): DecomposedBlock[] {
       blockId,
       parentId,
       type,
-      content: serializeNoteDocument({ type: "doc", content: contentNodes }),
+      content: serializeNoteDocument({ type: "doc", content: stowInk(stowTaskEmbeds(contentNodes)) }),
       order,
     });
 

@@ -14,6 +14,48 @@ export interface VersionNotes {
 
 export const VERSION_HISTORY: readonly VersionNotes[] = [
   {
+    version: "1.6",
+    date: "2026-12-30",
+    summary: "More colors and emojis, icons that show at once, and simpler links in notes.",
+    changes: [
+      { name: "Icons at once", text: "The icons on your notes show with the notes, not a moment later." },
+      { name: "More emojis", text: "Search by name, pick a country's flag, or type any emoji you like." },
+      { name: "More colors", text: "Nine new ones for tags, moods and activities. In notes, words, highlights and lines share one larger set." },
+      { name: "Simpler links", text: "Press a link in a note to open, copy, edit or remove it. A link card keeps the same in one menu." },
+      { name: "Calmer keyboard", text: "In a query, it opens only for cells you type in. The add button stays away while you type." },
+      { name: "Open from a query", text: "Press a note's title in a query to go to it." },
+      { name: "Copy as an image", text: "Some notes came out as a blank picture. They don't any more." },
+    ],
+  },
+  {
+    version: "1.5.1",
+    date: "2026-12-30",
+    summary: "Fixes for notes, queries, search, reminders and widgets.",
+    changes: [
+      { name: "Safer notes", text: "If a note can't be saved, Dash tries again. A task inside a quote or table is now safe to open in Dash on the web." },
+      { name: "Better queries", text: "Notes in the trash stay out, dates follow your own days, and what you type in a cell is saved when you leave." },
+      { name: "Search finds it all", text: "Something you changed while search was catching up could go missing from it. Not any more." },
+      { name: "Locked means locked", text: "Undo no longer changes a locked note." },
+      { name: "Undo in Tracker", text: "Pressing undo and redo quickly now keeps the steps in order." },
+      { name: "Reminders and widgets", text: "One reminder that can't show no longer stops the next, and two quick taps on a widget both count." },
+    ],
+  },
+  {
+    version: "1.5",
+    date: "2026-12-30",
+    summary: "Notes can do much more, Dash has a new icon, and what you type is safe if the app closes.",
+    changes: [
+      { name: "Color in notes", text: "Color or highlight words, and set lines apart as a note, tip, warning or something important." },
+      { name: "Tasks in notes", text: "Type /task to put a task in a note. It is the same task as in Tasks, and you can change all of it there." },
+      { name: "Fold and find", text: "Fold away the parts you aren't reading, and find words in a long note. The heading you are under stays at the top." },
+      { name: "Lock a note", text: "Lock one to read it without changing it by accident." },
+      { name: "Mentioned, not linked", text: "See which notes name this one, and link them with one press." },
+      { name: "Clearer menus", text: "Menus for lines, tables and queries now name what they do, and a query's filters are small chips." },
+      { name: "Nothing lost", text: "Text you were typing is saved when you leave the app, even if your phone closes it." },
+      { name: "A new look", text: "A new icon, the same colors in Tracker as in the widgets, and calmer animations." },
+    ],
+  },
+  {
     version: "1.4",
     date: "2026-12-29",
     summary: "Take back a slip in Tracker, fill in a year of sleep at once, and open Notes without the jump.",

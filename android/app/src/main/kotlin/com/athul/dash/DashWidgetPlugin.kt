@@ -14,7 +14,10 @@ class DashWidgetPlugin : Plugin() {
     override fun load() {
         running = this
         // Force-stopping an app cancels its alarms, so set them each time it opens.
-        Live.start(context)
+        Live.run(null) {
+            Live.plan(context)
+            Shortcuts.set(context)
+        }
     }
 
     override fun handleOnDestroy() {

@@ -95,7 +95,7 @@ describe("backup and restore", () => {
 
   it("brings encrypted rows back byte for byte", async () => {
     const data = Buffer.from(big.slice(0, 1_000_000)).toString("base64");
-    db.insert("pages", { id: "p1", user_id: OWNER, title: "Secret", properties: '{"locked":true}' });
+    db.insert("pages", { id: "p1", user_id: OWNER, title: "Secret", properties: '{"encrypted":true}' });
     db.insert("encryption_keys", { id: "k1", user_id: OWNER, purpose: "notes", wrapped_key: "a+/b==", kdf: '{ "salt": "c2FsdA==",  "algorithm": "argon2id" }', version: 1, created_at: "2026-12-30T00:00:00.000Z", updated_at: "2026-12-30T00:00:00.000Z" });
     db.insert("encrypted_items", { id: "e1", user_id: OWNER, item_type: "note", item_id: "p1", key_id: "k1", version: 1, data, created_at: "2026-12-30T00:00:00.000Z" });
     const read = () => [db.all("SELECT * FROM encryption_keys"), db.all("SELECT * FROM encrypted_items")];

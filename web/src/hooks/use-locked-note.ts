@@ -43,7 +43,7 @@ interface LockRow {
 // In one read: taking a lock off changes all three at once, and seeing them one by
 // one would draw an empty note in between. A page with encrypted text counts as
 // locked whatever it says, since an older Dash can write its properties back.
-const LOCK_QUERY = `SELECT json_extract(p.properties, '$.locked') AS locked,
+const LOCK_QUERY = `SELECT json_extract(p.properties, '$.encrypted') AS locked,
   (SELECT group_concat(id) FROM encrypted_items WHERE item_type = 'note' AND item_id = p.id) AS items,
   (SELECT count(*) FROM blocks WHERE page_id = p.id) AS blocks
 FROM pages p WHERE p.id = ?`;

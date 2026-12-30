@@ -12,28 +12,26 @@ internal object TodayTasks {
     fun read(context: Context, data: WidgetData, now: Calendar): List<Task> {
         val ticks = WidgetActions.tickTimes(context)
         val today = WidgetLogic.midnight(now, 0) * 1000
-        return WidgetLogic.withTicks(data.today(now) + fromEvents(data, now, ticks), WidgetActions.ticks(context))
-            // Ticked on an earlier day, and only waiting to be saved.
-            .filter { !it.done || (ticks[it.id] ?: today) >= today }
-    }
 
-    /** `runMaterialize` in `lib/events/materialize.ts`, without writing anything. */
-    private fun fromEvents(data: WidgetData, now: Calendar, ticks: Map<String, Long>): List<Task> {
-        val today = WidgetLogic.dayNumber(now)
-        val tasks = mutableListOf<Task>()
-        val owner = data.db.rawQuery("SELECT value FROM device_state WHERE id = 'owner'", emptyArray<String>()).use { if (it.moveToNext()) it.getString(0) else return tasks }
+        // `runMaterialize` in `lib/events/materialize.ts`, without writing anything.
+        val day = WidgetLogic.dayNumber(now)
+        val fromEvents = mutableListOf<Task>()
+        val owner = data.db.rawQuery("SELECT value FROM device_state WHERE id = 'owner'", emptyArray<String>()).use { if (it.moveToNext()) it.getString(0) else null }
         val sql = "SELECT id, content FROM blocks WHERE page_id = ? AND type = 'event' AND deleted_at IS NULL"
-        data.db.rawQuery(sql, arrayOf(EventLogic.page(owner))).use { rows ->
+        if (owner != null) data.db.rawQuery(sql, arrayOf(EventLogic.page(owner))).use { rows ->
             while (rows.moveToNext()) {
                 val content = try {
                     JSONObject(rows.getString(1) ?: "{}")
                 } catch (e: JSONException) {
                     continue
                 }
-                tasks += fromEvent(data, rows.getString(0), content, today, now, ticks)
+                fromEvents += fromEvent(data, rows.getString(0), content, day, now, ticks)
             }
         }
-        return tasks
+
+        return WidgetLogic.withTicks(data.today(now) + fromEvents, WidgetActions.ticks(context))
+            // Ticked on an earlier day, and only waiting to be saved.
+            .filter { !it.done || (ticks[it.id] ?: today) >= today }
     }
 
     private fun fromEvent(data: WidgetData, id: String, content: JSONObject, today: Long, now: Calendar, ticks: Map<String, Long>): List<Task> {
@@ -43,7 +41,12 @@ internal object TodayTasks {
         val daysBefore = (content.opt("daysBefore") as? Number)?.toInt()?.takeIf { it >= 0 } ?: 3
         val lastTask = content.text("lastTaskId")
         var lastKey: String? = content.text("lastMaterializedKey").ifEmpty { null }
-        var last = if (schedule.freq == "interval") lastLogged(data, content.text("subjectId").ifEmpty { id }) else null
+        var last: Long? = null
+        if (schedule.freq == "interval") {
+            val sql = "SELECT CAST(strftime('%s', MAX(json_extract(content, '$.at'))) AS INTEGER) FROM blocks" +
+                " WHERE type = 'occurrence' AND deleted_at IS NULL AND json_extract(content, '$.subjectId') = ?"
+            last = data.db.rawQuery(sql, arrayOf(content.text("subjectId").ifEmpty { id })).use { if (it.moveToNext() && !it.isNull(0)) localDay(it.getLong(0) * 1000) else null }
+        }
 
         if (lastTask.isNotEmpty()) {
             val finished = ticks[lastTask] ?: data.finishedAt(lastTask)
@@ -67,12 +70,6 @@ internal object TodayTasks {
             lastKey = key
             last = localDay(ticked)
         }
-    }
-
-    private fun lastLogged(data: WidgetData, subject: String): Long? {
-        val sql = "SELECT CAST(strftime('%s', MAX(json_extract(content, '$.at'))) AS INTEGER) FROM blocks" +
-            " WHERE type = 'occurrence' AND deleted_at IS NULL AND json_extract(content, '$.subjectId') = ?"
-        return data.db.rawQuery(sql, arrayOf(subject)).use { if (it.moveToNext() && !it.isNull(0)) localDay(it.getLong(0) * 1000) else null }
     }
 
     private fun localDay(at: Long) = WidgetLogic.dayNumber(Calendar.getInstance().apply { timeInMillis = at })

@@ -16,7 +16,6 @@
 
 import type { Extensions, Node as TiptapNode } from "@tiptap/core";
 import { ReactNodeViewRenderer } from "@tiptap/react";
-import Blockquote from "@tiptap/extension-blockquote";
 import Bold from "@tiptap/extension-bold";
 import Code from "@tiptap/extension-code";
 import Dropcursor from "@tiptap/extension-dropcursor";
@@ -33,10 +32,10 @@ import TableHeader from "@tiptap/extension-table-header";
 import TableRow from "@tiptap/extension-table-row";
 import Text from "@tiptap/extension-text";
 
+import { CalloutQuote, TextColor, TextHighlight } from "@/components/notes/NoteBlockEditorInk";
 import { BlockColor } from "@/components/notes/NoteBlockEditorColor";
 import {
   BlockColorShortcut,
-  LinkOpenControls,
   MarkdownLink,
   NotesArrowReplacement,
   NotesHorizontalRule,
@@ -49,6 +48,7 @@ import { DateTokenNode } from "@/components/notes/DateTokenNode";
 import { EntityRefNode } from "@/components/links/EntityRefNode";
 import { NoteImageView } from "@/components/notes/editor/NoteImageView";
 import { QueryBlock } from "@/components/notes/editor/QueryBlockNode";
+import { TaskEmbedNode } from "@/components/notes/editor/TaskEmbedNode";
 import { TaskLine } from "@/components/notes/editor/TaskLineNode";
 import { createBlockNodeView } from "@/components/notes/editor/blockNodeViewDom";
 import { LinkEmbedNode } from "@/components/notes/editor/LinkEmbedNode";
@@ -87,7 +87,7 @@ export function buildSharedExtensions(codeBlock: TiptapNode): Extensions {
     // Containers whose default content targets the "block" group must instead
     // hold `blockContent` — the group content nodes were regrouped into — or
     // they hold no valid children and structural ops (canSplit) throw.
-    asBlockContent(Blockquote.extend({ content: `${BLOCK_CONTENT_GROUP}+` })),
+    asBlockContent(CalloutQuote.extend({ content: `${BLOCK_CONTENT_GROUP}+` })),
     asBlockContent(codeBlock),
     // The image NodeView resolves stored files, so it's attached here rather than
     // on the node itself — the node stays importable without pulling in the db.
@@ -104,12 +104,15 @@ export function buildSharedExtensions(codeBlock: TiptapNode): Extensions {
     TaskLine,
     QueryBlock,
     LinkEmbedNode,
+    TaskEmbedNode,
 
     // Inline nodes / marks / table + task children — unchanged.
     Text,
     Bold,
     Italic,
     Strike,
+    TextColor,
+    TextHighlight,
     Code,
     HardBreak,
     MathInline,
@@ -122,7 +125,6 @@ export function buildSharedExtensions(codeBlock: TiptapNode): Extensions {
     // Cross-cutting behavior.
     BlockColor,
     MarkdownLink,
-    LinkOpenControls,
     NotesArrowReplacement,
     TaskShortcut,
     BlockColorShortcut,

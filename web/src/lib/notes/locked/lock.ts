@@ -87,7 +87,7 @@ export async function lockNote(pageId: string, key: NoteKey, database: Database 
       const fileIds = before.files.map((file) => file.id);
       await scrubQueue(pageId, blockIds, fileIds, tx);
       await insertSealedItem(sealed, [], tx);
-      await tx.execute("UPDATE pages SET properties = ?, updated_at = " + SQL_UTC_NOW_EXPRESSION + " WHERE id = ?", [JSON.stringify({ ...visible, locked: true }), pageId]);
+      await tx.execute("UPDATE pages SET properties = ?, updated_at = " + SQL_UTC_NOW_EXPRESSION + " WHERE id = ?", [JSON.stringify({ ...visible, encrypted: true }), pageId]);
       await tx.execute(`DELETE FROM edges WHERE source_block_id IN (${list(blockIds)})`, blockIds);
       await tx.execute(`DELETE FROM attachments WHERE id IN (${list(fileIds)})`, fileIds);
       await tx.execute(`DELETE FROM blocks WHERE id IN (${list(blockIds)})`, blockIds);
@@ -190,7 +190,7 @@ export async function removeLock(note: LockedNote, database: Database = db): Pro
       const sealed = await tx.getAll<{ id: string }>("SELECT id FROM encrypted_items WHERE item_type = ? AND item_id = ?", [NOTE_ITEM, pageId]);
       // Everything encrypted is deleted below, so nothing may be there that isn't in `content`.
       if (sealed.some((row) => !rowIds.includes(row.id)) || note.isDirty || JSON.stringify(note.getContent()) !== JSON.stringify(content)) throw new LockProblem(CHANGED);
-      const visible: Record<string, JsonValue | undefined> = { ...splitProperties(parsePageProperties(page.properties)).visible, locked: undefined };
+      const visible: Record<string, JsonValue | undefined> = { ...splitProperties(parsePageProperties(page.properties)).visible, encrypted: undefined };
       await tx.execute("UPDATE pages SET properties = ?, updated_at = " + SQL_UTC_NOW_EXPRESSION + " WHERE id = ?", [JSON.stringify({ ...properties, ...visible }), pageId]);
       for (const block of parentsFirst(blocks)) {
         await tx.execute(

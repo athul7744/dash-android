@@ -177,7 +177,7 @@ it("moves text put back by an older Dash in once, though both devices do it", as
   await untilQuiet(notes);
   expect(linesOf(notes[0])).toEqual(["one", "two", "  inside two", "Written while this note was locked", "Summary: By an old Dash", "old outer", "  old inner"]);
   expect(notes[1].getContent()).toEqual(notes[0].getContent());
-  expect([count(server, "blocks"), properties(server)]).toEqual([0, { emoji: "🌵", locked: true }]);
+  expect([count(server, "blocks"), properties(server)]).toEqual([0, { emoji: "🌵", encrypted: true }]);
 });
 
 it("keeps both when two devices lock the same note apart", async () => {

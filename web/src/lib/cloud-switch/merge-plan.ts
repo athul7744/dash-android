@@ -95,7 +95,7 @@ function systemPage(page: Row): { kind: SystemPageKind; key: string } | null {
   return typeof kind === "string" && typeof key === "string" ? { kind: kind as SystemPageKind, key } : null;
 }
 
-const isLocked = (page: Row) => parse(page.properties).locked === true;
+const isLocked = (page: Row) => parse(page.properties).encrypted === true;
 
 function parseRank(rank: string): LexoRank {
   try {
@@ -311,7 +311,7 @@ export function planMerge(device: DeviceRows, account: AccountRows, ids: { from:
     if (!known || !encryptedIds.has(page.id) || systemPage(page) || (isLocked(page) && isLocked(known))) continue;
     const at = kept.pages.indexOf(page);
     const [stays, other] = at < 0 ? [known, page] : [page, known];
-    const properties = JSON.stringify({ ...parse(other.properties), ...parse(stays.properties), locked: true });
+    const properties = JSON.stringify({ ...parse(other.properties), ...parse(stays.properties), encrypted: true });
     if (at >= 0) kept.pages.splice(at, 1);
     kept.pages.push({ ...stays, properties });
     standIns.pages.delete(known.id);

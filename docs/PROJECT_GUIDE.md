@@ -38,7 +38,7 @@ All of it is Kotlin. The Gradle files stay in Groovy, because `cap sync` writes 
 
 ## Icon and Start Screen
 
-The icon is Dash's (`web/public/icon.svg`): white on `#2f5be0`. `drawable/ic_launcher_foreground.xml` holds the glyph, also used for Android's themed icons. The PNGs in `mipmap-*` are for Android 7. The start screen shows the icon on the page's color.
+The icon is Dash's (`web/public/icon.svg`): four outlined tiles that make a D, white on blue. `web/scripts/generate-app-icon.mjs` writes every copy: the launcher's layers, the notification glyph, the PNGs in `mipmap-*` for Android 7, and the web's icons. `drawable/ic_launcher_foreground.xml` holds the glyph, also used for Android's themed icons. The start screen shows the icon on the page's color.
 
 ## Build Types
 

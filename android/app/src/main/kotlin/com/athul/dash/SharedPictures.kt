@@ -100,7 +100,9 @@ internal object SharedPictures {
         if (!type.startsWith("image/")) return null
         val bytes = resolver.openInputStream(uri)?.use { from -> file.outputStream().use { to -> copy(from, to) } } ?: return null
         if (bytes == 0 || bytes > READ_BYTES) return null
-        val name = name(resolver, uri) ?: "picture"
+        val name = resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
+            if (it.moveToFirst() && !it.isNull(0)) it.getString(0)?.take(200)?.ifBlank { null } else null
+        } ?: "picture"
         if (!mustConvert(type, bytes)) return Picture(file, name, type)
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return null
         val bitmap = ImageDecoder.decodeBitmap(ImageDecoder.createSource(file)) { decoder, info, _ ->
@@ -112,6 +114,8 @@ internal object SharedPictures {
             }
         }
         file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, 88, it) }
+        // Up to 64 MB each, and ten may follow one another.
+        bitmap.recycle()
         return Picture(file, name.substringBeforeLast('.') + ".jpg", "image/jpeg")
     }
 
@@ -130,9 +134,4 @@ internal object SharedPictures {
 
     /** The web view can't draw a HEIC, and the web app won't store a large file. */
     fun mustConvert(type: String, bytes: Int) = type == "image/heic" || type == "image/heif" || bytes > STORED_BYTES
-
-    private fun name(resolver: ContentResolver, uri: Uri): String? =
-        resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
-            if (it.moveToFirst() && !it.isNull(0)) it.getString(0)?.take(200)?.ifBlank { null } else null
-        }
 }

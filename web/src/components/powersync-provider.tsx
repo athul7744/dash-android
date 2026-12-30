@@ -8,6 +8,9 @@ import { startBackground } from '@/lib/shared/background';
 import { startWidgets } from '@/lib/shared/widget';
 import { AppBootSkeleton } from '@/components/AppBootSkeleton';
 
+/** These add listeners that stay for good, and in development React runs the effect below twice. */
+let started = false;
+
 export function PowerSyncProvider({ children }: { children: React.ReactNode }) {
   const [localReady, setLocalReady] = useState(false);
 
@@ -20,8 +23,11 @@ export function PowerSyncProvider({ children }: { children: React.ReactNode }) {
     initLocal()
       .then(() => {
         setLocalReady(true);
-        startWidgets();
-        startBackground();
+        if (!started) {
+          started = true;
+          startWidgets();
+          startBackground();
+        }
         // Phase 2: Connect to cloud in background — doesn't block UI
         connectCloud().catch((err) =>
           logger.error("PowerSync cloud connect failed:", err)

@@ -36,7 +36,7 @@ async function hasPlainRows(pageId: string): Promise<boolean> {
   const copy = await db.getOptional(
     `SELECT 1 FROM ps_oplog WHERE data IS NOT NULL AND (
        (row_type = 'blocks' AND json_extract(data, '$.page_id') = ?)
-       OR (row_type = 'pages' AND row_id = ? AND NOT coalesce(json_extract(json_extract(data, '$.properties'), '$.locked'), 0)))
+       OR (row_type = 'pages' AND row_id = ? AND NOT coalesce(json_extract(json_extract(data, '$.properties'), '$.encrypted'), 0)))
      LIMIT 1`,
     [pageId, pageId],
   );

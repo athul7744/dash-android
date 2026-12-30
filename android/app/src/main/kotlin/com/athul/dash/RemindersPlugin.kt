@@ -35,8 +35,12 @@ class RemindersPlugin : Plugin() {
             quoteAt = ReminderLogic.parse(call.getString("quoteAt")) ?: old.quoteAt,
         )
         Live.run(null) {
-            Reminders.save(context, new)
-            call.resolve(state())
+            try {
+                Reminders.save(context, new)
+            } finally {
+                // The settings are saved before anything that can fail, and the page waits for an answer.
+                call.resolve(state())
+            }
         }
     }
 

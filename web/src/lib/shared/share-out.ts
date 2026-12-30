@@ -1,7 +1,6 @@
 import { registerPlugin } from "@capacitor/core";
 
 import { stripRefs } from "@/lib/links/tokens";
-import { IS_ANDROID_BUILD } from "@/lib/shared/storage-mode";
 
 /** What Dash gives to other apps and takes from them on Android (`SharePlugin.kt`). */
 interface SharePlugin {
@@ -15,18 +14,6 @@ interface SharePlugin {
 }
 
 export const Share = registerPlugin<SharePlugin>("Share");
-
-export const canShare = () => IS_ANDROID_BUILD || (typeof navigator !== "undefined" && typeof navigator.share === "function");
-
-/** Offers text to another app. Closing the list is not a failure. */
-export async function shareText(item: { title?: string; text: string }): Promise<void> {
-  if (IS_ANDROID_BUILD) return Share.text(item);
-  try {
-    await navigator.share(item);
-  } catch (error) {
-    if ((error as Error).name !== "AbortError") throw error;
-  }
-}
 
 /** A quote as it reads elsewhere: the words, who said them, where they are from. */
 export function quoteAsText({ text, author, link }: { text: string; author: string; link: string }): string {

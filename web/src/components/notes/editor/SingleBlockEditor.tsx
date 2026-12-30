@@ -14,7 +14,7 @@
  * chrome (undo/redo buttons) can drive the one native history timeline.
  */
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 import type { Editor, Extensions } from "@tiptap/core";
 import { EditorContent } from "@tiptap/react";
 
@@ -24,6 +24,7 @@ import type { BlockPersisterConfig } from "@/lib/notes/editor/block-persister";
 
 import { useSingleBlockEditor, type SingleBlockEditorHandlers } from "./useSingleBlockEditor";
 import { BlockMenuLayer } from "./BlockMenuLayer";
+import { LinkMenuLayer } from "./LinkMenuLayer";
 import { TableToolbarLayer } from "./TableToolbarLayer";
 import { SlashMenuLayer } from "./SlashMenuLayer";
 import type { SlashScope } from "@/components/notes/NoteBlockEditorSlash";
@@ -44,6 +45,7 @@ export function SingleBlockEditor({
   deleteWhenEmpty,
   loadingFallback,
   animateEntrance = true,
+  isLocked = false,
   extensions,
   save,
 }: {
@@ -69,6 +71,8 @@ export function SingleBlockEditor({
   /** Fade/slide the editor in on mount. Off for the journal, whose day-switching
    * remounts the editor constantly — the entrance would read as a jerky blink. */
   animateEntrance?: boolean;
+  /** Read only, for a note its owner locked. */
+  isLocked?: boolean;
   /**
    * The editor's schema. Passed in rather than imported so a route only ships the
    * list it needs — the journal's leaves out syntax highlighting.
@@ -83,7 +87,7 @@ export function SingleBlockEditor({
   if (!givenBlocks && own.isLoading) {
     return <div className={SURFACE_CLASS}>{loadingFallback ?? <NotesEditorBodySkeleton />}</div>;
   }
-  return <SingleBlockEditorInner key={pageId} pageId={pageId} blocks={blocks} handlers={handlers} onEditorChange={onEditorChange} autoFocus={autoFocus} enableSlash={enableSlash} slashScope={slashScope} debounceMs={debounceMs} ensurePage={ensurePage} deleteWhenEmpty={deleteWhenEmpty} animateEntrance={animateEntrance} extensions={extensions} save={save} />;
+  return <SingleBlockEditorInner key={pageId} pageId={pageId} blocks={blocks} handlers={handlers} onEditorChange={onEditorChange} autoFocus={autoFocus} enableSlash={enableSlash} slashScope={slashScope} debounceMs={debounceMs} ensurePage={ensurePage} deleteWhenEmpty={deleteWhenEmpty} animateEntrance={animateEntrance} isLocked={isLocked} extensions={extensions} save={save} />;
 }
 
 function SingleBlockEditorInner({
@@ -98,6 +102,7 @@ function SingleBlockEditorInner({
   ensurePage,
   deleteWhenEmpty,
   animateEntrance,
+  isLocked,
   extensions,
   save,
 }: {
@@ -112,6 +117,7 @@ function SingleBlockEditorInner({
   ensurePage?: () => Promise<void>;
   deleteWhenEmpty?: boolean;
   animateEntrance: boolean;
+  isLocked: boolean;
   extensions: Extensions;
   save?: BlockPersisterConfig["save"];
 }) {
@@ -123,6 +129,11 @@ function SingleBlockEditorInner({
     return () => onEditorChange?.(null);
   }, [editor, onEditorChange]);
 
+  // Before the note is painted, so a locked one never takes a tap meant for scrolling.
+  useLayoutEffect(() => {
+    editor?.setEditable(!isLocked, false);
+  }, [editor, isLocked]);
+
   // The entrance animation applies a transform; keep it on an inner wrapper so
   // it never becomes the containing block for the `fixed`-positioned block menu.
   return (
@@ -130,10 +141,11 @@ function SingleBlockEditorInner({
       <div className={animateEntrance ? "animate-fade-slide-in" : undefined}>
         <EditorContent editor={editor} />
       </div>
-      <BlockMenuLayer editor={editor} />
-      <TableToolbarLayer editor={editor} containerRef={surfaceRef} />
-      {enableSlash ? <SlashMenuLayer editor={editor} containerRef={surfaceRef} scope={slashScope} /> : null}
-      <RefMenuLayer editor={editor} excludeId={pageId} />
+      {isLocked ? null : <BlockMenuLayer editor={editor} />}
+      <LinkMenuLayer editor={editor} containerRef={surfaceRef} />
+      {isLocked ? null : <TableToolbarLayer editor={editor} containerRef={surfaceRef} />}
+      {enableSlash && !isLocked ? <SlashMenuLayer editor={editor} containerRef={surfaceRef} scope={slashScope} /> : null}
+      {isLocked ? null : <RefMenuLayer editor={editor} excludeId={pageId} />}
     </div>
   );
 }

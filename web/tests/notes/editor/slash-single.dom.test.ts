@@ -14,7 +14,7 @@ import { TextSelection } from "@tiptap/pm/state";
 import { buildNoteEditorExtensions } from "@/lib/notes/editor/extensions";
 import { assembleDoc, decomposeDoc, type BlockDocumentRow } from "@/lib/notes/editor/block-document";
 import { getSlashContext, applySlashCommand } from "@/lib/notes/editor/slash-single";
-import { slashCommands, querySlashCommand, colorSlashCommands, dateSlashCommands } from "@/components/notes/NoteBlockEditorSlash";
+import { embedTaskCommand, slashCommands, querySlashCommand, colorSlashCommands, dateSlashCommands } from "@/components/notes/NoteBlockEditorSlash";
 import { serializeNoteDocument } from "@/lib/notes/notes-content";
 
 vi.mock("@/lib/powersync/db", () => ({ db: { execute: vi.fn(), writeTransaction: vi.fn() } }));
@@ -69,6 +69,35 @@ describe("slash-single", () => {
     for (const text of ["and/or", "https://a.com/x", "1 / 2", "/usr/bin"]) expect(at(p(text)), text).toBeNull();
     expect(at({ type: "paragraph", content: [{ type: "text", text: "cd /usr", marks: [{ type: "code" }] }] })).toBeNull();
     expect(at({ ...p("cd /usr"), type: "codeBlock" })).toBeNull();
+  });
+
+  it("puts the chosen task in the note, with a line to go on from", () => {
+    const editor = makeEditor([twoBlocks[0]]);
+    cursorInFirstBlock(editor);
+    editor.commands.insertContent("/task");
+    const command = slashCommands.find((c) => c.id === "task")!;
+    applySlashCommand(editor, embedTaskCommand(command, { id: "t1", title: "Buy rope" }), getSlashContext(editor)!);
+    expect(editor.state.doc.children.map((block) => block.firstChild!.type.name)).toEqual(["taskEmbed", "paragraph"]);
+    expect(editor.state.doc.firstChild!.firstChild!.attrs).toEqual({ taskId: "t1", label: "Buy rope" });
+    expect(editor.state.selection.$head.parent.type.name).toBe("paragraph");
+    editor.destroy();
+  });
+
+  it("leaves the note alone when its text moved while a picker was open", () => {
+    const editor = makeEditor([twoBlocks[1], { ...twoBlocks[0], sort_rank: RANK_1 + "1" }]);
+    editor.commands.setTextSelection(editor.state.doc.content.size - 2);
+    editor.commands.insertContent("/task");
+    const ctx = getSlashContext(editor)!;
+    const command = embedTaskCommand(slashCommands.find((c) => c.id === "task")!, { id: "t1", title: "Buy rope" });
+    // As a change from another device does: the line above grows.
+    editor.view.dispatch(editor.state.tr.insertText("so ", 2));
+    const before = editor.getJSON();
+    expect(applySlashCommand(editor, command, ctx)).toBe(false);
+    expect(editor.getJSON()).toEqual(before);
+    expect(applySlashCommand(editor, command, getSlashContext(editor)!)).toBe(true);
+    expect(editor.state.doc.children.map((block) => block.firstChild!.type.name)).toEqual(["paragraph", "taskEmbed", "paragraph"]);
+    editor.destroy();
+    expect(applySlashCommand(editor, command, ctx)).toBe(false);
   });
 
   it("converts the current block to a heading without touching siblings", () => {

@@ -20,13 +20,23 @@ class MainActivity : BridgeActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         // Before this page opens the database.
         Background.giveWay()
-        alive = true
+        open++
         registerPlugins(PLUGINS)
         super.onCreate(savedInstanceState)
         val fresh = savedInstanceState == null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0
         route(bridge, if (fresh) wantedRoute(intent) else null)
         created = true
-        onBackPressedDispatcher.addCallback(this) { goBack() }
+        // Closes what is open on the page, else goes to the previous screen, else leaves Dash running behind.
+        onBackPressedDispatcher.addCallback(this) {
+            val page = bridge.webView
+            page.evaluateJavascript("window.dashBack ? window.dashBack() : false") { closed ->
+                when {
+                    closed == "true" -> Unit
+                    page.canGoBack() -> page.goBack()
+                    else -> moveTaskToBack(true)
+                }
+            }
+        }
     }
 
     override fun onDestroy() {
@@ -35,19 +45,7 @@ class MainActivity : BridgeActivity() {
         bridge.webView.destroy()
         Background.closeDatabase(bridge)
         super.onDestroy()
-        alive = false
-    }
-
-    /** Closes what is open on the page, else goes to the previous screen, else leaves Dash running behind. */
-    private fun goBack() {
-        val page = bridge.webView
-        page.evaluateJavascript("window.dashBack ? window.dashBack() : false") { closed ->
-            when {
-                closed == "true" -> Unit
-                page.canGoBack() -> page.goBack()
-                else -> moveTaskToBack(true)
-            }
-        }
+        open--
     }
 
     /** Has the page save edits still in memory now. It learns that it is hidden about a second later, and the widgets would lag. */
@@ -66,12 +64,9 @@ class MainActivity : BridgeActivity() {
         (bridge.getPlugin("DashWidget").instance as DashWidgetPlugin).open(route)
     }
 
-    /** The screen a widget or a share from another app asks for, if any. */
-    private fun wantedRoute(intent: Intent) = Share.route(this, intent) ?: widgetRoute(intent)
-
-    /** Where a widget asked to go. Any app can start this activity, so only known routes count. */
-    private fun widgetRoute(intent: Intent) =
-        intent.data?.takeIf { it.scheme == "dash-widget" }?.schemeSpecificPart?.takeIf { it in WIDGET_ROUTES }
+    /** The screen a widget or a share from another app asks for, if any. Any app can start this activity, so only known routes count. */
+    private fun wantedRoute(intent: Intent) =
+        Share.route(this, intent) ?: intent.data?.takeIf { it.scheme == "dash-widget" }?.schemeSpecificPart?.takeIf { it in WIDGET_ROUTES }
 
     private class RoutedClient(bridge: Bridge) : BridgeWebViewClient(bridge) {
 
@@ -102,8 +97,10 @@ class MainActivity : BridgeActivity() {
         )
 
         /** Dash has a page of its own, on screen or behind. */
-        var alive = false
-            private set
+        val alive get() = open > 0
+
+        /** Counted, since a new screen may open before the old one is gone. */
+        private var open = 0
 
         private val WIDGET_ROUTES = setOf(
             "/?capture=1",

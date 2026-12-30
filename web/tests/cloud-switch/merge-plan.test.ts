@@ -246,7 +246,7 @@ describe("planMerge", () => {
     const bytes = (n: number) => Buffer.from(Uint8Array.from({ length: n }, (_, i) => (i * 7) % 256)).toString("base64");
     const aKey = (n: string, extra = {}) => ({ id: n, purpose: "notes", wrapped_key: "b2xk", kdf: '{"salt":"c2FsdA=="}', version: 1, ...extra });
     const item = (n: string, pageId: string, keyId: string, extra = {}) => ({ id: n, item_type: "note", item_id: pageId, key_id: keyId, version: 1, data: bytes(48), ...extra });
-    const locked = '{"locked":true}';
+    const locked = '{"encrypted":true}';
 
     it("moves keys and text to the account without changing a byte, while other ids change", () => {
       const data = bytes(3 * 256 * 40); // every base64 character, but never a dash, so nothing in it looks like an id
@@ -297,7 +297,7 @@ describe("planMerge", () => {
 
     describe.each(["account", "device"] as const)("a note locked on one side only, when the %s wins", (winner) => {
       const plainPage = { id: id(1), title: "Plain", properties: '{"summary":"Short","favorite":true}' };
-      const lockedPage = { id: id(1), title: "Locked", properties: '{"locked":true,"favorite":false}' };
+      const lockedPage = { id: id(1), title: "Locked", properties: '{"encrypted":true,"favorite":false}' };
       const block = { id: id(2), page_id: id(1), type: "text", content: '{"content":["hi"]}', sort_rank: rank };
       const text = item(id(3), id(1), id(4));
 
@@ -305,7 +305,7 @@ describe("planMerge", () => {
         const { rows, standIns } = plan(device({ pages: [lockedPage], encryption_keys: [aKey(id(4))], encrypted_items: [text] }), account({ pages: [plainPage], blocks: [block] }), winner);
         expect(rows.encrypted_items.map((r) => r.id)).toEqual([id(3)]);
         expect(rows.pages.map((p) => p.title)).toEqual([winner === "account" ? "Plain" : "Locked"]);
-        expect(JSON.parse(String(rows.pages[0].properties))).toEqual({ locked: true, summary: "Short", favorite: winner === "account" });
+        expect(JSON.parse(String(rows.pages[0].properties))).toEqual({ encrypted: true, summary: "Short", favorite: winner === "account" });
         expect(rows.pages[0].user_id).toBe(ACCOUNT);
         expect(standIns.pages).toEqual([]);
       });
@@ -314,7 +314,7 @@ describe("planMerge", () => {
         const { rows, standIns } = plan(device({ pages: [plainPage], blocks: [block] }), account({ pages: [lockedPage], encryption_keys: [aKey(id(4))], encrypted_items: [text] }), winner);
         expect(rows.blocks.map((r) => r.id)).toEqual([id(2)]);
         expect(rows.pages.map((p) => p.title)).toEqual([winner === "account" ? "Locked" : "Plain"]);
-        expect(JSON.parse(String(rows.pages[0].properties))).toEqual({ locked: true, summary: "Short", favorite: winner === "device" });
+        expect(JSON.parse(String(rows.pages[0].properties))).toEqual({ encrypted: true, summary: "Short", favorite: winner === "device" });
         // Openable before the first download.
         expect([standIns.encrypted_items[0].id, standIns.encryption_keys[0].id]).toEqual([id(3), id(4)]);
         expect(rows.encrypted_items).toEqual([]);

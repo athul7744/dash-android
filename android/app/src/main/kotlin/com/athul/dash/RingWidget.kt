@@ -45,7 +45,7 @@ internal class RingWidget : DashWidget() {
     }
 
     /** An activity that was deleted keeps its hours but has no colour. */
-    private fun colorOf(colors: Map<String?, String>, activity: String) = Palette.fill(colors[activity])
+    private fun colorOf(colors: Map<String?, String>, activity: String) = Palette.color(colors[activity])
 
     private fun draw(hours: Array<String?>, colors: Map<String?, String>, now: Calendar, empty: Int, dot: Int, page: Int): Bitmap {
         val bitmap = Bitmap.createBitmap(PIXELS, PIXELS, Bitmap.Config.ARGB_8888)

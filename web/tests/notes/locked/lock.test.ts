@@ -108,7 +108,7 @@ describe("lockNote", () => {
 
     // What stays readable.
     expect(db().all("SELECT title, folder_id FROM pages WHERE id = ?", [PAGE])).toEqual([{ title: "Holiday in May", folder_id: "folder-1" }]);
-    expect(properties(db())).toEqual({ emoji: "🌴", favorite: true, locked: true });
+    expect(properties(db())).toEqual({ emoji: "🌴", favorite: true, encrypted: true });
     expect(count(db(), "entity_tags")).toBe(1);
     expect(db().all("SELECT title, body FROM search_index WHERE entity_id = ?", [PAGE])).toEqual([{ title: "Holiday in May", body: "" }]);
     expect(db().all("SELECT id FROM blocks")).toEqual([{ id: "other" }]);

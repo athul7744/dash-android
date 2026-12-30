@@ -28,6 +28,7 @@ export function NotesEditorContent({
   foot,
   locked,
   onOtherPassword,
+  isLocked,
   ...head
 }: Omit<NoteHeadProps, "hasBanner" | "bannerSlot"> & {
   pageId: string;
@@ -55,7 +56,7 @@ export function NotesEditorContent({
   return (
     <article className="note-sheet note-arrive min-w-0">
       <div className="max-sm:px-3.5">
-        <NotePageBanner {...banner} />
+        <NotePageBanner {...banner} isLocked={isLocked} />
       </div>
       <div className="px-5 sm:px-0">
         {locked?.note.partProblem ? (
@@ -70,8 +71,8 @@ export function NotesEditorContent({
             ) : null}
           </div>
         ) : null}
-        <NoteHead {...head} hasBanner={hasBanner} bannerSlot={<AddBannerChip {...banner} />} />
-        <NotePageProperties pageId={pageId} pageProperties={pageProperties} />
+        <NoteHead {...head} isLocked={isLocked} hasBanner={hasBanner} bannerSlot={<AddBannerChip {...banner} />} />
+        <NotePageProperties pageId={pageId} pageProperties={pageProperties} isLocked={isLocked} />
         <SingleBlockEditor
           pageId={pageId}
           blocks={blocks}
@@ -79,6 +80,7 @@ export function NotesEditorContent({
           animateEntrance={false}
           handlers={{ notePageTitles, notePageEmojiByTitle, onOpenPageReference, onPeekPageReference }}
           onEditorChange={onSingleEditorChange}
+          isLocked={isLocked}
           extensions={extensions}
           save={locked?.note.saveBlocks}
         />

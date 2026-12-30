@@ -203,7 +203,7 @@ export class LockedNote {
     const movable = blocks.filter(({ id }) => !files.some((file) => file.block_id === id && !sealed.some(({ from }) => from.id === file.id)));
     const added = addOtherText(content, { id: this.pageId, heading: "Written while this note was locked", blocks, properties: hidden, files: sealed.map(({ file }) => file) });
     // Such a block stays behind without being anything new.
-    if (movable.length === 0 && Object.keys(hidden).length === 0 && sealed.length === 0 && visible.locked === true && saysTheSame(content, added)) return null;
+    if (movable.length === 0 && Object.keys(hidden).length === 0 && sealed.length === 0 && visible.encrypted === true && saysTheSame(content, added)) return null;
 
     // The whole note: a block that came in before its file did names it too.
     const renamed = renameFiles(added, new Map(sealed.map(({ from, file }) => [from.id, file.id])));
@@ -358,7 +358,7 @@ export class LockedNote {
           }
           const [page] = await tx.getAll<{ properties: string | null }>("SELECT properties FROM pages WHERE id = ?", [this.pageId]);
           const left = Object.entries(parsePageProperties(page?.properties)).filter(([key, value]) => JSON.stringify(plain.properties[key]) !== JSON.stringify(value));
-          await tx.execute("UPDATE pages SET properties = ? WHERE id = ?", [JSON.stringify({ ...Object.fromEntries(left), locked: true }), this.pageId]);
+          await tx.execute("UPDATE pages SET properties = ? WHERE id = ?", [JSON.stringify({ ...Object.fromEntries(left), encrypted: true }), this.pageId]);
           for (const { stored } of plain.files) await insertAttachmentRow(stored, tx);
         }
         await tx.execute(`UPDATE pages SET updated_at = ${SQL_UTC_NOW_EXPRESSION} WHERE id = ?`, [this.pageId]);

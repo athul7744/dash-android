@@ -25,7 +25,7 @@ internal class MoodWidget : DashWidget() {
             // The date travels with the tap: a widget can still show yesterday just after midnight.
             val what = Uri.Builder().scheme("mood").opaquePart("$today/${if (picked) "clear" else mood.value}").build()
             val item = views(context, R.layout.widget_mood_item).apply {
-                setInt(R.id.mood_dot, "setColorFilter", Palette.bright(mood.color))
+                setInt(R.id.mood_dot, "setColorFilter", Palette.color(mood.color))
                 setInt(R.id.mood_dot, "setImageAlpha", if (score == null || picked) 255 else 90)
                 show(R.id.mood_check, picked)
                 show(R.id.mood_label, labels)

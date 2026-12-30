@@ -25,6 +25,7 @@ import type { NoteBlockRow } from "@/hooks/use-notes";
 import { useToast } from "@/components/toast/ToastProvider";
 import { db } from "@/lib/powersync/db";
 import { SQL_UTC_NOW_EXPRESSION } from "@/lib/shared/debounced-update";
+import { logger } from "@/lib/shared/logger";
 
 import { assembleDoc, type BlockDocumentRow } from "@/lib/notes/editor/block-document";
 import { BlockDocumentPersister, type BlockPersisterConfig } from "@/lib/notes/editor/block-persister";
@@ -43,16 +44,6 @@ export type SingleBlockEditorHandlers = {
   onOpenPageReference?: (title: string) => void;
   onPeekPageReference?: (title: string, rect: DOMRect) => void;
 };
-
-function toBlockDocumentRow(block: NoteBlockRow): BlockDocumentRow {
-  return {
-    id: block.id,
-    parent_block_id: block.parent_block_id ?? null,
-    sort_rank: block.sort_rank ?? "",
-    type: block.type ?? "text",
-    content: block.content ?? "{}",
-  };
-}
 
 export function useSingleBlockEditor({
   pageId,
@@ -77,7 +68,17 @@ export function useSingleBlockEditor({
   save?: BlockPersisterConfig["save"];
 }): Editor | null {
   const { toast } = useToast();
-  const rows = useMemo(() => blocks.map(toBlockDocumentRow), [blocks]);
+  const rows = useMemo(
+    () =>
+      blocks.map((block): BlockDocumentRow => ({
+        id: block.id,
+        parent_block_id: block.parent_block_id ?? null,
+        sort_rank: block.sort_rank ?? "",
+        type: block.type ?? "text",
+        content: block.content ?? "{}",
+      })),
+    [blocks],
+  );
 
   const liveRowsRef = useRef(rows);
   const editorRef = useRef<Editor | null>(null);
@@ -131,6 +132,9 @@ export function useSingleBlockEditor({
     extensions,
     content: initialContent,
     editorProps: {
+      // A note pins the heading of the part being read over its top edge.
+      scrollThreshold: { top: 48, right: 0, bottom: 0, left: 0 },
+      scrollMargin: { top: 56, right: 5, bottom: 5, left: 5 },
       attributes: {
         // pl-7 keeps root-block grips (positioned in the left margin) within the
         // reading column instead of off the viewport edge.
@@ -226,6 +230,17 @@ export function useSingleBlockEditor({
       handleDOMEvents: {
         mousedown(view, event) {
           const target = event.target;
+          if (!(target instanceof Element)) return false;
+          const card = target.closest(".note-query-block, .note-link-embed, .note-task-embed");
+          if (card) {
+            // ProseMirror would select the card and focus the note, which brings up the keyboard.
+            // A control in it has its own press, and a finger on the rest of it types nothing.
+            const control = target.closest('button, a, input, textarea, label, [role="button"], [contenteditable="true"]');
+            if (control && card.contains(control)) return true;
+            if (!window.matchMedia("(pointer: coarse)").matches) return false;
+            event.preventDefault();
+            return true;
+          }
           if (!(target instanceof HTMLElement)) return false;
           // Suppress caret placement inside a live [[ref]] so the click opens it.
           if (resolveRef(view, target)) event.preventDefault();
@@ -312,7 +327,7 @@ export function useSingleBlockEditor({
     persisterRef.current = persister;
     hydrate();
     return () => {
-      void persister.flush();
+      persister.flush().catch((error) => logger.error("Failed to save a note on leaving it", error));
       persister.dispose();
       persisterRef.current = null;
     };

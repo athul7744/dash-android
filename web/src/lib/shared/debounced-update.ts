@@ -28,7 +28,6 @@ interface PendingUpdate {
   fields: Record<string, SQLValue>;
   /** Edits to single keys of JSON columns: by column, then by path. */
   jsonEdits: Record<string, Map<string, JsonEdit>>;
-  debounceMs: number;
   afterFlush?: AfterFlushCallback;
   timer: ReturnType<typeof setTimeout>;
 }
@@ -64,6 +63,8 @@ function areCanonicalJsonStringsEqual(currentValue: string, nextValue: string) {
   return currentCanonical === nextCanonical;
 }
 
+// A field whose values can differ as text and still mean the same, by `table.field`.
+// `flushUpdate` skips the write when they do.
 const sqlValueComparators: Record<string, SQLValueComparator> = {
   'blocks.content': (currentValue, nextValue) => (
     typeof currentValue === 'string'
@@ -77,21 +78,6 @@ const sqlValueComparators: Record<string, SQLValueComparator> = {
   ),
 };
 
-// Any new field-level skip-write equality used by debouncedUpdate/flushUpdate
-// should be added as a table.field entry in sqlValueComparators above.
-function areSQLValuesEqual(table: string, field: string, currentValue: SQLValue, nextValue: SQLValue) {
-  if (currentValue === nextValue) {
-    return true;
-  }
-
-  const comparator = sqlValueComparators[`${table}.${field}`];
-  if (comparator) {
-    return comparator(currentValue, nextValue);
-  }
-
-  return false;
-}
-
 function getPendingUpdateEntries(id: string, table?: string) {
   const entries: Array<[string, PendingUpdate]> = [];
 
@@ -104,19 +90,6 @@ function getPendingUpdateEntries(id: string, table?: string) {
   return entries;
 }
 
-function normalizeDebouncedUpdateOptions(optionsOrDebounceMs?: DebouncedUpdateOptions | number) {
-  if (typeof optionsOrDebounceMs === 'number') {
-    return {
-      debounceMs: optionsOrDebounceMs,
-    };
-  }
-
-  return {
-    afterFlush: optionsOrDebounceMs?.afterFlush,
-    debounceMs: optionsOrDebounceMs?.debounceMs ?? DEBOUNCE_MS,
-  };
-}
-
 export function debouncedUpdate(
   id: string,
   field: string,
@@ -127,20 +100,32 @@ export function debouncedUpdate(
   queueUpdate(id, table, optionsOrDebounceMs).fields[field] = value;
 }
 
+/** Until then an update is written at once. */
+let hurryUntil = 0;
+
+/**
+ * Writes what waits, and for a moment anything that joins late: a note's title is looked
+ * up before it is queued, so it isn't there yet when the app is told to stop.
+ */
+export function flushForPause(): Promise<void> {
+  hurryUntil = Date.now() + 1500;
+  return flushAllUpdates();
+}
+
 function queueUpdate(id: string, table: string, optionsOrDebounceMs: DebouncedUpdateOptions | number): PendingUpdate {
-  const { afterFlush, debounceMs } = normalizeDebouncedUpdateOptions(optionsOrDebounceMs);
+  const { afterFlush, debounceMs = DEBOUNCE_MS }: DebouncedUpdateOptions =
+    typeof optionsOrDebounceMs === 'number' ? { debounceMs: optionsOrDebounceMs } : optionsOrDebounceMs;
   const pendingKey = getPendingUpdateKey(table, id);
-  const timer = setTimeout(() => flushUpdate(id, table), debounceMs);
+  const timer = setTimeout(() => flushUpdate(id, table), Date.now() < hurryUntil ? 0 : debounceMs);
   const existing = pendingUpdates.get(pendingKey);
 
   if (existing) {
-    existing.debounceMs = debounceMs;
     existing.afterFlush = afterFlush ?? existing.afterFlush;
     clearTimeout(existing.timer);
     existing.timer = timer;
     return existing;
   }
-  const pending: PendingUpdate = { id, table, fields: {}, jsonEdits: {}, debounceMs, afterFlush, timer };
+  const pending: PendingUpdate = { id, table, fields: {}, jsonEdits: {}, afterFlush, timer };
   pendingUpdates.set(pendingKey, pending);
   return pending;
 }
@@ -209,7 +194,9 @@ export async function flushUpdate(id: string, table?: string): Promise<void> {
       const row = keys.length > 0
         ? await db.getOptional<Record<string, SQLValue>>(`SELECT ${keys.join(', ')} FROM ${table} WHERE id = ? LIMIT 1`, [pending.id])
         : null;
-      const changed = row ? keys.filter((field) => !areSQLValuesEqual(table, field, row[field], fields[field])) : keys;
+      const changed = row
+        ? keys.filter((field) => row[field] !== fields[field] && !sqlValueComparators[`${table}.${field}`]?.(row[field], fields[field]))
+        : keys;
       if (changed.length > 0) {
         await db.execute(
           `UPDATE ${table} SET ${[...changed.map((field) => `${field} = ?`), ...touch].join(', ')} WHERE id = ?`,
@@ -307,11 +294,6 @@ export function hasPendingWrites(): boolean {
 export async function flushAllUpdates() {
   await flushExecutes();
 
-  const updatePromises: Promise<void>[] = [];
   const pendingIds = new Set(Array.from(pendingUpdates.values(), (pending) => pending.id));
-  for (const id of pendingIds) {
-    updatePromises.push(flushUpdate(id));
-  }
-
-  await Promise.all(updatePromises.filter(Boolean));
+  await Promise.all(Array.from(pendingIds, (id) => flushUpdate(id)));
 }

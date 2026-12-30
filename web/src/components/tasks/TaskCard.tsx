@@ -15,10 +15,11 @@ import { v4 as uuidv4 } from "uuid";
 import { getCurrentUserId } from "@/lib/shared/auth";
 import { useDerivedState } from "@/hooks/use-derived-state";
 import { debouncedUpdate, debouncedExecute, flushUpdate, cancelExecute } from "@/lib/shared/debounced-update";
+import { readDraft, writeDraft } from "@/lib/shared/draft";
 import { cn } from "@/lib/shared/utils";
 import { cancelTaskStateWrite, setTaskState, PRIORITY_COLORS, PRIORITY_LEVELS } from "@/lib/tasks/tasks";
 import { haptic } from "@/lib/shared/haptics";
-import { DONE_COLOR, burst, move, moveEach } from "@/lib/shared/flourish";
+import { move, moveEach, ticked } from "@/lib/shared/flourish";
 import { DrawnCheck } from "@/components/motion/DrawnCheck";
 import { LinkedFrom } from "@/components/links/LinkedFrom";
 import { RefField } from "@/components/links/RefField";
@@ -49,6 +50,8 @@ interface TaskCardProps {
   onNewCancel?: () => void;
   /** The draft's row is written; the list shows it from here on. */
   onNewSaved?: () => void;
+  /** Off inside a note, which is itself one of the links. */
+  showLinks?: boolean;
 }
 
 /** A bare icon control on the card: 36px to look at on a phone, 44px to press. */
@@ -67,8 +70,7 @@ function CheckButton({ done, label, small, onToggle }: { done: boolean; label: s
     <button
       type="button"
       onClick={(event) => {
-        move(event.currentTarget.firstElementChild, done ? "shrink" : "pop");
-        if (!done) burst(event.currentTarget, { color: DONE_COLOR, size: small ? 0.75 : 1 });
+        ticked(event.currentTarget.firstElementChild, !done);
         onToggle();
       }}
       aria-label={`${done ? "Reopen" : "Complete"} ${label}`}
@@ -108,13 +110,17 @@ function SubtaskProgress({ done, total, barRef }: { done: number; total: number;
   );
 }
 
-export function TaskCard({ task, subtasks, tagIds = [], isNew, onNewCancel, onNewSaved }: TaskCardProps) {
+export function TaskCard({ task, subtasks, tagIds = [], isNew, onNewCancel, onNewSaved, showLinks = true }: TaskCardProps) {
   const db = usePowerSync();
   const persistedTaskState = task.state ?? "pending";
   // Local, editable copies of the persisted fields; each re-syncs when its prop
   // changes (adjust-during-render, so no setState-in-effect). Local edits win
   // until the saved value changes.
   const [title, setTitle] = useDerivedState(task.title, (t) => t || "");
+  // A new task cut short by the app being ended. Not over what is typed meanwhile.
+  React.useEffect(() => {
+    if (isNew) void readDraft("task").then((draft) => draft && setTitle((typed) => typed || draft));
+  }, [isNew, setTitle]);
   const [priority, setPriority] = useDerivedState(task.priority, asTaskPriority);
   const [link, setLink] = useDerivedState(task.link, (l) => l || "");
   const [dueDate, setDueDate] = useDerivedState(task.due_date, (d) => (d ? new Date(d) : undefined));
@@ -205,9 +211,14 @@ export function TaskCard({ task, subtasks, tagIds = [], isNew, onNewCancel, onNe
     setTaskState(record.id, nextState);
   }, []);
 
+  const cancelNew = () => {
+    writeDraft("task", "");
+    onNewCancel?.();
+  };
+
   const handleSaveNew = async () => {
     const trimmedTitle = title.trim();
-    if (!trimmedTitle) { onNewCancel?.(); return; }
+    if (!trimmedTitle) { cancelNew(); return; }
     setIsSaving(true);
     setSaveError(null);
     try {
@@ -222,6 +233,7 @@ export function TaskCard({ task, subtasks, tagIds = [], isNew, onNewCancel, onNe
         dueDate: dueDate ?? null,
         tags: selectedTagIds,
       });
+      writeDraft("task", "");
       onNewSaved?.();
     } catch (error) {
       // Keep the draft on screen so the typed text survives, and put the button
@@ -275,7 +287,7 @@ export function TaskCard({ task, subtasks, tagIds = [], isNew, onNewCancel, onNe
     markJustDone(t.id, newState === 'completed' && !reduce);
     if (newState === 'completed') {
       setTimeout(() => markJustDone(t.id, false), JUST_DONE_MS);
-      if (t.parent_id && finishedCount === combinedSubtasks.length - 1) moveEach(barRef.current, "hop");
+      if (t.parent_id && finishedCount === combinedSubtasks.length - 1) moveEach(barRef.current, "lift");
     }
 
     const before = t.parent_id ? [] : recordFamily(currentState);
@@ -427,6 +439,7 @@ export function TaskCard({ task, subtasks, tagIds = [], isNew, onNewCancel, onNe
               onChange={(v) => {
                 if (isTrashed) return;
                 setTitle(v);
+                if (isNew) writeDraft("task", v);
                 if (saveError) setSaveError(null);
               }}
               onBlur={() => { if (!isNew && !isTrashed) handleUpdate("title", title); }}
@@ -536,7 +549,7 @@ export function TaskCard({ task, subtasks, tagIds = [], isNew, onNewCancel, onNe
             </div>
           </div>
 
-          {!isTrashed && !isNew ? <LinkedFrom targetId={task.id} className="mt-1.5" /> : null}
+          {showLinks && !isTrashed && !isNew ? <LinkedFrom targetId={task.id} className="mt-1.5" /> : null}
         </div>
       </div>
 
@@ -633,7 +646,7 @@ export function TaskCard({ task, subtasks, tagIds = [], isNew, onNewCancel, onNe
       {isNew && (
         <div className="flex items-center justify-end gap-2 border-t border-app/20 p-2.5">
           {saveError ? <p role="alert" className="mr-auto pl-1.5 text-sm text-destructive">{saveError}</p> : null}
-          <Button variant="ghost" onClick={onNewCancel} disabled={isSaving}>Cancel</Button>
+          <Button variant="ghost" onClick={cancelNew} disabled={isSaving}>Cancel</Button>
           <Button onClick={handleSaveNew} disabled={!title.trim() || isSaving} className="font-heading font-bold">
             {isSaving ? "Saving…" : "Save task"}
           </Button>

@@ -13,9 +13,10 @@ declare global {
 
 const OPEN_OVERLAY = ["dialog", "alertdialog", "menu", "listbox"]
   .map((role) => `[role="${role}"]:not([data-closed], [aria-hidden="true"], [aria-hidden="true"] *)`)
+  .concat("[data-closes-on-back]")
   .join(", ");
 
-/** Closes the top dialog, sheet or menu the way Escape does. */
+/** Closes the top dialog, sheet, menu or find bar the way Escape does. */
 function closeOverlay(): boolean {
   const open = [...document.querySelectorAll<HTMLElement>(OPEN_OVERLAY)].filter((el) => el.getClientRects().length > 0);
   const top = open.at(-1);

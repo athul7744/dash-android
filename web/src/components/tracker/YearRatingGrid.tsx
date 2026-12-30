@@ -84,11 +84,14 @@ interface YearRatingGridProps {
   active?: boolean;
 }
 
-export function YearRatingGrid({ year, onDayClick, headerLeft, moods, optimisticRatings, optimisticTimeLogs, active = true }: YearRatingGridProps) {
+export function YearRatingGrid({ year, onDayClick, headerLeft, moods, optimisticRatings: unsavedRatings, optimisticTimeLogs: unsavedLogs, active = true }: YearRatingGridProps) {
+  // None given and none there are the same, so showing the view again works nothing out anew.
+  const optimisticRatings = unsavedRatings?.size ? unsavedRatings : undefined;
+  const optimisticTimeLogs = unsavedLogs?.size ? unsavedLogs : undefined;
   const range = moodRange(moods);
   const cellBgClass = (score: number | null | undefined): string | null => {
     const mood = moodByValue(moods, score);
-    return mood ? itemColor(mood.color).day : null;
+    return mood ? itemColor(mood.color).dot : null;
   };
   const [activeFilter, setActiveFilter] = useState<number | null>(null);
   const [selectedDay, setSelectedDay] = useState<Date | null>(null);

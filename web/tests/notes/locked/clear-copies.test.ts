@@ -17,7 +17,7 @@ beforeEach(async () => {
   useNewDevice();
   Object.assign(calls, { forgot: [], erased: 0, works: true });
   await device.db.execute("CREATE TABLE ps_oplog (row_type TEXT, row_id TEXT, data TEXT)");
-  addPage(device.db, { locked: true });
+  addPage(device.db, { encrypted: true });
 });
 afterEach(() => vi.clearAllMocks());
 
@@ -40,7 +40,7 @@ it("waits while its plain rows, or the downloaded copies of them, are still here
   await device.db.execute("DELETE FROM ps_oplog WHERE row_type = 'blocks'");
   expect(await clearLockedCopies()).toBe(false);
   expect(calls.erased).toBe(0);
-  await device.db.execute(`UPDATE ps_oplog SET data = '{"properties":"{\\"locked\\":true}"}'`);
+  await device.db.execute(`UPDATE ps_oplog SET data = '{"properties":"{\\"encrypted\\":true}"}'`);
   expect(await clearLockedCopies()).toBe(true);
   expect(calls.erased).toBe(1);
 });

@@ -163,7 +163,7 @@ export function DaySurface() {
   const journalPageId = userId ? systemPageId(userId, "journal", dateKey) : null;
   const hasJournalEntry = useJournalEntryDays(days).has(dateKey);
   const linkedJournals = useLinkedTargets(
-    useMemo(() => (userId ? [systemPageId(userId, "journal", dateKey)] : []), [userId, dateKey]),
+    useMemo(() => (journalPageId ? [journalPageId] : []), [journalPageId]),
   );
   const linkedFrom = useBacklinks(journalPageId);
 
@@ -215,7 +215,7 @@ export function DaySurface() {
 
       <ViewTransition
         // The Android build has one page for every day, so nothing else tells them apart.
-        key={localDateKey(date)}
+        key={dateKey}
         enter={{ "day-prev": "day-prev", "day-next": "day-next", default: "none" }}
         exit={{ "day-prev": "day-prev", "day-next": "day-next", default: "none" }}
         default="none"
@@ -300,7 +300,7 @@ export function DaySurface() {
             date={date}
             placeholder="Write about this day…"
             hasEntry={hasJournalEntry}
-            isLinked={!!userId && linkedJournals.has(systemPageId(userId, "journal", dateKey))}
+            isLinked={!!journalPageId && linkedJournals.has(journalPageId)}
           />
         </Section>
 

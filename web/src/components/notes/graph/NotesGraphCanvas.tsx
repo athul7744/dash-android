@@ -6,10 +6,10 @@ import { Maximize2, Minus, Plus } from "lucide-react";
 import { buildAdjacency, neighborhood, type GraphLink } from "@/lib/notes/graph";
 import type { GraphCluster, GraphViewNode } from "@/hooks/use-note-graph";
 import { REF_KIND_APP, REF_KIND_LABEL, type RefKind, REF_KIND_ICON } from "@/lib/links/tokens";
-import { isEmoji } from "@/components/notes/SpriteIcon";
+import { emojiSrc, isEmoji } from "@/components/notes/SpriteIcon";
 import { cn } from "@/lib/shared/utils";
 import { GRAPH_FLOAT } from "./GraphControls";
-import { nodeRadius, useForceSimulation, type SimLink, type SimNode } from "./useForceSimulation";
+import { graphLabel, labelWidth, nodeRadius, useForceSimulation, type SimLink, type SimNode } from "./useForceSimulation";
 
 type Transform = { x: number; y: number; k: number };
 
@@ -66,8 +66,8 @@ const nodeInk = (meta: GraphViewNode): string =>
 /**
  * The glyph centered inside a node. A note with a custom icon shows it: a
  * stored "emoji" is either a Unicode emoji (render as text) or a Fluent-emoji
- * sprite name (render the sprite) — the same split `SpriteIcon` makes; printing
- * the raw string as text showed sprite names like "airplane" instead of the
+ * name (draw its file) — the same split `SpriteIcon` makes; printing
+ * the raw string as text showed names like "airplane" instead of the
  * icon. Everything else falls back to the entity's Lucide icon in its accent.
  */
 function NodeIcon({ meta, r }: { meta: GraphViewNode; r: number }) {
@@ -80,11 +80,7 @@ function NodeIcon({ meta, r }: { meta: GraphViewNode; r: number }) {
       );
     }
     const s = r * 1.5;
-    return (
-      <svg x={-s / 2} y={-s / 2} width={s} height={s} viewBox="0 0 32 32" style={{ pointerEvents: "none" }}>
-        <use href={`/icons/fluent-emoji.svg#${meta.emoji}`} />
-      </svg>
-    );
+    return <image href={emojiSrc(meta.emoji)} x={-s / 2} y={-s / 2} width={s} height={s} style={{ pointerEvents: "none" }} />;
   }
   const Icon = REF_KIND_ICON[meta.kind];
   const size = r * 1.15;
@@ -129,7 +125,7 @@ export function NotesGraphCanvas({
   searchQuery?: string;
   variant?: "full" | "mini";
 }) {
-  const sim = useForceSimulation(nodes, links, size);
+  const sim = useForceSimulation(nodes, links, size, variant === "mini");
   const svgRef = useRef<SVGSVGElement | null>(null);
   const [transform, setTransform] = useState<Transform>({ x: 0, y: 0, k: 1 });
   const [hoverId, setHoverId] = useState<string | null>(null);
@@ -249,8 +245,9 @@ export function NotesGraphCanvas({
     let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
     for (const n of placed) {
       const r = nodeRadius(n.degree) + 34;
-      minX = Math.min(minX, n.x! - r); minY = Math.min(minY, n.y! - r);
-      maxX = Math.max(maxX, n.x! + r); maxY = Math.max(maxY, n.y! + r);
+      const across = variant === "mini" ? Math.max(r, labelWidth(n) / 2 + 6) : r;
+      minX = Math.min(minX, n.x! - across); minY = Math.min(minY, n.y! - r);
+      maxX = Math.max(maxX, n.x! + across); maxY = Math.max(maxY, n.y! + r);
     }
     // Frame the pucks too, so a ring of clusters never sits off-screen.
     for (const p of puckLayout.values()) {
@@ -473,7 +470,7 @@ export function NotesGraphCanvas({
                         fill="var(--foreground)"
                         style={{ pointerEvents: "none", paintOrder: "stroke", stroke: "var(--background)", strokeWidth: 3, strokeLinejoin: "round" }}
                       >
-                        {meta.title.length > 22 ? `${meta.title.slice(0, 21)}…` : meta.title}
+                        {graphLabel(meta.title)}
                       </text>
                     ) : null}
                   </g>

@@ -49,7 +49,7 @@ async function expectStillLocked(problem: RegExp) {
   const failed = removeLock(note);
   await expect(failed).rejects.toThrow(LockProblem);
   await expect(failed).rejects.toThrow(problem);
-  expect(properties(db()).locked).toBe(true);
+  expect(properties(db()).encrypted).toBe(true);
   expect(count(db(), "blocks")).toBe(0);
   expect(itemIds(db()).length).toBeGreaterThan(0);
   expect(db().all("SELECT * FROM attachments")).toEqual(rows);
@@ -131,7 +131,7 @@ it("changes nothing when its transaction fails", async () => {
   db().all("CREATE TRIGGER stop BEFORE DELETE ON encrypted_items BEGIN SELECT RAISE(ABORT, 'disk full'); END");
   const bytes = [...files.keys()];
   await expect(removeLock(note)).rejects.toThrow("disk full");
-  expect([count(db(), "blocks"), count(db(), "edges"), properties(db()).locked, [...files.keys()]]).toEqual([0, 0, true, bytes]);
+  expect([count(db(), "blocks"), count(db(), "edges"), properties(db()).encrypted, [...files.keys()]]).toEqual([0, 0, true, bytes]);
 });
 
 it("works for a file whose row was never written, because Dash closed in between", async () => {

@@ -24,7 +24,7 @@ internal object Live {
     private val waiting: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
     /** Those that change with the clock. */
-    private fun clocked() = listOf(TaskWidget(), RingWidget(), MoodWidget(), QuoteWidget())
+    fun clocked() = listOf(TaskWidget(), RingWidget(), MoodWidget(), QuoteWidget())
 
     /** Runs work for a broadcast, which Android keeps alive until it finishes. */
     fun run(pending: BroadcastReceiver.PendingResult?, work: () -> Unit) {
@@ -56,33 +56,17 @@ internal object Live {
         }
     }
 
-    fun start(context: Context) = run(null) {
-        plan(context)
-        Shortcuts.set(context)
-    }
-
-    fun redrawAll(context: Context) {
-        for (widget in clocked()) widget.refresh(context)
-    }
-
-    /** Sets every alarm Dash needs next. */
-    fun plan(context: Context) {
-        planTick(context)
-        Reminders.plan(context)
-    }
-
     /**
-     * The next redraw. It doesn't wake the phone: with the screen off it waits, and
-     * runs as soon as the phone wakes.
+     * Sets every alarm Dash needs next. The one for a redraw doesn't wake the phone:
+     * with the screen off it waits, and runs as soon as the phone wakes.
      */
-    fun planTick(context: Context) {
+    fun plan(context: Context) {
         val manager = AppWidgetManager.getInstance(context)
         val placed = clocked().filter { manager.getAppWidgetIds(ComponentName(context, it.javaClass)).isNotEmpty() }
         val alarm = DashReceiver.alarm(context, DashReceiver.TICK)
-        val alarms = context.getSystemService(AlarmManager::class.java)
-        if (placed.isEmpty()) return alarms.cancel(alarm)
-        val at = ReminderLogic.nextTick(Calendar.getInstance(), placed.any { it is RingWidget })
-        setAlarm(context, AlarmManager.RTC, at, alarm)
+        if (placed.isEmpty()) context.getSystemService(AlarmManager::class.java).cancel(alarm)
+        else setAlarm(context, AlarmManager.RTC, ReminderLogic.nextTick(Calendar.getInstance(), placed.any { it is RingWidget }), alarm)
+        Reminders.plan(context)
     }
 
     /** On time if the user allows that, else when Android sees fit. */
@@ -117,7 +101,7 @@ class DashReceiver : BroadcastReceiver() {
                     DashWidgetPlugin.tellApp(context)
                 }
                 else -> {
-                    Live.redrawAll(context)
+                    for (widget in Live.clocked()) widget.refresh(context)
                     Live.plan(context)
                 }
             }

@@ -14,6 +14,7 @@ import type { Transaction } from "@tiptap/pm/state";
 
 import {
   createDateDocument,
+  embedTaskCommand,
   getFilteredSlashCommands,
   getGroupedSlashCommands,
   type SlashCommand,
@@ -25,21 +26,11 @@ import { isBareUrl, pasteUrlAsLink } from "@/lib/notes/editor/markdown-paste";
 import { applySlashCommand, getSlashContext, type SlashContext } from "@/lib/notes/editor/slash-single";
 import { useToast } from "@/components/toast/ToastProvider";
 import { Calendar } from "@/components/ui/calendar";
+import { logger } from "@/lib/shared/logger";
+import { createTask } from "@/lib/tasks/create-task";
 
 import { AnchoredMenu, EDITOR_MENU_HEADING, EDITOR_MENU_ITEM, type MenuAnchor } from "./menu-position";
-
-// Swatch fill per block-color command — the saturated hues from the
-// `.block-color-*` rules in globals.css (readable on both themes).
-const COLOR_SWATCH: Record<string, string> = {
-  gray: "oklch(0.75 0.02 250)",
-  brown: "oklch(0.65 0.08 50)",
-  orange: "oklch(0.78 0.12 55)",
-  yellow: "oklch(0.85 0.12 90)",
-  green: "oklch(0.72 0.12 155)",
-  blue: "oklch(0.68 0.10 240)",
-  purple: "oklch(0.68 0.12 295)",
-  pink: "oklch(0.72 0.12 345)",
-};
+import { TaskPrompt } from "./TaskPrompt";
 
 export function SlashMenuLayer({
   editor,
@@ -59,8 +50,8 @@ export function SlashMenuLayer({
   // that inserts the chosen date into the block the slash was typed in.
   const [datePicker, setDatePicker] = useState<{ command: SlashCommand; ctx: SlashContext; anchor: MenuAnchor } | null>(null);
   const datePickerRef = useRef<HTMLDivElement | null>(null);
-  // Open when the user chooses "Link" or "Link preview": a URL field anchored at
-  // the caret, which puts the address in the line, or a card for it in the note.
+  // Open when the user chooses "Link", "Link preview" or "Task": a field anchored at
+  // the caret, which puts the address in the line, or a card or a task in the note.
   const [linkPrompt, setLinkPrompt] = useState<{ command: SlashCommand; ctx: SlashContext; anchor: MenuAnchor } | null>(null);
   const [linkUrl, setLinkUrl] = useState("");
   const [fetchingLink, setFetchingLink] = useState(false);
@@ -157,12 +148,12 @@ export function SlashMenuLayer({
             editor.commands.focus();
             return;
           }
-          applySlashCommand(editor, command, ctx);
+          if (!applySlashCommand(editor, command, ctx)) return;
           await insertImageFiles(editor.view, files, { onError: (message) => toast({ kind: "failed", message }) });
         });
         return;
       }
-      // Both links ask for the address first. The slash text stays put (doc
+      // Both links ask for the address first, and a task for which one. The slash text stays put (doc
       // unchanged) so `ctx` is still valid when one is given.
       if (command.custom) {
         setLinkPrompt({ command, ctx, anchor: caret ?? { left: 0, top: 0, bottom: 0 } });
@@ -185,22 +176,40 @@ export function SlashMenuLayer({
         toast({ kind: "failed", message: "That doesn't look like a web address." });
         return;
       }
-      applySlashCommand(editor, linkPrompt.command, linkPrompt.ctx);
-      pasteUrlAsLink(editor.view, url);
+      if (applySlashCommand(editor, linkPrompt.command, linkPrompt.ctx)) pasteUrlAsLink(editor.view, url);
       setLinkPrompt(null);
       return;
     }
     setFetchingLink(true);
     try {
       // Clear the slash text first, so the card lands where it was typed.
-      applySlashCommand(editor, linkPrompt.command, linkPrompt.ctx);
-      await insertLinkEmbed(editor.view, url, { onError: (message) => toast({ kind: "failed", message }) });
+      if (applySlashCommand(editor, linkPrompt.command, linkPrompt.ctx)) {
+        await insertLinkEmbed(editor.view, url, { onError: (message) => toast({ kind: "failed", message }) });
+      }
     } finally {
       setFetchingLink(false);
       setLinkPrompt(null);
-      editor.commands.focus();
+      if (!editor.isDestroyed) editor.commands.focus();
     }
   }, [editor, linkPrompt, linkUrl, fetchingLink, toast]);
+
+  const putTask = async (task: { id: string; title: string } | { title: string }) => {
+    if (!editor || !linkPrompt || fetchingLink) return;
+    setFetchingLink(true);
+    try {
+      const id = "id" in task ? task.id : await createTask({ title: task.title });
+      // The note may have closed or changed while the task was made. The task is in Tasks either way.
+      if (!applySlashCommand(editor, embedTaskCommand(linkPrompt.command, { id, title: task.title }), linkPrompt.ctx) && !editor.isDestroyed) {
+        toast({ kind: "failed", message: "The task is in Tasks, but couldn't be put in this note." });
+      }
+      setLinkPrompt(null);
+    } catch (error) {
+      logger.error("Failed to add a task to a note", error);
+      toast({ kind: "failed", message: "Couldn't add the task. Try again." });
+    } finally {
+      setFetchingLink(false);
+    }
+  };
 
   const pickDate = useCallback(
     (date: Date | undefined) => {
@@ -303,6 +312,14 @@ export function SlashMenuLayer({
     );
   }
 
+  if (linkPrompt?.command.custom === "task") {
+    return (
+      <AnchoredMenu innerRef={linkPromptRef} anchor={linkPrompt.anchor} containerRef={containerRef} data-slash-task-prompt="true" data-app="tasks" className="z-50 w-80 p-2">
+        <TaskPrompt busy={fetchingLink} onCreate={(title) => void putTask({ title })} onPick={(task) => void putTask(task)} />
+      </AnchoredMenu>
+    );
+  }
+
   if (linkPrompt) {
     return (
       <AnchoredMenu innerRef={linkPromptRef} anchor={linkPrompt.anchor} containerRef={containerRef} data-slash-link-prompt="true" className="z-50 w-80 p-2">
@@ -380,10 +397,7 @@ export function SlashMenuLayer({
                     command.id === "color-none" ? (
                       <span className="size-4 shrink-0 rounded-full border border-dashed border-muted-foreground/60" />
                     ) : (
-                      <span
-                        className="size-4 shrink-0 rounded-full border border-black/10 dark:border-white/20"
-                        style={{ backgroundColor: COLOR_SWATCH[command.id.replace("color-", "")] }}
-                      />
+                      <span data-ink={command.id.replace("color-", "")} className="size-4 shrink-0 rounded-full bg-(--ink)" />
                     )
                   ) : (
                     <Icon className="size-4 shrink-0 text-muted-foreground" />

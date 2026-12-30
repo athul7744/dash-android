@@ -5,8 +5,8 @@
  * Save path: debounce → `decomposeDoc(getDoc())` → `diffBlocks` against the
  * last-persisted snapshot → apply INSERT/UPDATE/DELETE in one transaction, with
  * per-block `reconcileNoteBlockEdges`. On success the snapshot advances; on
- * failure it is retained and a retry is scheduled (mirrors the old store's
- * failure-retention). Net-zero diffs write nothing.
+ * failure it is retained and a timed save tries again after the same pause.
+ * Net-zero diffs write nothing.
  *
  * Remote path: when there is no pending local work, re-assemble the document
  * from the incoming rows and replace the doc without touching history
@@ -21,12 +21,18 @@ import { Selection } from "@tiptap/pm/state";
 import { db } from "@/lib/powersync/db";
 import { getCurrentUserId } from "@/lib/shared/auth";
 import { SQL_UTC_NOW_EXPRESSION } from "@/lib/shared/debounced-update";
+import { logger } from "@/lib/shared/logger";
 import { deleteNotePage, reconcileNoteBlockEdges } from "@/lib/notes/notes";
 import { deleteEntityAttachments } from "@/lib/storage/attachments";
 import { extractNoteText, normalizeNoteDocument, serializeNoteDocument } from "@/lib/notes/notes-content";
 
 import { assembleDoc, decomposeDoc, type BlockDocumentRow } from "./block-document";
 import { diffBlocks, type BlockWrite, type PersistedBlock } from "./block-diff";
+
+/** A pause this long saves the note. */
+const DEBOUNCE_MS = 2_000;
+/** Writing on without a pause still saves this often: a crash gives no time to save. */
+const MAX_WAIT_MS = 10_000;
 
 export interface BlockPersisterConfig {
   getDoc: () => JSONContent;
@@ -58,21 +64,6 @@ function isEmptyDoc(decomposed: { content: string }[]): boolean {
   if (decomposed.length === 0) return true;
   if (decomposed.length > 1) return false;
   return extractNoteText(decomposed[0].content) === "";
-}
-
-/** Normalize a row's stored content to the same canonical form decomposeDoc emits. */
-function snapshotFromRows(rows: BlockDocumentRow[]): Map<string, PersistedBlock> {
-  const map = new Map<string, PersistedBlock>();
-  for (const row of rows) {
-    map.set(row.id, {
-      blockId: row.id,
-      parentId: row.parent_block_id,
-      type: row.type,
-      content: serializeNoteDocument(normalizeNoteDocument(row.content)),
-      sortRank: row.sort_rank,
-    });
-  }
-  return map;
 }
 
 /** Live persisters, so what they hold can be saved when the app goes away. */
@@ -121,6 +112,8 @@ export class BlockDocumentPersister {
   /** Last state we believe is in the DB. Source of truth for the diff. */
   private snapshot = new Map<string, PersistedBlock>();
   private timer: ReturnType<typeof setTimeout> | null = null;
+  /** When the oldest change still in memory was made. */
+  private changedAt: number | null = null;
   /** Serializes writes: each persist waits for the previous one to finish. */
   private queue: Promise<void> = Promise.resolve();
   /**
@@ -135,7 +128,7 @@ export class BlockDocumentPersister {
   constructor(pageId: string, config: BlockPersisterConfig) {
     this.pageId = pageId;
     this.getDoc = config.getDoc;
-    this.debounceMs = config.debounceMs ?? 10_000;
+    this.debounceMs = config.debounceMs ?? DEBOUNCE_MS;
     this.onPersisted = config.onPersisted;
     this.ensurePage = config.ensurePage;
     this.deleteWhenEmpty = config.deleteWhenEmpty ?? false;
@@ -148,7 +141,13 @@ export class BlockDocumentPersister {
    * production seeds via `hydrateFromDoc` (the editor's own serialization).
    */
   hydrate(rows: BlockDocumentRow[]) {
-    this.snapshot = snapshotFromRows(rows);
+    // Content in the same canonical form `decomposeDoc` emits.
+    this.snapshot = new Map(
+      rows.map((row) => [
+        row.id,
+        { blockId: row.id, parentId: row.parent_block_id, type: row.type, content: serializeNoteDocument(normalizeNoteDocument(row.content)), sortRank: row.sort_rank },
+      ]),
+    );
     this.hydrated = true;
   }
 
@@ -232,7 +231,15 @@ export class BlockDocumentPersister {
   /** Schedule a debounced flush (call on every editor update). */
   markChanged() {
     if (this.timer !== null) clearTimeout(this.timer);
-    this.timer = setTimeout(() => void this.persist(), this.debounceMs);
+    this.changedAt ??= Date.now();
+    const left = this.changedAt + MAX_WAIT_MS - Date.now();
+    this.timer = setTimeout(() => {
+      // A save that failed has nobody to tell. Try again, unless the editor has gone.
+      this.persist().catch((error) => {
+        logger.error("Failed to save a note", error);
+        if (activePersisters.has(this)) this.markChanged();
+      });
+    }, Math.max(0, Math.min(this.debounceMs, left)));
   }
 
   /** Flush immediately (e.g. on page leave). */
@@ -246,6 +253,7 @@ export class BlockDocumentPersister {
 
   private persist(): Promise<void> {
     this.timer = null;
+    this.changedAt = null;
     // Serialize: wait for any in-flight write (success OR failure) to settle,
     // then run. This means a debounce fire or flush() that lands mid-write is
     // never dropped — it re-reads the current doc and writes what's left.

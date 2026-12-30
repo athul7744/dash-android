@@ -103,7 +103,11 @@ internal object Background {
         }
         main.postDelayed(tooLong, LIMIT_MS)
         try {
-            if (!MainActivity.alive) bridge = open(context.applicationContext)
+            if (!MainActivity.alive) {
+                val app = context.applicationContext
+                bridge = Bridge.Builder(NoScreen(app)).addPlugins(PluginManager(app.assets).loadPluginClasses()).addPlugins(MainActivity.PLUGINS).create()
+                    .also { MainActivity.route(it, "/background") }
+            }
             DashWidgetPlugin.askToWork()
         } catch (e: Exception) {
             Log.e(TAG, "Could not start", e)
@@ -139,14 +143,6 @@ internal object Background {
         again = false
         stop()
         done()
-    }
-
-    private fun open(context: Context): Bridge {
-        val host = NoScreen(context)
-        val builder = Bridge.Builder(host).addPlugins(PluginManager(context.assets).loadPluginClasses()).addPlugins(MainActivity.PLUGINS)
-        val bridge = builder.create()
-        MainActivity.route(bridge, "/background")
-        return bridge
     }
 
     /** A page that goes away leaves its connections open, maybe inside a transaction, which would lock out the next one. */

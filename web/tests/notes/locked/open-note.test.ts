@@ -54,7 +54,7 @@ const reread = async () => {
   const note = await openNote();
   return linesOf(note);
 };
-const locked = (over: Record<string, unknown> = {}) => addPage(db(), { locked: true, ...over });
+const locked = (over: Record<string, unknown> = {}) => addPage(db(), { encrypted: true, ...over });
 /** Waits for the reads that `sync` starts by itself. */
 const settle = async (note: LockedNote) => {
   await new Promise((resolve) => setTimeout(resolve, 5));
@@ -85,7 +85,7 @@ describe("saving", () => {
     await flushLockedNotes();
     expect([note.isDirty, hasUnsavedLockedNotes()]).toEqual([false, false]);
     expect((await openNote()).getContent().properties).toEqual({ summary: "new", custom: { p2: "b", p3: 7 } });
-    expect(properties(db())).toEqual({ locked: true });
+    expect(properties(db())).toEqual({ encrypted: true });
   });
 
   it("keeps edits that a failed save left, and tries again by itself", async () => {
@@ -244,7 +244,7 @@ describe("plain text put back by an older Dash", () => {
     const note = await openNote();
     expect(linesOf(note)).toEqual(["mine", "Written while this note was locked", "Summary: Theirs", "Property: b", "outer", "  inner", ""]);
     expect(note.getContent().properties).toEqual({ summary: "Mine", custom: { p1: "a", p2: "same", p3: "c" } });
-    expect(properties(db())).toEqual({ emoji: "🌵", locked: true });
+    expect(properties(db())).toEqual({ emoji: "🌵", encrypted: true });
     expect(plain()).toEqual([0, 0]);
     const [file] = note.getContent().files;
     expect([file.name, file.inline]).toEqual(["beach.png", true]);
@@ -321,18 +321,18 @@ describe("plain text put back by an older Dash", () => {
     locked();
     await addText({});
     addBlock(db(), aBlock("n1", words("first")));
-    db().all("UPDATE pages SET properties = ?", [JSON.stringify({ locked: true, summary: "s" })]);
+    db().all("UPDATE pages SET properties = ?", [JSON.stringify({ encrypted: true, summary: "s" })]);
     const run = db().writeTransaction;
     db().writeTransaction = (work) => {
       db().writeTransaction = run;
       db().all("UPDATE blocks SET content = ? WHERE id = 'n1'", [words("newer")]);
-      db().all("UPDATE pages SET properties = ?", [JSON.stringify({ locked: true, summary: "newer", emoji: "🌵" })]);
+      db().all("UPDATE pages SET properties = ?", [JSON.stringify({ encrypted: true, summary: "newer", emoji: "🌵" })]);
       return run(work);
     };
     (await openNote()).close();
     const note = await openNote();
     expect(linesOf(note)).toEqual(expect.arrayContaining(["first", "newer", "Summary: newer"]));
-    expect(properties(db())).toEqual({ locked: true, emoji: "🌵" });
+    expect(properties(db())).toEqual({ encrypted: true, emoji: "🌵" });
   });
 });
 

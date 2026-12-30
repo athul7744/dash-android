@@ -36,7 +36,7 @@ export interface LockedContent {
 }
 
 /** The properties anyone may read. Every other one is private, so a new kind is hidden until it is listed here. */
-const VISIBLE = new Set(["emoji", "favorite", "locked"]);
+const VISIBLE = new Set(["emoji", "favorite", "locked", "encrypted"]);
 
 type Properties = Record<string, unknown>;
 
@@ -50,7 +50,7 @@ export function parsePageProperties(raw: unknown): Record<string, JsonValue> {
   }
 }
 
-export const isLocked = (properties: Properties | null | undefined) => properties?.locked === true;
+export const isLocked = (properties: Properties | null | undefined) => properties?.encrypted === true;
 
 export function splitProperties(properties: Record<string, JsonValue>): { visible: Record<string, JsonValue>; hidden: Record<string, JsonValue> } {
   const entries = Object.entries(properties);
