@@ -14,6 +14,19 @@ export interface VersionNotes {
 
 export const VERSION_HISTORY: readonly VersionNotes[] = [
   {
+    version: "1.5.1",
+    date: "2026-12-30",
+    summary: "Fixes for notes, queries, search, reminders and widgets.",
+    changes: [
+      { name: "Safer notes", text: "If a note can't be saved, Dash tries again. A task inside a quote or table is now safe to open in Dash on the web." },
+      { name: "Better queries", text: "Notes in the trash stay out, dates follow your own days, and what you type in a cell is saved when you leave." },
+      { name: "Search finds it all", text: "Something you changed while search was catching up could go missing from it. Not any more." },
+      { name: "Locked means locked", text: "Undo no longer changes a locked note." },
+      { name: "Undo in Tracker", text: "Pressing undo and redo quickly now keeps the steps in order." },
+      { name: "Reminders and widgets", text: "One reminder that can't show no longer stops the next, and two quick taps on a widget both count." },
+    ],
+  },
+  {
     version: "1.5",
     date: "2026-12-30",
     summary: "Notes can do much more, Dash has a new icon, and what you type is safe if the app closes.",
