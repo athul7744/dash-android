@@ -279,7 +279,7 @@ function NotePageMenu({
           <DropdownMenuTrigger className={BAR_BUTTON} aria-label="Note actions" title="Note actions">
             <Ellipsis className="size-[18px]" aria-hidden />
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-48">
+          <DropdownMenuContent align="end" className="w-52">
             {items}
           </DropdownMenuContent>
         </DropdownMenu>
