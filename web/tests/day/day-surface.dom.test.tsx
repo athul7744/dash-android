@@ -122,7 +122,8 @@ describe("the day page", () => {
 
     fireEvent.click(within(banner).getByRole("button", { name: "Remove Moved house" }));
     fireEvent.click(await screen.findByRole("button", { name: "Undo" }));
-    await waitFor(() => expect(h.restoreHighlight).toHaveBeenCalledWith("h1", expect.objectContaining({ title: "Moved house" }), "a"));
+    await waitFor(() => expect(h.restoreHighlight).toHaveBeenCalledWith("h1", expect.objectContaining({ title: "Moved house" }), "a", HIGHLIGHT.tagIds));
+    expect(h.restoreHighlight.mock.lastCall).not.toContainEqual(expect.objectContaining({ tagIds: expect.anything() }));
   });
 
   it("totals the hours and names each activity's share", () => {
