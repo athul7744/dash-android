@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { PowerSyncContext } from '@powersync/react';
 import { db, initLocal, connectCloud } from '@/lib/powersync/db';
+import { preloadNotesList } from '@/hooks/use-notes';
 import { logger } from '@/lib/shared/logger';
 import { startBackground } from '@/lib/shared/background';
 import { startWidgets } from '@/lib/shared/widget';
@@ -27,6 +28,10 @@ export function PowerSyncProvider({ children }: { children: React.ReactNode }) {
           started = true;
           startWidgets();
           startBackground();
+          // After the first screen has what it needs: they share one database.
+          (window.requestIdleCallback ?? window.setTimeout)(() => {
+            preloadNotesList().catch((err) => logger.warn("Reading the notes list ahead failed:", err));
+          });
         }
         // Phase 2: Connect to cloud in background — doesn't block UI
         connectCloud().catch((err) =>
