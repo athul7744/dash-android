@@ -66,6 +66,8 @@ function isEmptyDoc(decomposed: { content: string }[]): boolean {
   return extractNoteText(decomposed[0].content) === "";
 }
 
+const EMPTY_LINE = serializeNoteDocument({ type: "doc", content: [{ type: "paragraph" }] });
+
 /** Live persisters, so what they hold can be saved when the app goes away. */
 const activePersisters = new Set<BlockDocumentPersister>();
 
@@ -296,6 +298,8 @@ export class BlockDocumentPersister {
     // write. Once the page exists, subsequent empties (e.g. deleting all text)
     // still persist normally.
     if (this.ensurePage && !this.pageEnsured && isEmptyDoc(decomposed)) return;
+    // A page whose rows are gone (locked, or deleted elsewhere) gets no empty line back.
+    if (this.snapshot.size === 0 && decomposed.every((block) => block.content === EMPTY_LINE)) return;
 
     if (this.save) {
       await this.save(writes, this.snapshot);
