@@ -145,18 +145,15 @@ export function NotesWorkspace() {
   // The last folder's rows stay for a moment after a move to another.
   const recentHere = useMemo(() => recentAccessPages.filter(isInPlace), [recentAccessPages, isInPlace]);
 
+  // Read once for both groups. `properties` is what marks a locked note.
   const folderPages = useMemo(
-    () => allPages.map((page) => ({ id: page.id, title: page.title, emoji: normalizePageEmoji(parseProperties(page.properties).emoji), folderId: page.folder_id })),
+    () => allPages.map((page) => ({ id: page.id, title: page.title, emoji: normalizePageEmoji(parseProperties(page.properties).emoji), properties: page.properties, folderId: page.folder_id })),
     [allPages],
   );
-  const tagDirectory = useMemo(() => {
-    const links = allPages.filter(isInPlace).map((page) => ({
-      id: page.id,
-      title: page.title,
-      emoji: normalizePageEmoji(parseProperties(page.properties).emoji),
-    }));
-    return buildTagDirectory(links, allTags, tagsByPage);
-  }, [allPages, allTags, tagsByPage, isInPlace]);
+  const tagDirectory = useMemo(
+    () => buildTagDirectory(folderPages.filter((page) => isInPlace({ folder_id: page.folderId })), allTags, tagsByPage),
+    [folderPages, allTags, tagsByPage, isInPlace],
+  );
   // A tag that was deleted, or taken off its last note, filters nothing.
   const selectedTag = tagDirectory.find((tag) => tag.id === selectedTagId) ?? null;
 

@@ -8,7 +8,7 @@
 import { useEffect, type ReactNode } from "react";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 
-const mocks = vi.hoisted(() => ({ pathname: "/notes/b", search: "", recentFilter: null as unknown, made: [] as unknown[][], deleted: [] as string[], loadingFavorites: false }));
+const mocks = vi.hoisted(() => ({ pathname: "/notes/b", search: "", recentFilter: null as unknown, made: [] as unknown[][], deleted: [] as string[], loadingFavorites: false, folderPages: [] as { id: string; properties?: string | null }[] }));
 
 vi.mock("@/components/toast/ToastProvider", () => ({ useToast: () => ({ toast: () => {} }) }));
 vi.mock("next/navigation", () => ({ usePathname: () => mocks.pathname, useRouter: () => ({ push: () => {}, prefetch: () => {} }), useSearchParams: () => new URLSearchParams(mocks.search) }));
@@ -19,7 +19,7 @@ vi.mock("@/hooks/use-new-item-param", () => ({ useNewItemParam: () => {} }));
 vi.mock("@/hooks/use-notes", () => {
   const pages = ["a", "b"].map((id) => ({ id, title: `Note ${id}`, properties: "{}", folder_id: id === "a" ? "f1" : null }));
   const read = () => ({ pages, isLoading: false });
-  return { RECENT_PAGE_SIZE: 16, useAllNotePages: read, useAllNotePagesWithPreview: read, useRecentNotePages: (_limit: number, filter: unknown) => { mocks.recentFilter = filter; return read(); }, useFavoriteNotePages: () => ({ pages, isLoading: mocks.loadingFavorites }) };
+  return { RECENT_PAGE_SIZE: 16, preloadNote: async () => {}, useAllNotePages: read, useAllNotePagesWithPreview: read, useRecentNotePages: (_limit: number, filter: unknown) => { mocks.recentFilter = filter; return read(); }, useFavoriteNotePages: () => ({ pages, isLoading: mocks.loadingFavorites }) };
 });
 vi.mock("@/hooks/use-folders", () => {
   const folders = { rows: [{ id: "f1", name: "Work", parent_id: null }], tree: [{ id: "f1", name: "Work", color: "sky", parentId: null, depth: 0, count: 1, total: 1, children: [] }], unfiled: 1, isLoading: false };
@@ -33,7 +33,7 @@ vi.mock("@/components/shell/AppBar", () => ({ MoreMenu: ({ items }: { items: Rea
 vi.mock("@/components/ui/dropdown-menu", () => {
   const Pass = ({ children }: { children?: ReactNode }) => <>{children}</>;
   const Item = ({ children, onClick }: { children?: ReactNode; onClick?: () => void }) => <button onClick={onClick}>{children}</button>;
-  return { DropdownMenu: Pass, DropdownMenuTrigger: Pass, DropdownMenuContent: () => null, DropdownMenuItem: Item, DropdownMenuSeparator: () => null, DropdownMenuRadioGroup: Pass, DropdownMenuRadioItem: Pass };
+  return { DropdownMenu: Pass, DropdownMenuTrigger: Pass, DropdownMenuContent: () => null, DropdownMenuItem: Item, DropdownMenuSeparator: () => null, DropdownMenuSub: Pass, DropdownMenuSubTrigger: Pass, DropdownMenuSubContent: () => null, DropdownMenuRadioGroup: Pass, DropdownMenuRadioItem: Pass };
 });
 vi.mock("@/components/tags/TagSelector", async () => {
   const { useState } = await import("react");
@@ -45,7 +45,7 @@ vi.mock("@/components/tags/TagSelector", async () => {
   };
 });
 vi.mock("@/components/notes/page/NotesPageSearchPopup", () => ({ NotesPageSearchPopup: ({ onCreateUntitled }: { onCreateUntitled: () => void }) => <button onClick={onCreateUntitled}>untitled</button> }));
-vi.mock("@/components/notes/page/NotesPagesPanel", () => ({ NotesPagesPanel: () => null, NotesPagesDrawer: ({ open }: { open: boolean }) => (open ? <p>pages drawer</p> : null) }));
+vi.mock("@/components/notes/page/NotesPagesPanel", () => ({ NotesPagesPanel: ({ folderPages }: { folderPages: { id: string; properties?: string | null }[] }) => { mocks.folderPages = folderPages; return null; }, NotesPagesDrawer: ({ open }: { open: boolean }) => (open ? <p>pages drawer</p> : null) }));
 vi.mock("@/components/notes/ManagePropertiesDialog", () => ({ ManagePropertiesDialog: () => null }));
 vi.mock("@/components/notes/PagePeekPopover", () => ({ PagePeekPopover: () => null }));
 vi.mock("@/components/notes/page/NotesOverview", () => ({ NotesOverview: ({ isLoading, recentPages }: { isLoading: boolean; recentPages: { id: string }[] }) => <><p>{isLoading ? "list waiting" : "list ready"}</p><p data-testid="shown">{recentPages.map((page) => page.id).join(" ")}</p></> }));
@@ -95,6 +95,11 @@ describe("the list of notes", () => {
     await press("untitled");
     expect(mocks.made).toEqual([["Untitled", "", filedIn]]);
     mocks.search = "";
+  });
+
+  it("gives the folder rows what marks a locked note", async () => {
+    await openNoteB();
+    expect(mocks.folderPages.map((page) => page.properties)).toEqual(["{}", "{}"]);
   });
 
   it("waits for the favorites as well, which sit above the rest", async () => {
