@@ -62,3 +62,12 @@ it("leaves nothing behind when one file can't be kept", async () => {
   expect(store.order).toEqual([]);
   expect(store.removed).toHaveLength(1);
 });
+
+it("refuses a locked note before it keeps a byte", async () => {
+  const { put } = await import("@/lib/storage/local-blob-store");
+  vi.mocked(put).mockClear();
+  store.db.insert("pages", { id: "p", title: "Trip", properties: '{"encrypted":true}' });
+  await expect(addPicturesToNote({ id: "p" }, [picture("a.png")], "words")).rejects.toThrow("locked");
+  expect(put).not.toHaveBeenCalled();
+  expect(blocks("p")).toEqual([]);
+});
