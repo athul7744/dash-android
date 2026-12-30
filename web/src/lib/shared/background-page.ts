@@ -1,6 +1,4 @@
-/** Android runs this page without a screen while Dash is closed, so nothing on it is ever seen. */
-export const BACKGROUND_PATH = "/background";
-
+/** Android runs `/background` without a screen while Dash is closed, so nothing on it is ever seen. */
 export function onBackgroundPage(): boolean {
-  return window.location.pathname === BACKGROUND_PATH;
+  return window.location.pathname === "/background";
 }

@@ -716,7 +716,7 @@ Three entry points:
 - holds one shared field model (title / text / url / author / due date / tags), so fetched metadata and edits persist when the user switches the target; a URL auto-fetches its title/description via `/api/bookmark-metadata` into the active fields
 - maps those fields to the chosen target with `buildCaptureInput` (`src/lib/shared/capture-actions.ts`) — the one url is a bookmark's address, a task's link, a quote's source link, and a last line in a note's text. It's a pure function so the mapping is covered by tests: a field the user filled going missing for one target is invisible otherwise
 
-**Sharing out** — `ShareItem` (`src/components/shell/`) is in the menus of quotes, bookmarks and notes. `shareText` (`src/lib/shared/share-out.ts`) opens Android's list, or the browser's own where it has one; without either the item isn't shown.
+**Sharing out** — `ShareItem` (`src/components/shell/`) is in the menus of quotes, bookmarks and notes. It opens Android's list (`Share.text` in `src/lib/shared/share-out.ts`), or the browser's own where it has one; without either it isn't shown.
 
 Both save through `saveCapture` (same module) → `createBookmark` / `createQuote` / `createTask` / `createNoteFromText`, then show `CaptureSaved`: "Saved to X", with Open, Capture another and Done. `NewItemDialog` shows the same form with `fixed` (one type, no type pills) and `onSaved` (a toast in place of `CaptureSaved`).
 

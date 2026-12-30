@@ -29,9 +29,6 @@ export interface DailyBackup {
 }
 
 const KEY = "daily-backup";
-/** Opening the app comes first. */
-const START_DELAY_MS = 10_000;
-const CHECK_EVERY_MS = 5 * 60_000;
 const RETRY_AFTER_MS = 60 * 60_000;
 
 const listeners = new Set<() => void>();
@@ -52,29 +49,6 @@ function store(daily: DailyBackup | null): void {
 
 const day = (when: Date | string) => format(new Date(when), "yyyy-MM-dd");
 
-function isDue({ savedAt, failure }: DailyBackup, now: Date): boolean {
-  if (savedAt && day(savedAt) === day(now)) return false;
-  return !failure || now.getTime() - Date.parse(failure.at) > RETRY_AFTER_MS;
-}
-
-/** False when what is here is known to be less than what the last backup may hold, which this one would replace. */
-async function isWorthSaving(): Promise<boolean> {
-  if (storageMode() === "cloud" && !db.currentStatus?.hasSynced) return false;
-  const [{ some }] = await db.getAll<{ some: number }>(`SELECT ${SYNCED_TABLES.map((table) => `EXISTS (SELECT 1 FROM ${table})`).join(" OR ")} AS some`);
-  return Boolean(some);
-}
-
-async function save(uri: string): Promise<void> {
-  await buildBackup(() => {}, async ({ createdAt, missing }) => {
-    // Offline, a file may only look missing. Keep the fuller backup and try again later.
-    if (missing > 0 && !navigator.onLine) return;
-    await BackupFiles.saveTo({ uri });
-    // Turned off or moved meanwhile: that answer stays.
-    const now = parseDaily(storedDaily());
-    if (now?.uri === uri) store({ uri, place: now.place, savedAt: createdAt, missing });
-  });
-}
-
 /** Saves today's backup if it is due. Never throws: a failure is kept for Settings, and told once a day, by a call that can tell. */
 export async function runDailyBackup(onFailure?: () => void): Promise<void> {
   // A restore waiting for an answer has its own files in the cache.
@@ -82,9 +56,24 @@ export async function runDailyBackup(onFailure?: () => void): Promise<void> {
   await inTurn(async () => {
     const daily = parseDaily(storedDaily());
     const now = new Date();
-    if (!daily || isRestoreOpen() || !isDue(daily, now)) return;
+    if (!daily || isRestoreOpen()) return;
+    // Due once a day, and again an hour after a try that failed.
+    if (daily.savedAt && day(daily.savedAt) === day(now)) return;
+    if (daily.failure && now.getTime() - Date.parse(daily.failure.at) <= RETRY_AFTER_MS) return;
+    const { uri } = daily;
     try {
-      if (await isWorthSaving()) await save(daily.uri);
+      // What is here may be known to be less than the last backup holds, which this one would replace.
+      if (storageMode() === "cloud" && !db.currentStatus?.hasSynced) return;
+      const [{ some }] = await db.getAll<{ some: number }>(`SELECT ${SYNCED_TABLES.map((table) => `EXISTS (SELECT 1 FROM ${table})`).join(" OR ")} AS some`);
+      if (!some) return;
+      await buildBackup(() => {}, async ({ createdAt, missing }) => {
+        // Offline, a file may only look missing. Keep the fuller backup and try again later.
+        if (missing > 0 && !navigator.onLine) return;
+        await BackupFiles.saveTo({ uri });
+        // Turned off or moved meanwhile: that answer stays.
+        const stored = parseDaily(storedDaily());
+        if (stored?.uri === uri) store({ uri, place: stored.place, savedAt: createdAt, missing });
+      });
     } catch (error) {
       logger.error("Daily backup failed:", error);
       const reason = (error as { message?: string } | null)?.message || "Something went wrong.";
@@ -123,18 +112,3 @@ export async function retryDailyBackup(): Promise<void> {
 }
 
 const forget = (uri: string) => BackupFiles.forgetPlace({ uri }).catch((error) => logger.warn("Giving up the backup place failed:", error));
-
-/** Runs it whenever it is due, for as long as Dash is open. Returns a way to stop. */
-export function watchDailyBackup(onFailure: () => void): () => void {
-  const check = () => {
-    if (document.visibilityState === "visible") void runDailyBackup(onFailure);
-  };
-  const first = setTimeout(check, START_DELAY_MS);
-  const repeat = setInterval(check, CHECK_EVERY_MS);
-  document.addEventListener("visibilitychange", check);
-  return () => {
-    clearTimeout(first);
-    clearInterval(repeat);
-    document.removeEventListener("visibilitychange", check);
-  };
-}
