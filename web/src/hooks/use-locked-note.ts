@@ -94,6 +94,12 @@ export function useLockedNote(pageId: string): LockState {
     };
   }, [pageId]);
 
+  // With its lock gone nothing here needs the keys, and open ones count as a known password.
+  const isPlain = !isLoading && !isLocked;
+  useEffect(() => {
+    if (isPlain && keys) void closeSession(NOTE_KEYS);
+  }, [isPlain, keys]);
+
   const isOpen = note !== null;
   useEffect(() => {
     if (!isOpen) return;

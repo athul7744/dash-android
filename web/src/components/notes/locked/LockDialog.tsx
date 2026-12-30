@@ -18,20 +18,23 @@ import { ServerOutdatedError } from "@/lib/powersync/server-tables";
 import { logger as log } from "@/lib/shared/logger";
 import { cn } from "@/lib/shared/utils";
 
-export type LockTask = "lock" | "remove" | "password" | "other";
+import { ResetPasswordForm } from "./ResetPasswordForm";
+
+export type LockTask = "lock" | "remove" | "password" | "other" | "reset";
+type FormTask = Exclude<LockTask, "reset">;
 
 const PASSWORD_MIN = 8;
 
-const TITLES: Record<LockTask, string> = { lock: "Lock this note", remove: "Remove the lock", password: "Change password", other: "Enter the other password" };
-const BUTTONS: Record<LockTask, [string, string]> = {
+const TITLES: Record<FormTask, string> = { lock: "Lock this note", remove: "Remove the lock", password: "Change password", other: "Enter the other password" };
+const BUTTONS: Record<FormTask, [string, string]> = {
   lock: ["Lock note", "Locking…"],
   remove: ["Remove lock", "Removing…"],
   password: ["Change password", "Changing…"],
   other: ["Unlock", "Unlocking…"],
 };
 
-/** Locks a note, takes its lock off, or changes the password all locked notes share. */
-export function LockDialog({ task, pageId, note, onClose }: { task: LockTask | null; pageId: string; note: LockedNote | null; onClose: () => void }) {
+/** Locks a note, takes its lock off, or changes or resets the password all locked notes share. */
+export function LockDialog({ task, pageId, note, onClose, onForgot, onReset }: { task: LockTask | null; pageId: string; note: LockedNote | null; onClose: () => void; onForgot: () => void; onReset: () => void }) {
   // What it shows outlives `task` until it has closed.
   const [shown, setShown] = useState(task);
   if (task && task !== shown) setShown(task);
@@ -47,13 +50,17 @@ export function LockDialog({ task, pageId, note, onClose }: { task: LockTask | n
       }}
     >
       <DialogContent data-app="notes" className="sm:max-w-md">
-        {shown ? <LockForm task={shown} pageId={pageId} note={note} busy={busy} setBusy={setBusy} onClose={onClose} /> : null}
+        {shown === "reset" ? (
+          <ResetPasswordForm busy={busy} setBusy={setBusy} onClose={onClose} onReset={onReset} />
+        ) : shown ? (
+          <LockForm task={shown} pageId={pageId} note={note} busy={busy} setBusy={setBusy} onClose={onClose} onForgot={onForgot} />
+        ) : null}
       </DialogContent>
     </Dialog>
   );
 }
 
-function LockForm({ task, pageId, note, busy, setBusy, onClose }: { task: LockTask; pageId: string; note: LockedNote | null; busy: boolean; setBusy: (busy: boolean) => void; onClose: () => void }) {
+function LockForm({ task, pageId, note, busy, setBusy, onClose, onForgot }: { task: FormTask; pageId: string; note: LockedNote | null; busy: boolean; setBusy: (busy: boolean) => void; onClose: () => void; onForgot: () => void }) {
   const { toast } = useToast();
   const [isFirst, setIsFirst] = useState<boolean | null>(null);
   const [password, setPassword] = useState("");
@@ -180,7 +187,16 @@ function LockForm({ task, pageId, note, busy, setBusy, onClose }: { task: LockTa
       >
         {BUTTONS[task][busy ? 1 : 0]}
       </Button>
+      {task === "lock" && asksOld ? <ForgotPassword disabled={busy} onClick={onForgot} /> : null}
     </form>
+  );
+}
+
+export function ForgotPassword(props: { disabled: boolean; onClick: () => void }) {
+  return (
+    <Button type="button" variant="ghost" className="h-11 self-center text-[15px] text-muted-foreground sm:h-9 sm:text-sm" {...props}>
+      Forgot password?
+    </Button>
   );
 }
 

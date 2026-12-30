@@ -10,6 +10,8 @@ const h = vi.hoisted(() => ({ db: null as unknown as import("../../tags/sqlite.h
 vi.mock("@/lib/powersync/db", () => ({ get db() { return h.db; } }));
 vi.mock("@/lib/powersync/server-tables", async (original) => ({ ...(await original<object>()), requireServerTable: async () => {} }));
 vi.mock("@/lib/shared/auth", () => ({ getCurrentUserId: () => Promise.resolve("u") }));
+// The phone can fail to forget a fingerprint's keys, and a reset must still end well.
+vi.mock("@/lib/encryption/biometric", async (original) => ({ ...(await original<object>()), forgetKeys: () => Promise.reject(new Error("no plugin")) }));
 vi.mock("@/lib/search/search-index", () => ({ forgetNoteText: async () => {} }));
 vi.mock("@/components/toast/ToastProvider", () => ({ useToast: () => ({ toast: (toast: { message: string }) => h.toasts.push(toast.message) }) }));
 // Reads again on every render; the tests render again after a change.
@@ -42,8 +44,8 @@ function Note({ id }: { id: string }) {
   useEffect(() => { if (lock.opened) seen.push(lock.opened); });
   return (
     <>
-      <LockDialog task={task} pageId={id} note={lock.opened?.note ?? null} onClose={() => { task = null; again(); }} />
-      {lock.isLocked && !lock.opened ? <LockedNoteGate title="Plans" emoji={null} tags={[]} isOpening={lock.isOpening} problem={lock.problem} /> : null}
+      <LockDialog task={task} pageId={id} note={lock.opened?.note ?? null} onClose={() => { task = null; again(); }} onForgot={() => { task = "reset"; again(); }} onReset={() => { task = null; again(); }} />
+      {lock.isLocked && !lock.opened ? <LockedNoteGate title="Plans" emoji={null} tags={[]} isOpening={lock.isOpening} problem={lock.problem} onForgot={() => { task = "reset"; again(); }} /> : null}
       {lock.opened ? <div data-testid="text">{lock.opened.blocks.map((block) => block.content).join()}</div> : null}
       {!lock.isLocked ? <div data-testid="plain">{lock.blockCount}</div> : null}
     </>
@@ -209,3 +211,83 @@ it("says so when the text hasn't arrived", async () => {
   await waitFor(() => expect(screen.getByText(/isn't on this device yet/)).toBeTruthy());
   expect(screen.queryByLabelText("Password")).toBeNull();
 });
+
+it("resets a forgotten password by deleting the notes it locked, and no others", async () => {
+  h.db.insert("pages", { id: "n2", title: "Open to all", properties: "{}" });
+  render(<Note id="n1" />);
+  await lockIt("made-up-pass");
+  await press("Forgot password?");
+  await waitFor(() => screen.getByRole("button", { name: "Delete 1 note and reset" }));
+  expect(screen.getAllByRole("listitem").map((note) => note.textContent)).toEqual(["Plans"]);
+  await press("Keep it");
+  expect(h.db.all("SELECT id FROM pages")).toHaveLength(2);
+
+  await press("Forgot password?");
+  await waitFor(() => screen.getByRole("button", { name: "Delete 1 note and reset" }));
+  await press("Delete 1 note and reset");
+  await waitFor(() => expect(h.db.all("SELECT id FROM encryption_keys")).toHaveLength(0));
+  expect(h.db.all("SELECT id FROM pages")).toEqual([{ id: "n2" }]);
+  for (const table of ["encrypted_items", "encryption_keys", "blocks", "attachments"]) expect(h.db.all(`SELECT id FROM ${table}`)).toHaveLength(0);
+});
+
+it("keeps the notes that a password opened when another password is forgotten", async () => {
+  render(<Note id="n1" />);
+  await lockIt("made-up-pass");
+  type("Password", "made-up-pass");
+  await press("Unlock");
+  await waitFor(() => screen.getByTestId("text"));
+  h.db.insert("pages", { id: "n2", title: "From another device", properties: '{"encrypted":true}' });
+  h.db.insert("encryption_keys", { id: "k2", purpose: "notes" });
+  h.db.insert("encrypted_items", { id: "i2", item_type: "note", item_id: "n2", key_id: "k2" });
+  await ask("reset");
+  await waitFor(() => screen.getByRole("button", { name: "Delete 1 note and reset" }));
+  expect(screen.getAllByRole("listitem").map((note) => note.textContent)).toEqual(["From another device"]);
+  await press("Delete 1 note and reset");
+  await waitFor(() => expect(h.db.all("SELECT id FROM pages")).toEqual([{ id: "n1" }]));
+  expect(h.db.all("SELECT id FROM encryption_keys WHERE id = 'k2'")).toHaveLength(0);
+  expect(h.db.all("SELECT id FROM encryption_keys")).toHaveLength(1);
+  expect(h.db.all("SELECT id FROM encrypted_items")).toHaveLength(1);
+});
+
+it("asks for a new password after a reset, when the lock of the note on screen was just removed", async () => {
+  render(<Note id="n1" />);
+  await lockIt("made-up-pass");
+  type("Password", "made-up-pass");
+  await press("Unlock");
+  await waitFor(() => screen.getByTestId("text"));
+  h.db.insert("pages", { id: "n2", title: "Still locked", properties: '{"encrypted":true}' });
+  h.db.insert("encrypted_items", { id: "i2", item_type: "note", item_id: "n2", key_id: (h.db.all("SELECT id FROM encryption_keys")[0] as { id: string }).id });
+  await ask("remove");
+  await press("Remove lock");
+  await waitFor(() => screen.getByTestId("plain"), { timeout: 5000 });
+  await waitFor(() => expect(sessionKeys("notes")).toBeNull());
+
+  await ask("lock");
+  await waitFor(() => screen.getByLabelText("Password of your locked notes"));
+  await press("Forgot password?");
+  await waitFor(() => screen.getByRole("button", { name: "Delete 1 note and reset" }));
+  expect(screen.getAllByRole("listitem").map((note) => note.textContent)).toEqual(["Still locked"]);
+  await press("Delete 1 note and reset");
+  await waitFor(() => expect(h.db.all("SELECT id FROM encryption_keys")).toHaveLength(0));
+  await ask("lock");
+  await waitFor(() => screen.getByLabelText("New password"));
+
+  // Lock it, take the lock off again: a password with no notes costs nothing to forget.
+  type("New password", "second-pass");
+  type("New password again", "second-pass");
+  await press("Lock note");
+  await waitFor(() => screen.getByText("This note is locked"), { timeout: 5000 });
+  type("Password", "second-pass");
+  await press("Unlock");
+  await waitFor(() => screen.getByTestId("text"));
+  await ask("remove");
+  await press("Remove lock");
+  await waitFor(() => expect(sessionKeys("notes")).toBeNull());
+  await ask("lock");
+  await waitFor(() => screen.getByLabelText("Password of your locked notes"));
+  await press("Forgot password?");
+  await waitFor(() => screen.getByText(/No note is locked with it/));
+  await press("Reset password");
+  await waitFor(() => expect(h.db.all("SELECT id FROM encryption_keys")).toHaveLength(0));
+  expect(h.db.all("SELECT id FROM pages")).toEqual([{ id: "n1" }]);
+}, 20_000);

@@ -18,6 +18,8 @@ import type { OpenProblem } from "@/lib/notes/locked/open-note";
 import { logger as log } from "@/lib/shared/logger";
 import { cn } from "@/lib/shared/utils";
 
+import { ForgotPassword } from "./LockDialog";
+
 const PROBLEMS: Record<OpenProblem, string> = {
   missing: "The text of this note isn't on this device yet. It opens once it has synced.",
   "other-password": "This note was locked with another password, on another device. Enter that one.",
@@ -26,7 +28,7 @@ const PROBLEMS: Record<OpenProblem, string> = {
 };
 
 /** What a locked note shows until it is opened: what is readable anyway, and the way in. */
-export function LockedNoteGate({ title, emoji, tags, isOpening, problem }: { title: string; emoji: string | null; tags: NoteTag[]; isOpening: boolean; problem: OpenProblem | null }) {
+export function LockedNoteGate({ title, emoji, tags, isOpening, problem, onForgot }: { title: string; emoji: string | null; tags: NoteTag[]; isOpening: boolean; problem: OpenProblem | null; onForgot: () => void }) {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -160,6 +162,7 @@ export function LockedNoteGate({ title, emoji, tags, isOpening, problem }: { tit
                 </Button>
               ) : null}
             </div>
+            <ForgotPassword disabled={busy || isOpening} onClick={onForgot} />
           </form>
         ) : null}
       </section>

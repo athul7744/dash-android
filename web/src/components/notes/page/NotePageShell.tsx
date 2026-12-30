@@ -456,13 +456,19 @@ export function NotePageShell({
 
   const title = pageTitleDraft || page!.title || "Untitled";
 
-  const lockDialog = <LockDialog task={lockTask} pageId={pageId} note={opened?.note ?? null} onClose={() => setLockTask(null)} />;
+  const onReset = () => {
+    // A note that was only about to be locked goes on, to a new password.
+    if (!isShut) return setLockTask("lock");
+    toast({ message: "Password reset. You can set a new one when you lock a note." });
+    onDeleteSuccess();
+  };
+  const lockDialog = <LockDialog task={lockTask} pageId={pageId} note={opened?.note ?? null} onClose={() => setLockTask(null)} onForgot={() => setLockTask("reset")} onReset={onReset} />;
 
   if (isShut) {
     return (
       <>
         <div className={NOTE_COLUMN}>
-          <LockedNoteGate title={title} emoji={activePageEmoji} tags={pageTags} isOpening={lock.isOpening} problem={lock.problem} />
+          <LockedNoteGate title={title} emoji={activePageEmoji} tags={pageTags} isOpening={lock.isOpening} problem={lock.problem} onForgot={() => setLockTask("reset")} />
         </div>
         {lockDialog}
       </>
