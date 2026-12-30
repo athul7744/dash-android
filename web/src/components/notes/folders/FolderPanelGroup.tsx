@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useMemo, type ReactNode } from "react";
-import { ChevronRight, Inbox } from "lucide-react";
+import { ChevronRight, FolderX } from "lucide-react";
 
 import type { PageLink } from "@/components/notes/page/types";
 import type { FolderNode } from "@/lib/notes/folder-tree";
@@ -40,8 +40,8 @@ export function FolderPanelGroup({ tree, unfiled, pages, ...shared }: Omit<Share
       {tree.map((folder) => <FolderRow key={folder.id} folder={folder} pagesByFolder={pagesByFolder} {...shared} />)}
       {unfiled > 0 ? (
         <button type="button" onClick={() => shared.onOpen("unfiled")} className={ROW}>
-          <span className="grid w-[26px] shrink-0 place-items-center text-muted-foreground"><Inbox className="size-[17px]" aria-hidden /></span>
-          <span className="min-w-0 flex-1 truncate">Unfiled</span>
+          <FolderX className="size-[18px] shrink-0 text-muted-foreground" aria-hidden />
+          <span className="min-w-0 flex-1 truncate">No folder</span>
           <span className="text-[13px] text-muted-foreground tabular-nums">{unfiled}</span>
         </button>
       ) : null}

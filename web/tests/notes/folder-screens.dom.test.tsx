@@ -59,7 +59,7 @@ describe("the bar over the list", () => {
     expect(screen.getByRole("button", { name: "Work 1" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: /Plans/ })).toBeNull();
     // The journal day is not a note here.
-    fireEvent.click(screen.getByRole("button", { name: "Unfiled 1" }));
+    fireEvent.click(screen.getByRole("button", { name: "No folder 1" }));
     expect(onOpen).toHaveBeenCalledWith("unfiled");
   });
 

@@ -13,8 +13,9 @@ import { useFolders } from "@/hooks/use-folders";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { fitsInside, flattenFolders, folderPath, isInside, MAX_FOLDER_LEVELS } from "@/lib/notes/folder-tree";
 import { createFolder, FOLDER_NAME_MAX, folderProblem } from "@/lib/notes/folders";
+import { itemColor } from "@/lib/shared/item-colors";
 import { cn } from "@/lib/shared/utils";
-import { getTagColorClasses, TAG_COLORS } from "@/lib/tasks/colors";
+import { TAG_COLORS } from "@/lib/tasks/colors";
 
 /** cmdk's ids for the rows that aren't a folder; a real folder's is its uuid. */
 const NONE = "no-folder";
@@ -27,9 +28,7 @@ const ITEM = "min-h-10 gap-3 rounded-xl! px-2.5 max-sm:min-h-[46px] max-sm:text-
 /** The folder in its own color. */
 export function FolderMark({ color, className }: { color: string; className?: string }) {
   return (
-    <span className={cn("grid size-[26px] shrink-0 place-items-center rounded-lg", getTagColorClasses(color), className)}>
-      <Folder className="size-[15px]" aria-hidden />
-    </span>
+    <Folder className={cn("size-[18px] shrink-0", className)} style={{ color: `color-mix(in oklab, ${itemColor(color).hex} 72%, var(--foreground))` }} fill="currentColor" fillOpacity={0.25} aria-hidden />
   );
 }
 
@@ -75,13 +74,13 @@ export function FolderPicker({ value, onPick, noneLabel = "No folder", forFolder
 
   const label = allowCreate ? "Find or add a folder" : "Find a folder";
   return (
-    <Command filter={byName} label="Folders" className="bg-transparent p-0 [&_[data-slot=command-input-wrapper]]:p-0 max-sm:[&_[data-slot=input-group]]:h-[50px]!">
+    <Command filter={byName} defaultValue={value ?? NONE} label="Folders" className="bg-transparent p-0 [&_[data-slot=command-input-wrapper]]:p-0 max-sm:[&_[data-slot=input-group]]:h-[50px]!">
       <CommandInput aria-label={label} placeholder={label} maxLength={FOLDER_NAME_MAX} className="max-sm:text-base" value={query} onValueChange={setQuery} />
       <CommandList className="mt-2 max-h-[min(340px,45dvh)]">
         {canCreate ? null : <CommandEmpty className="text-muted-foreground">No folders found.</CommandEmpty>}
         <CommandGroup className="p-0">
           <CommandItem value={NONE} keywords={[noneLabel]} onSelect={() => onPick(null)} className={ITEM}>
-            <span className="grid size-[26px] shrink-0 place-items-center text-muted-foreground"><FolderX className="size-[17px]" aria-hidden /></span>
+            <FolderX className="size-[18px] shrink-0 text-muted-foreground" aria-hidden />
             <span className="flex-1 truncate">{noneLabel}</span>
             <DrawnCheck on={value === null} className="size-[18px]" strokeWidth={2.6} />
           </CommandItem>
