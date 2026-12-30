@@ -93,6 +93,7 @@ class MainActivity : BridgeActivity() {
             BackupPlugin::class.java,
             RemindersPlugin::class.java,
             SharePlugin::class.java,
+            KeyVaultPlugin::class.java,
         )
 
         /** Dash has a page of its own, on screen or behind. */

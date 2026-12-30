@@ -16,7 +16,9 @@ import { readPageBanner, writePageBanner } from "@/lib/notes/banner";
 import { countWords, wordCountLabel } from "@/lib/notes/word-count";
 import { nearScreen } from "@/lib/shared/near-screen";
 import { formatRelativeTime } from "@/lib/shared/utils";
-import { attachFile, deleteAttachment, MAX_ATTACHMENT_BYTES } from "@/lib/storage/attachments";
+import { useNoteStore } from "@/components/notes/locked/note-store-context";
+import { whilePicking } from "@/lib/encryption/session";
+import { MAX_ATTACHMENT_BYTES } from "@/lib/storage/attachments";
 
 import { LinkedRow } from "./LinkedRow";
 import { NoteMentions } from "./NoteMentions";
@@ -38,7 +40,7 @@ export type NoteFootProps = {
   isLoadingAttachments: boolean;
   createdAt: string | null;
   blocks: Pick<NoteBlockRow, "content">[];
-  isLocked?: boolean;
+  isReadOnly?: boolean;
   onOpenPage: (pageId: string) => void;
 };
 
@@ -47,7 +49,7 @@ export type NoteFootProps = {
  * graph, its files, and what was logged against it. A section with nothing to
  * show isn't there, except the way to add a file.
  */
-export const NoteFoot = memo(function NoteFoot({ pageId, title, pageProperties, linkedReferences, linkedItems, attachments, isLoadingAttachments, createdAt, blocks, isLocked = false, onOpenPage }: NoteFootProps) {
+export const NoteFoot = memo(function NoteFoot({ pageId, title, pageProperties, linkedReferences, linkedItems, attachments, isLoadingAttachments, createdAt, blocks, isReadOnly = false, onOpenPage }: NoteFootProps) {
   const words = useMemo(() => wordCountLabel(countWords(blocks.map((block) => block.content))), [blocks]);
 
   return (
@@ -56,7 +58,7 @@ export const NoteFoot = memo(function NoteFoot({ pageId, title, pageProperties, 
       <WhenNear>
         <NoteMentions pageId={pageId} title={title} onOpenPage={onOpenPage} />
       </WhenNear>
-      <FilesSection pageId={pageId} pageProperties={pageProperties} attachments={attachments} isLoading={isLoadingAttachments} isLocked={isLocked} />
+      <FilesSection pageId={pageId} pageProperties={pageProperties} attachments={attachments} isLoading={isLoadingAttachments} isReadOnly={isReadOnly} />
       <LoggedHereSection pageId={pageId} />
       <p className="mt-5 text-[13px] text-muted-foreground">
         {createdAt ? `Created ${createdAt}. ` : null}
@@ -139,8 +141,9 @@ function WhenNear({ className, children }: { className?: string; children: React
 
 // ─── Files ───────────────────────────────────────────────────────────────────
 
-function FilesSection({ pageId, pageProperties, attachments, isLoading, isLocked }: { pageId: string; pageProperties: Record<string, unknown>; attachments: NoteAttachmentRow[]; isLoading: boolean; isLocked: boolean }) {
+function FilesSection({ pageId, pageProperties, attachments, isLoading, isReadOnly }: { pageId: string; pageProperties: Record<string, unknown>; attachments: NoteAttachmentRow[]; isLoading: boolean; isReadOnly: boolean }) {
   const banner = readPageBanner(pageProperties);
+  const store = useNoteStore();
   const inputRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -153,7 +156,7 @@ function FilesSection({ pageId, pageProperties, attachments, isLoading, isLocked
     try {
       for (const file of files) {
         try {
-          await attachFile(file, { pageId });
+          await store.attach(pageId, file, {});
         } catch {
           setError(`Couldn't add "${file.name}". Files can be up to ${Math.round(MAX_ATTACHMENT_BYTES / 1024 / 1024)} MB, images or documents only.`);
         }
@@ -175,11 +178,11 @@ function FilesSection({ pageId, pageProperties, attachments, isLoading, isLocked
                 key={attachment.id}
                 attachment={attachment}
                 isBanner={attachment.id === banner?.attachmentId}
-                isLocked={isLocked}
+                isReadOnly={isReadOnly}
                 onDelete={() => {
-                  void deleteAttachment(attachment);
+                  void store.deleteFile(attachment.id);
                   // Otherwise the page keeps pointing at a file that is gone.
-                  if (attachment.id === banner?.attachmentId) writePageBanner(pageId, null);
+                  if (attachment.id === banner?.attachmentId) writePageBanner(pageId, null, store);
                 }}
               />
             ))}
@@ -187,11 +190,11 @@ function FilesSection({ pageId, pageProperties, attachments, isLoading, isLocked
         </>
       ) : null}
       <input ref={inputRef} type="file" multiple className="hidden" onChange={(event) => void addFiles(event)} aria-label="Files to add" tabIndex={-1} />
-      {!isLoading && !isLocked ? (
+      {!isLoading && !isReadOnly ? (
         <button
           type="button"
           disabled={busy}
-          onClick={() => inputRef.current?.click()}
+          onClick={() => inputRef.current && pickWith(inputRef.current)}
           className={`flex h-11 items-center gap-2 rounded-md pr-3 text-sm font-medium text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60 ${attachments.length > 0 ? "mt-1" : "mt-4"}`}
         >
           <Plus className="size-4" aria-hidden />
@@ -203,7 +206,20 @@ function FilesSection({ pageId, pageProperties, attachments, isLoading, isLocked
   );
 }
 
-function FileRow({ attachment, isBanner, isLocked, onDelete }: { attachment: NoteAttachmentRow; isBanner: boolean; isLocked: boolean; onDelete: () => void }) {
+/** The picker hides Dash on a phone, which mustn't shut the locked note it was opened from. */
+function pickWith(input: HTMLInputElement) {
+  void whilePicking(
+    () =>
+      new Promise<void>((resolve) => {
+        const done = () => resolve();
+        input.addEventListener("change", done, { once: true });
+        input.addEventListener("cancel", done, { once: true });
+        input.click();
+      }),
+  );
+}
+
+function FileRow({ attachment, isBanner, isReadOnly, onDelete }: { attachment: NoteAttachmentRow; isBanner: boolean; isReadOnly: boolean; onDelete: () => void }) {
   const url = useAttachmentUrl(attachment);
   const isImage = (attachment.mime_type ?? "").startsWith("image/");
   const label = attachment.file_name || attachmentLabel(attachment.file_path);
@@ -233,7 +249,7 @@ function FileRow({ attachment, isBanner, isLocked, onDelete }: { attachment: Not
             <Download className="size-[17px]" aria-hidden />
           </a>
         ) : null}
-        {!inline && !isLocked ? (
+        {!inline && !isReadOnly ? (
           <button type="button" onClick={onDelete} title="Delete" aria-label={`Delete ${label}`} className={`${action} hover:text-red-700 dark:hover:text-red-300`}>
             <Trash2 className="size-[17px]" aria-hidden />
           </button>

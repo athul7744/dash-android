@@ -79,14 +79,58 @@ export const moodsTable = new Table({
   created_at: column.text
 });
 
-export const pagesTable = new Table({
+/** A key that encrypts items, itself encrypted under a password. Never holds the key or the password as they are. */
+export const encryptionKeysTable = new Table({
   user_id: column.text,
-  title: column.text,
-  properties: column.text, // stored as JSON string
+  purpose: column.text, // what it is for, e.g. 'notes'
+  wrapped_key: column.text, // base64
+  kdf: column.text, // JSON: how the password becomes the key that opens this one
+  version: column.integer,
   created_at: column.text,
-  updated_at: column.text,
-  deleted_at: column.text // soft-delete marker (trash); NULL = live
+  updated_at: column.text
 });
+
+/**
+ * An item's private content, encrypted. A save adds a row and deletes the one it was
+ * based on, so two devices saving at once leave two rows and lose nothing.
+ */
+export const encryptedItemsTable = new Table(
+  {
+    user_id: column.text,
+    item_type: column.text, // e.g. 'note'
+    item_id: column.text, // no foreign key: the app deletes these with their item
+    key_id: column.text, // encryption_keys.id
+    version: column.integer, // the format of `data`
+    data: column.text, // base64
+    created_at: column.text
+  },
+  { indexes: { item: ['item_type', 'item_id'] } }
+);
+
+/** Where notes live: a tree by `parent_id`. A note is in one folder or in none. */
+export const foldersTable = new Table({
+  user_id: column.text,
+  name: column.text,
+  color: column.text, // a color name from TAG_COLORS
+  parent_id: column.text, // another folder; NULL = top level
+  sort_rank: column.text,
+  created_at: column.text,
+  updated_at: column.text
+});
+
+export const pagesTable = new Table(
+  {
+    user_id: column.text,
+    title: column.text,
+    properties: column.text, // stored as JSON string
+    created_at: column.text,
+    updated_at: column.text,
+    deleted_at: column.text, // soft-delete marker (trash); NULL = live
+    folder_id: column.text // the folder a note is in; NULL = none
+  },
+  // An open folder's notes, and those in every folder or none, newest first.
+  { indexes: { folder: ['folder_id', 'updated_at'], updated: ['updated_at'] } }
+);
 
 export const blocksTable = new Table(
   {
@@ -174,6 +218,9 @@ export const AppSchema = new Schema({
   activity_types: activityTypesTable,
   daily_ratings: dailyRatingsTable,
   moods: moodsTable,
+  folders: foldersTable,
+  encryption_keys: encryptionKeysTable,
+  encrypted_items: encryptedItemsTable,
   pages: pagesTable,
   blocks: blocksTable,
   edges: edgesTable,
@@ -190,6 +237,7 @@ export type Tag = Database['tags'];
 export type TimeLog = Database['time_logs'];
 export type ActivityType = Database['activity_types'];
 export type DailyRating = Database['daily_ratings'];
+export type FolderRecord = Database['folders'];
 export type PageRecord = Database['pages'];
 export type BlockRecord = Database['blocks'];
 export type EntityTagRecord = Database['entity_tags'];

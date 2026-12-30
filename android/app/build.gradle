@@ -54,6 +54,8 @@ dependencies {
     // Same version as @capacitor-community/sqlite: the widget must share its SQLite.
     implementation 'net.zetetic:sqlcipher-android:4.17.0@aar'
     implementation 'androidx.sqlite:sqlite:2.4.0'
+    // Not 1.4.0: it needs a newer compileSdk.
+    implementation 'androidx.biometric:biometric:1.1.0'
     testImplementation "junit:junit:$junitVersion"
     implementation project(':capacitor-cordova-android-plugins')
 }

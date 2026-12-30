@@ -40,13 +40,26 @@ const UPSERT_CHUNK = 200;
 /** Ids per delete request: PostgREST puts `id=in.(…)` in the URL, which has limits. */
 const DELETE_CHUNK = 100;
 
-/** Foreign keys between synced tables: a column, and the table it points into. */
+/**
+ * Foreign keys between synced tables: a column, and the table it points into. A row
+ * whose parent is gone from this device is dropped. `encrypted_items` is left out:
+ * it is in `MUST_ARRIVE`, so it never comes this far.
+ */
 const PARENTS: Record<string, [column: string, table: string][]> = {
   tasks: [['parent_id', 'tasks']],
+  folders: [['parent_id', 'folders']],
+  pages: [['folder_id', 'folders']],
   blocks: [['page_id', 'pages'], ['parent_block_id', 'blocks']],
   entity_tags: [['tag_id', 'tags']],
   attachments: [['page_id', 'pages'], ['block_id', 'blocks']],
 };
+
+/**
+ * Tables whose rows are never set aside when the server refuses them. The deletes
+ * after such a row remove the plain text it replaces, so carrying on would leave the
+ * server with neither. Uploading stops until the cause is put right.
+ */
+const MUST_ARRIVE = new Set(['encryption_keys', 'encrypted_items']);
 
 /** Columns that are JSONB in Supabase but stored as TEXT in PowerSync. */
 export const JSON_COLUMNS: Record<string, Set<string>> = {
@@ -141,7 +154,7 @@ export class SupabaseConnector implements PowerSyncBackendConnector {
         for (const part of chunk(records, UPSERT_CHUNK)) {
           const { error } = await this.client.from(table).upsert(part);
           if (!error) continue;
-          if (!isFatalResponseCode(error.code)) throw new UploadError(`PUT ${table} failed: ${error.message}`, error.code);
+          if (MUST_ARRIVE.has(table) || !isFatalResponseCode(error.code)) throw new UploadError(`PUT ${table} failed: ${error.message}`, error.code);
           // An upsert fails whole, so one bad row takes the good ones with it.
           refused.push(...(await this.upsertOneByOne(database, table, part)));
         }

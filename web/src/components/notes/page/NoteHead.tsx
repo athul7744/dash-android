@@ -1,14 +1,17 @@
 "use client";
 
 import { useMemo, useState, type ReactNode } from "react";
-import { SmilePlus, Tag as TagIcon, TextQuote } from "lucide-react";
+import { Folder, SmilePlus, Tag as TagIcon, TextQuote } from "lucide-react";
 
+import { FolderSelector } from "@/components/notes/folders/FolderPicker";
 import { IconPicker } from "@/components/notes/IconPicker";
 import { SpriteIcon } from "@/components/notes/SpriteIcon";
 import { TagPill } from "@/components/tags/TagPill";
 import { TagSelector } from "@/components/tags/TagSelector";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { useFolders } from "@/hooks/use-folders";
 import { useAllTags } from "@/hooks/use-tags";
+import { folderPath } from "@/lib/notes/folder-tree";
 import { cn } from "@/lib/shared/utils";
 
 import { MAX_PAGE_TAGS } from "./NoteBars";
@@ -16,9 +19,10 @@ import { HEAD_CHIP } from "./ui";
 
 export type NoteHeadProps = {
   /** Shown to be read, with nothing that changes it. */
-  isLocked?: boolean;
+  isReadOnly?: boolean;
   hasBanner: boolean;
   selectedTagIdsDraft: string[];
+  folderId: string | null;
   titleDraft: string;
   titleError: string | null;
   summaryDraft: string;
@@ -32,6 +36,7 @@ export type NoteHeadProps = {
   onEmojiPickerOpenChange: (open: boolean) => void;
   onSelectEmoji: (emoji: string | null) => void;
   onSelectedTagIdsChange: (tagIds: string[]) => void;
+  onFolderChange: (folderId: string | null) => void;
 };
 
 /** Whether this key press belongs to an input method: its Enter accepts a word, not the field. */
@@ -39,9 +44,10 @@ const isComposing = (event: React.KeyboardEvent) => event.nativeEvent.isComposin
 
 /** A note's own heading: icon, title, one-line summary and tags. */
 export function NoteHead({
-  isLocked = false,
+  isReadOnly = false,
   hasBanner,
   selectedTagIdsDraft,
+  folderId,
   titleDraft,
   titleError,
   summaryDraft,
@@ -54,8 +60,10 @@ export function NoteHead({
   onEmojiPickerOpenChange,
   onSelectEmoji,
   onSelectedTagIdsChange,
+  onFolderChange,
 }: NoteHeadProps) {
   const { tags: allTags } = useAllTags();
+  const path = folderPath(useFolders().tree, folderId).map((folder) => folder.name);
   const [isEditingSummary, setIsEditingSummary] = useState(false);
 
   const visibleTags = useMemo(
@@ -65,7 +73,7 @@ export function NoteHead({
 
   const iconPicker = (trigger: ReactNode, className: string, label: string) => (
     <Popover open={isEmojiPickerOpen} onOpenChange={onEmojiPickerOpenChange}>
-      <PopoverTrigger aria-label={label} title={label} disabled={isLocked} className={className}>
+      <PopoverTrigger aria-label={label} title={label} disabled={isReadOnly} className={className}>
         {trigger}
       </PopoverTrigger>
       <PopoverContent align="start" className="w-auto p-2">
@@ -124,7 +132,7 @@ export function NoteHead({
         <textarea
           value={titleDraft}
           rows={1}
-          readOnly={isLocked}
+          readOnly={isReadOnly}
           aria-label="Page title"
           aria-invalid={titleError ? true : undefined}
           placeholder="Untitled"
@@ -141,7 +149,7 @@ export function NoteHead({
       </div>
       {titleError ? <p role="alert" className="mt-1 text-sm text-red-700 dark:text-red-300">{titleError}</p> : null}
 
-      {isEditingSummary && !isLocked ? (
+      {isEditingSummary && !isReadOnly ? (
         <textarea
           autoFocus
           value={summaryDraft}
@@ -163,9 +171,9 @@ export function NoteHead({
       ) : hasSummary ? (
         <button
           type="button"
-          disabled={isLocked}
+          disabled={isReadOnly}
           onClick={() => setIsEditingSummary(true)}
-          title={isLocked ? undefined : "Edit summary"}
+          title={isReadOnly ? undefined : "Edit summary"}
           className="mt-2.5 block w-full rounded-md text-left font-serif text-[17px] leading-normal whitespace-pre-wrap text-muted-foreground italic outline-none [overflow-wrap:anywhere] focus-visible:ring-2 focus-visible:ring-ring"
         >
           {summaryDraft}
@@ -177,13 +185,22 @@ export function NoteHead({
           {visibleTags.map((tag) => (
             <TagPill key={tag.id} tag={tag} linked size="md" />
           ))}
-          {isLocked ? null : tagPicker}
+          {isReadOnly ? null : tagPicker}
         </div>
       ) : null}
       {/* On a line of their own, pulled left by a chip's padding, so each line starts at the text's edge. */}
-      {isLocked ? null : (
+      {isReadOnly ? null : (
         <div className={cn("-ml-3 flex flex-wrap items-center gap-x-1.5 gap-y-1 empty:hidden", visibleTags.length > 0 ? "mt-1" : "mt-3")}>
           {visibleTags.length === 0 ? tagPicker : null}
+          <FolderSelector
+            title="Folder"
+            value={path.length > 0 ? folderId : null}
+            onPick={onFolderChange}
+            triggerProps={{ type: "button", className: HEAD_CHIP, "aria-label": path.length > 0 ? `In ${path.join(", ")}. Change folder` : "Add to folder", title: path.join(" › ") || undefined }}
+          >
+            <Folder className="size-4" aria-hidden />
+            <span className="max-w-44 truncate">{path.at(-1) ?? "Add to folder"}</span>
+          </FolderSelector>
           {!emoji
             ? iconPicker(
                 <>

@@ -1,0 +1,159 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { Fingerprint, Lock } from "lucide-react";
+
+import { PageIcon } from "@/components/notes/page/ui";
+import { TagPill } from "@/components/tags/TagPill";
+import type { NoteTag } from "@/components/notes/page/types";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { biometricState, BiometricGoneError, forgetKeys, hasRememberedKeys, recallKeys, rememberKeys } from "@/lib/encryption/biometric";
+import { unlockKeys, WrongPasswordError } from "@/lib/encryption/keys";
+import { openSession, sessionKeys } from "@/lib/encryption/session";
+import { NOTE_KEYS } from "@/lib/notes/locked/content";
+import type { OpenProblem } from "@/lib/notes/locked/open-note";
+import { logger as log } from "@/lib/shared/logger";
+
+const PROBLEMS: Record<OpenProblem, string> = {
+  missing: "The text of this note isn't on this device yet. It opens once it has synced.",
+  "other-password": "This note was locked with another password, on another device. Enter that one.",
+  damaged: "This note's text is damaged and can't be opened.",
+  newer: "A newer version of Dash locked this note. Update Dash to open it.",
+};
+
+/** What a locked note shows until it is opened: what is readable anyway, and the way in. */
+export function LockedNoteGate({ title, emoji, tags, isOpening, problem }: { title: string; emoji: string | null; tags: NoteTag[]; isOpening: boolean; problem: OpenProblem | null }) {
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [canPrint, setCanPrint] = useState(false);
+  const [hasPrint, setHasPrint] = useState(false);
+  const [wantsPrint, setWantsPrint] = useState(false);
+  const askedRef = useRef(false);
+  const field = useRef<HTMLInputElement>(null);
+
+  const needsPassword = problem === null || problem === "other-password";
+
+  const askForPrint = async () => {
+    setError(null);
+    try {
+      const keys = await recallKeys(NOTE_KEYS);
+      if (keys) openSession(NOTE_KEYS, keys);
+      else field.current?.focus();
+    } catch (reason) {
+      if (reason instanceof BiometricGoneError) setHasPrint(false);
+      setError(reason instanceof Error ? reason.message : "That didn't work. Use your password.");
+    }
+  };
+  const askRef = useRef(askForPrint);
+
+  // Asked for at once, one time: the way in on a phone is a touch, not a button first.
+  useEffect(() => {
+    let left = false;
+    void Promise.all([biometricState(), hasRememberedKeys(NOTE_KEYS)])
+      .then(([state, has]) => {
+        if (left) return;
+        setCanPrint(state === "ready");
+        setHasPrint(state === "ready" && has);
+        if (state !== "ready" || !has || askedRef.current || sessionKeys(NOTE_KEYS)) return;
+        askedRef.current = true;
+        void askRef.current();
+      })
+      .catch((reason) => log.warn("Couldn't ask about fingerprints", reason));
+    return () => {
+      left = true;
+    };
+  }, []);
+
+  const unlock = async () => {
+    if (busy || !password) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const found = await unlockKeys(NOTE_KEYS, password);
+      // Notes locked on two devices apart can have two passwords, so the last keys stay.
+      const keys = new Map([...(sessionKeys(NOTE_KEYS) ?? []), ...found]);
+      if (wantsPrint || (hasPrint && problem === "other-password")) {
+        await forgetKeys(NOTE_KEYS);
+        await rememberKeys(NOTE_KEYS, keys).catch((reason) => log.warn("The fingerprint wasn't saved", reason));
+      }
+      setPassword("");
+      openSession(NOTE_KEYS, keys);
+    } catch (reason) {
+      setError(reason instanceof WrongPasswordError ? "That password doesn't open it." : "Couldn't open it. Try again.");
+      if (!(reason instanceof WrongPasswordError)) log.error("Unlocking failed", reason);
+      field.current?.select();
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <article className="note-arrive min-w-0 px-5 pt-3 sm:px-0 sm:pt-5">
+      {emoji ? <PageIcon emoji={emoji} size={56} className="mb-2 size-14 leading-none" /> : null}
+      <h1 className="font-heading text-[38px] leading-[1.08] font-bold tracking-tight [overflow-wrap:anywhere] sm:text-[50px]">
+        {title}
+        <span className="text-app">.</span>
+      </h1>
+      {tags.length > 0 ? (
+        <div className="mt-3 flex flex-wrap gap-1.5">
+          {tags.map((tag) => (
+            <TagPill key={tag.id} tag={tag} />
+          ))}
+        </div>
+      ) : null}
+
+      <section aria-label="Locked" className="mt-7 max-w-[420px] rounded-[18px] border border-border bg-card p-5">
+        <div className="flex items-center gap-3">
+          <span className="grid size-11 shrink-0 place-items-center rounded-full bg-app-tint text-app">
+            <Lock className="size-5" aria-hidden />
+          </span>
+          <p className="font-heading text-xl font-bold">{isOpening ? "Opening…" : "This note is locked"}</p>
+        </div>
+        {problem ? <p className="mt-3 text-[15px] text-muted-foreground">{PROBLEMS[problem]}</p> : null}
+        {needsPassword ? (
+          <form
+            className="mt-4 flex flex-col gap-3"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void unlock();
+            }}
+          >
+            <Input
+              ref={field}
+              type="password"
+              autoComplete="off"
+              aria-label="Password"
+              placeholder="Password"
+              value={password}
+              disabled={isOpening}
+              aria-invalid={error ? true : undefined}
+              onChange={(event) => {
+                setPassword(event.target.value);
+                setError(null);
+              }}
+            />
+            {error ? <p role="alert" className="text-sm text-red-700 dark:text-red-300">{error}</p> : null}
+            {canPrint && !hasPrint ? (
+              <label className="flex min-h-11 items-center gap-3 text-[15px]">
+                <input type="checkbox" checked={wantsPrint} onChange={(event) => setWantsPrint(event.target.checked)} className="size-5 accent-[var(--app)]" />
+                Use my fingerprint next time
+              </label>
+            ) : null}
+            <div className="flex gap-2.5">
+              <Button type="submit" disabled={busy || isOpening || !password} className="h-[50px] flex-1 bg-foreground font-heading text-base font-bold text-background hover:bg-foreground/85 sm:h-10 sm:text-sm">
+                {busy ? "Unlocking…" : "Unlock"}
+              </Button>
+              {hasPrint ? (
+                <Button type="button" variant="outline" disabled={busy || isOpening} onClick={() => void askForPrint()} aria-label="Use fingerprint" title="Use fingerprint" className="h-[50px] w-[50px] shrink-0 p-0 sm:size-10">
+                  <Fingerprint className="size-5" aria-hidden />
+                </Button>
+              ) : null}
+            </div>
+          </form>
+        ) : null}
+      </section>
+    </article>
+  );
+}

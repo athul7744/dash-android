@@ -10,7 +10,7 @@ import { TAG_LINK_NAMESPACE } from "@/lib/tags/entity-tags";
  * touching either side. The preview and the switch itself both run it, so what
  * the user is shown is what happens.
  *
- * The account's rows win unless the user picked `device`. Four things need care:
+ * The account's rows win unless the user picked `device`. Five things need care:
  *   - A row can be in both under one id, after a restored backup or a move to a
  *     copy of the same project. It stays one row.
  *   - Rows the server allows once per account (an activity's name, a mood's
@@ -18,6 +18,8 @@ import { TAG_LINK_NAMESPACE } from "@/lib/tags/entity-tags";
  *   - System pages (journal, bookmarks, quotes, events, highlights) take their id
  *     from the user's id, so theirs changes, and so does every mention of it.
  *   - Edge and tag-link ids are made from the ids they join, so they are remade.
+ *   - Encrypted text can't be read here, so none is ever left out. A note locked on
+ *     one side only stays locked, or nothing would show that it holds that text.
  */
 
 export type Value = string | number | null;
@@ -25,7 +27,8 @@ export type Row = { id: string } & Record<string, Value>;
 
 /** Parents before the rows that point at them. */
 export const SYNCED_TABLES = [
-  "pages", "blocks", "tags", "tasks", "entity_tags", "edges", "attachments",
+  "encryption_keys", "encrypted_items",
+  "folders", "pages", "blocks", "tags", "tasks", "entity_tags", "edges", "attachments",
   "activity_types", "moods", "daily_ratings", "time_logs", "property_definitions",
 ] as const;
 export type SyncedTable = (typeof SYNCED_TABLES)[number];
@@ -92,6 +95,8 @@ function systemPage(page: Row): { kind: SystemPageKind; key: string } | null {
   return typeof kind === "string" && typeof key === "string" ? { kind: kind as SystemPageKind, key } : null;
 }
 
+const isLocked = (page: Row) => parse(page.properties).encrypted === true;
+
 function parseRank(rank: string): LexoRank {
   try {
     return LexoRank.parse(rank);
@@ -141,6 +146,21 @@ function sameContent(device: Row, account: Row): boolean {
   return Object.keys(device).every((column) => BOOKKEEPING.has(column) || plain(device[column]) === plain(account[column]));
 }
 
+/** Every folder after the one it is in. A loop, which two devices can make between them, goes last. */
+function parentsFirst(folders: Row[]): Row[] {
+  const waiting = new Map(folders.map((folder) => [folder.id, folder]));
+  const ordered: Row[] = [];
+  for (let before = -1; before !== waiting.size; ) {
+    before = waiting.size;
+    for (const folder of [...waiting.values()]) {
+      if (waiting.has(String(folder.parent_id ?? ""))) continue;
+      ordered.push(folder);
+      waiting.delete(folder.id);
+    }
+  }
+  return [...ordered, ...waiting.values()];
+}
+
 export function planMerge(device: DeviceRows, account: AccountRows, ids: { from: string; to: string }, winner: Winner): MergePlan {
   const swap = new Map<string, string>([[ids.from.toLowerCase(), ids.to]]);
   const joined: MergeSummary["joined"] = { tags: [], activities: [], moods: 0, properties: [] };
@@ -163,7 +183,7 @@ export function planMerge(device: DeviceRows, account: AccountRows, ids: { from:
 
   const accountById = Object.fromEntries(SYNCED_TABLES.map((table) => [table, new Map(account[table].map((row) => [row.id, row]))])) as Record<SyncedTable, Map<string, Row>>;
   /** Rows in both under one id, where this device's version stays. */
-  const kept = { pages: [] as Row[], blocks: [] as Row[], tasks: [] as Row[] };
+  const kept = { encryption_keys: [] as Row[], folders: [] as Row[], pages: [] as Row[], blocks: [] as Row[], tasks: [] as Row[] };
   /** Takes out the rows the account has too, and says which of the two stays. */
   const onlyHere = (table: keyof typeof kept, rows: Row[]): Row[] =>
     rows.filter((row) => {
@@ -175,6 +195,17 @@ export function planMerge(device: DeviceRows, account: AccountRows, ids: { from:
       else kept[table].push(row);
       return false;
     });
+
+  // ── Encrypted text and its keys ──────────────────────────────────────────
+  // One key under two passwords is the user's choice. Keys made apart both stay,
+  // each with the text it opens.
+  const keys = onlyHere("encryption_keys", device.encryption_keys);
+  // The account's keys are here at once, so the app doesn't offer to make another.
+  for (const known of account.encryption_keys) if (!kept.encryption_keys.some((row) => row.id === known.id)) standIn("encryption_keys", known);
+  // A row never changes once made, so one id is one text.
+  const encryptedItems = device.encrypted_items.filter((row) => !accountById.encrypted_items.has(row.id));
+  const pageIds = new Set(device.pages.map((page) => page.id));
+  for (const known of account.encrypted_items) if (pageIds.has(String(known.item_id))) standIn("encrypted_items", known);
 
   // ── Which rows become one the account already has ────────────────────────
   const tagByName = new Map(account.tags.map((t) => [key(t.name), t.id]));
@@ -228,6 +259,24 @@ export function planMerge(device: DeviceRows, account: AccountRows, ids: { from:
     return false;
   });
 
+  // ── Folders ──────────────────────────────────────────────────────────────
+  // One of the same name in the same place is the same folder. Parents first, so a
+  // folder's own place is settled before what is inside it.
+  const folderKey = (parent: string | null, name: Value | undefined) => `${parent ?? ""}|${key(name)}`;
+  const folderByPlace = new Map(account.folders.map((f) => [folderKey(f.parent_id as string | null, f.name), f.id]));
+  const newFolders: Row[] = [];
+  for (const folder of parentsFirst(device.folders)) {
+    if (onlyHere("folders", [folder]).length === 0) continue;
+    const parent = folder.parent_id ? (swap.get(String(folder.parent_id).toLowerCase()) ?? String(folder.parent_id)) : null;
+    const known = folderByPlace.get(folderKey(parent, folder.name));
+    if (known && accountById.folders.has(known)) {
+      swap.set(folder.id.toLowerCase(), known);
+      standIn("folders", accountById.folders.get(known));
+    } else {
+      newFolders.push(folder);
+    }
+  }
+
   // ── Pages ────────────────────────────────────────────────────────────────
   const accountPages = new Set(account.pages.map((p) => p.id));
   const titles = new Set(account.pages.map((p) => key(p.title)));
@@ -253,6 +302,20 @@ export function planMerge(device: DeviceRows, account: AccountRows, ids: { from:
     renamedNotes.push(String(page.title ?? ""));
     return [{ ...page, title }];
   });
+
+  // Locked on one side only: the page that stays is locked, and takes from the other
+  // what locking moved out of it. Both texts are then there at the next unlock.
+  const encryptedIds = new Set([...account.encrypted_items, ...device.encrypted_items].map((row) => String(row.item_id)));
+  for (const page of device.pages) {
+    const known = accountById.pages.get(page.id);
+    if (!known || !encryptedIds.has(page.id) || systemPage(page) || (isLocked(page) && isLocked(known))) continue;
+    const at = kept.pages.indexOf(page);
+    const [stays, other] = at < 0 ? [known, page] : [page, known];
+    const properties = JSON.stringify({ ...parse(other.properties), ...parse(stays.properties), encrypted: true });
+    if (at >= 0) kept.pages.splice(at, 1);
+    kept.pages.push({ ...stays, properties });
+    standIns.pages.delete(known.id);
+  }
 
   // Blocks joining a page the account has go after its own.
   const lastRanks = new Map<string, string>();
@@ -317,6 +380,9 @@ export function planMerge(device: DeviceRows, account: AccountRows, ids: { from:
   const once = (rows: Row[]): Row[] => [...new Map(rows.map((row) => [row.id, row])).values()];
 
   const rows: DeviceRows = {
+    encryption_keys: [...keys, ...kept.encryption_keys].map(rewrite),
+    encrypted_items: encryptedItems.map(rewrite),
+    folders: parentsFirst([...newFolders, ...kept.folders]).map(rewrite),
     pages: [...pages, ...kept.pages].map(rewrite),
     blocks: [...blocks, ...kept.blocks].map(rewrite),
     tags: tags.map(rewrite),

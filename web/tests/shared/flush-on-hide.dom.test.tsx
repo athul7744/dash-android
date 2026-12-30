@@ -7,6 +7,7 @@ import { render } from "@testing-library/react";
 const h = vi.hoisted(() => ({ fields: false, blocks: false, saveFields: vi.fn(), saveBlocks: vi.fn() }));
 vi.mock("@/lib/shared/debounced-update", () => ({ hasPendingWrites: () => h.fields, flushAllUpdates: h.saveFields }));
 vi.mock("@/lib/notes/editor/block-persister", () => ({ hasUnsavedBlockEdits: () => h.blocks, flushAllBlockDocumentPersisters: h.saveBlocks }));
+vi.mock("@/lib/notes/locked/open-note", () => ({ hasUnsavedLockedNotes: () => false, flushLockedNotes: async () => {} }));
 
 import { FlushOnHide } from "@/components/FlushOnHide";
 

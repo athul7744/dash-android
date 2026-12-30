@@ -7,6 +7,7 @@ import { savedServer, saveServer, type ServerConfig } from '../shared/server-con
 import { createClient } from '../supabase/client';
 import { ensureSearchIndex, primeSearchIndexLocal, buildSearchIndexAfterSync, resetSearchIndex } from '../search/search-index';
 import { primeAttachmentsLocal, syncAttachmentsAfterSync } from '../storage/attachment-sync';
+import { watchLockedCopies } from '../notes/locked/clear-copies';
 import { clearRememberedQueries } from '@/hooks/use-cached-query';
 
 export const db = new PowerSyncDatabase({
@@ -50,6 +51,7 @@ export const initLocal = async () => {
   void primeSearchIndexLocal();
   // Start the attachment reconciler and flush any bytes left pending offline.
   primeAttachmentsLocal();
+  watchLockedCopies();
 };
 
 /** Phase 2: Connect to PowerSync cloud — runs in background, doesn't block UI. */

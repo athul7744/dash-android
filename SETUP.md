@@ -68,6 +68,8 @@ The app needs none of this to run.
 
 3. Sign in with the user you added in Supabase. The app shows what will happen to your data before it changes anything.
 
+If your projects are older than the app, some features need [an update to them](web/SETUP.md#update-a-project) first. The app says so when you use one.
+
 To change the server, key, PowerSync address or account later, use **Edit cloud sync** in the same place.
 
 ## Test

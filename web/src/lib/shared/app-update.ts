@@ -20,6 +20,7 @@
 
 import { flushAllUpdates, hasPendingWrites } from "@/lib/shared/debounced-update";
 import { flushAllBlockDocumentPersisters } from "@/lib/notes/editor/block-persister";
+import { flushLockedNotes } from "@/lib/notes/locked/open-note";
 
 /**
  * Away long enough that a reload goes unnoticed.
@@ -89,6 +90,7 @@ export async function applyUpdate(): Promise<void> {
   try {
     await flushAllUpdates();
     await flushAllBlockDocumentPersisters();
+    await flushLockedNotes();
   } catch {
     /* a flush that fails shouldn't strand the user on an old version */
   }

@@ -6,6 +6,11 @@ import { createNoteDocumentFromText } from "@/lib/notes/notes-content";
 import { db } from "@/lib/powersync/db";
 import { discardStoredBytes, insertAttachmentRow, storeFileBytes, type StoredBytes } from "@/lib/storage/attachments";
 
+async function isLockedPage(pageId: string): Promise<boolean> {
+  const row = await db.getOptional<{ locked: number | null }>("SELECT json_extract(properties, '$.encrypted') AS locked FROM pages WHERE id = ?", [pageId]);
+  return Boolean(row?.locked);
+}
+
 /**
  * Puts words, then pictures, at the end of a note that no editor has open. A
  * string names a new note. Returns the note's id.
@@ -20,6 +25,8 @@ export async function addPicturesToNote(note: { id: string } | { title: string }
       const blockId = uuidv4();
       stored.push({ blockId, bytes: await storeFileBytes(file, { blockId }) });
     }
+    // Checked here too: these would be stored as they are, in a note that promises otherwise.
+    if ("id" in note && (await isLockedPage(note.id))) throw new Error("That note is locked");
     const pageId = "id" in note ? note.id : await createUniqueNotePage(note.title);
     const last = await db.getOptional<{ sort_rank: string }>(
       "SELECT sort_rank FROM blocks WHERE page_id = ? AND parent_block_id IS NULL ORDER BY sort_rank DESC LIMIT 1",

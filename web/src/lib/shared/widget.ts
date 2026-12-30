@@ -1,3 +1,5 @@
+import { setScreenPrivate } from "@/lib/encryption/biometric";
+import { leaveApp } from "@/lib/encryption/session";
 import { registerPlugin, type PluginListenerHandle } from "@capacitor/core";
 
 import { db } from "@/lib/powersync/db";
@@ -110,6 +112,7 @@ function saveForPause(): void {
   if (field instanceof HTMLElement && (field.matches("input, textarea") || field.closest(".ref-field"))) field.blur();
   void flushAllBlockDocumentPersisters();
   void flushForPause();
+  void leaveApp();
 }
 
 declare global {
@@ -123,6 +126,8 @@ declare global {
 export function startWidgets(): void {
   if (!IS_ANDROID_BUILD) return;
   window.dashPause = saveForPause;
+  // A reload with a locked note open leaves the screen hidden from screenshots.
+  void setScreenPrivate(false).catch(() => {});
   void applyWidgetActions();
   void DashWidget.addListener("action", () => void applyWidgetActions());
   // Android can hold back a page it has paused, so look again on return.
