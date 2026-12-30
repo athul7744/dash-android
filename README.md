@@ -82,10 +82,17 @@ Pick an activity and drag across the hours to log your time. Rate your mood each
 
 Nested blocks, markdown shortcuts, slash commands, tables, code, math, images and files. Type `[[` in any item to link it to any other, and see the links as a graph. Copy a note as text, Markdown or an image.
 
+Sort notes into folders, up to five levels deep. Lock a note with a password when it is only for you: its text, pictures and files are encrypted on your phone, and your fingerprint can open it. Nobody can recover a forgotten password.
+
 <p align="center">
   <img src="web/docs/screenshots/notes-phone.webp" width="30%" alt="Notes in the gallery view">
   <img src="web/docs/screenshots/note-phone.webp" width="30%" alt="A note with a banner, tags, colored text and a callout">
   <img src="web/docs/screenshots/graph-phone.webp" width="30%" alt="The graph of links between items">
+</p>
+
+<p align="center">
+  <img src="web/docs/screenshots/folder-phone.webp" width="30%" alt="The Trips folder, with a folder inside it and its notes">
+  <img src="web/docs/screenshots/locked-note-phone.webp" width="30%" alt="A locked note, showing its title and tag and asking for the password">
 </p>
 
 ### Quotes, bookmarks and events
