@@ -22,6 +22,13 @@ class KeyVaultPlugin : Plugin() {
     /** What waits for the open prompt. Cleared by the first answer, so there is only one. */
     private val waiting = AtomicReference<((Answer) -> Unit)?>()
 
+    /**
+     * The page locks as Dash leaves the screen and then asks to show it again, about when Android
+     * takes its picture for the list of recent apps. The note may still be in that picture, so wait.
+     * Main thread only.
+     */
+    private var clearOnResume = false
+
     private sealed interface Answer {
         class Approved(val cipher: Cipher) : Answer
         data object Cancelled : Answer
@@ -45,6 +52,8 @@ class KeyVaultPlugin : Plugin() {
     fun remember(call: PluginCall) = attempt(call) {
         val purpose = purpose(call)
         if (state() != "ready") return@attempt call.reject(context.getString(R.string.vault_none))
+        // Before `sealer`: a new key made now would leave what the open prompt saves unreadable.
+        check(waiting.get() == null)
         val packed = packed(call)
         try {
             ask(call, KeyVault.sealer(context, purpose), R.string.vault_remember, packed) { cipher ->
@@ -82,10 +91,16 @@ class KeyVaultPlugin : Plugin() {
     fun setScreenPrivate(call: PluginCall) {
         val on = call.getBoolean("on") ?: return call.reject("Missing on")
         activity.runOnUiThread {
+            clearOnResume = !on && !activity.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
             if (on) activity.window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-            else activity.window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+            else if (!clearOnResume) activity.window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
             call.resolve()
         }
+    }
+
+    override fun handleOnResume() {
+        if (clearOnResume) activity.window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        clearOnResume = false
     }
 
     /** Android ends the prompt when Dash leaves the screen, but tells of it only on return. The page must not wait for that. */
