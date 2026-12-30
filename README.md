@@ -64,8 +64,8 @@ Subtasks, tags, due dates and priorities, grouped by when they are due. Swipe a 
 
 <p align="center">
   <img src="web/docs/screenshots/tasks-phone.webp" width="30%" alt="Open tasks grouped into overdue, today, upcoming and no date">
-  <img src="web/docs/screenshots/search-phone.webp" width="30%" alt="Search results for “run”, grouped into tasks, notes and bookmarks">
-  <img src="web/docs/screenshots/tag-phone.webp" width="30%" alt="The Travel tag, with its notes, tasks and bookmarks">
+  <img src="web/docs/screenshots/search-phone.webp" width="30%" alt="Search results for “svalbard”, grouped by kind">
+  <img src="web/docs/screenshots/tag-phone.webp" width="30%" alt="The Aurora tag, with its notes, tasks, bookmarks, events and days">
 </p>
 
 ### Tracker
@@ -84,7 +84,7 @@ Nested blocks, markdown shortcuts, slash commands, tables, code, math, images an
 
 <p align="center">
   <img src="web/docs/screenshots/notes-phone.webp" width="30%" alt="Notes in the gallery view">
-  <img src="web/docs/screenshots/note-phone.webp" width="30%" alt="A note with a banner, tags, headings and links">
+  <img src="web/docs/screenshots/note-phone.webp" width="30%" alt="A note with a banner, tags, colored text and a callout">
   <img src="web/docs/screenshots/graph-phone.webp" width="30%" alt="The graph of links between items">
 </p>
 
