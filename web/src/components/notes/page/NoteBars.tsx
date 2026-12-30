@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { Copy, Ellipsis, FileCode, FolderInput, Image as ImageIcon, Keyboard, Link2, ListChecks, List, PanelLeft, Plus, Redo2, Star, Tag, Timer, Trash2, Undo2 } from "lucide-react";
+import { Copy, Ellipsis, FileCode, FolderInput, Image as ImageIcon, Keyboard, Link2, ListChecks, List, Lock, LockKeyhole, LockOpen, PanelLeft, Plus, Redo2, Star, Tag, Timer, Trash2, Undo2 } from "lucide-react";
 
 import { SyncIndicator } from "@/components/SyncIndicator";
 import { EventComposeDialog } from "@/components/events/EventLogNow";
@@ -11,6 +11,7 @@ import { MoreMenu } from "@/components/shell/AppBar";
 import { TagSelector } from "@/components/tags/TagSelector";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { ShareItem } from "@/components/shell/ShareItem";
+import type { LockTask } from "@/components/notes/locked/LockDialog";
 import type { CopyFormat } from "./useNotePageActions";
 import { starred } from "@/lib/shared/flourish";
 import { cn } from "@/lib/shared/utils";
@@ -41,6 +42,9 @@ export type NoteBarProps = {
   onMoveToFolder: (folderId: string | null) => void;
   /** Whether the open note has loaded; its own actions wait for it. */
   isReady: boolean;
+  /** Whether it has a lock, and whether that is open now. A shut one has no text to work with. */
+  lock: "none" | "shut" | "open";
+  onChangeLock: (task: LockTask | "close") => void;
   isPagesOpen: boolean;
   onTogglePages: () => void;
   onOpenOutline: () => void;
@@ -102,7 +106,7 @@ export function NotePhoneBar(props: NoteBarProps) {
           <EditedTime {...props} className="h-11" />
         </div>
         <SyncIndicator dotOnly />
-        <BarButton label="In this note" disabled={!props.isReady} onClick={props.onOpenOutline}>
+        <BarButton label="In this note" disabled={!props.isReady || props.lock === "shut"} onClick={props.onOpenOutline}>
           <List className="size-5" aria-hidden />
         </BarButton>
         <FavoriteButton {...props} />
@@ -132,7 +136,7 @@ export function NoteDesktopBar(props: NoteBarProps) {
       <BarButton label="Redo" disabled={!props.canRedo} onClick={props.onRedo}>
         <Redo2 className="size-[18px]" aria-hidden />
       </BarButton>
-      <BarButton label="In this note" disabled={!props.isReady} onClick={props.onOpenOutline} className={props.outlineButtonClassName}>
+      <BarButton label="In this note" disabled={!props.isReady || props.lock === "shut"} onClick={props.onOpenOutline} className={props.outlineButtonClassName}>
         <List className="size-[18px]" aria-hidden />
       </BarButton>
       <FavoriteButton {...props} />
@@ -150,14 +154,18 @@ function NotePageMenu({
   folderId,
   onMoveToFolder,
   isReady,
+  lock,
+  onChangeLock,
   onCopyDocument,
   getText,
   onDelete,
   placement,
-}: Pick<NoteBarProps, "pageId" | "folderId" | "onMoveToFolder" | "isReady" | "onCopyDocument" | "getText" | "onDelete"> & { placement: "phone" | "desktop" }) {
+}: Pick<NoteBarProps, "pageId" | "folderId" | "onMoveToFolder" | "isReady" | "lock" | "onChangeLock" | "onCopyDocument" | "getText" | "onDelete"> & { placement: "phone" | "desktop" }) {
   const [isCheatsheetOpen, setIsCheatsheetOpen] = useState(false);
   const [isLogOpen, setIsLogOpen] = useState(false);
   const [isFolderOpen, setIsFolderOpen] = useState(false);
+
+  const hasText = isReady && lock !== "shut";
 
   // A dialog hides everything behind it from assistive tech, so nothing back
   // there may still hold the focus when one opens.
@@ -176,19 +184,41 @@ function NotePageMenu({
         <FolderInput aria-hidden />
         Move to folder
       </DropdownMenuItem>
-      <DropdownMenuItem disabled={!isReady} onClick={() => onCopyDocument("text")}>
+      {lock === "none" ? (
+        <DropdownMenuItem disabled={!isReady} onClick={fromMenu(() => onChangeLock("lock"))}>
+          <Lock aria-hidden />
+          Lock note
+        </DropdownMenuItem>
+      ) : null}
+      {lock === "open" ? (
+        <>
+          <DropdownMenuItem onClick={fromMenu(() => onChangeLock("close"))}>
+            <Lock aria-hidden />
+            Lock now
+          </DropdownMenuItem>
+          <DropdownMenuItem onClick={fromMenu(() => onChangeLock("password"))}>
+            <LockKeyhole aria-hidden />
+            Change password
+          </DropdownMenuItem>
+          <DropdownMenuItem onClick={fromMenu(() => onChangeLock("remove"))}>
+            <LockOpen aria-hidden />
+            Remove lock
+          </DropdownMenuItem>
+        </>
+      ) : null}
+      <DropdownMenuItem disabled={!hasText} onClick={() => onCopyDocument("text")}>
         <Copy aria-hidden />
         Copy as text
       </DropdownMenuItem>
-      <DropdownMenuItem disabled={!isReady} onClick={() => onCopyDocument("markdown")}>
+      <DropdownMenuItem disabled={!hasText} onClick={() => onCopyDocument("markdown")}>
         <FileCode aria-hidden />
         Copy as Markdown
       </DropdownMenuItem>
-      <DropdownMenuItem disabled={!isReady} onClick={() => onCopyDocument("image")}>
+      <DropdownMenuItem disabled={!hasText} onClick={() => onCopyDocument("image")}>
         <ImageIcon aria-hidden />
         Copy as image
       </DropdownMenuItem>
-      <ShareItem disabled={!isReady} getText={getText} />
+      <ShareItem disabled={!hasText} getText={getText} />
       <DropdownMenuItem onClick={fromMenu(() => setIsCheatsheetOpen(true))}>
         <Keyboard aria-hidden />
         Shortcuts

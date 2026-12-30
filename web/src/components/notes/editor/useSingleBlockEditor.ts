@@ -27,7 +27,7 @@ import { db } from "@/lib/powersync/db";
 import { SQL_UTC_NOW_EXPRESSION } from "@/lib/shared/debounced-update";
 
 import { assembleDoc, type BlockDocumentRow } from "@/lib/notes/editor/block-document";
-import { BlockDocumentPersister } from "@/lib/notes/editor/block-persister";
+import { BlockDocumentPersister, type BlockPersisterConfig } from "@/lib/notes/editor/block-persister";
 import type { Extensions } from "@tiptap/core";
 import { STAMP_META } from "@/lib/notes/editor/block-id-plugin";
 import { splitBlock, tabKey, outdentBlock, mergeBlockBackward, mergeBlockForward, typeBelowBlock } from "@/lib/notes/editor/block-commands";
@@ -63,6 +63,7 @@ export function useSingleBlockEditor({
   ensurePage,
   deleteWhenEmpty = false,
   extensions,
+  save,
 }: {
   pageId: string;
   blocks: NoteBlockRow[];
@@ -73,6 +74,7 @@ export function useSingleBlockEditor({
   deleteWhenEmpty?: boolean;
   /** The schema this editor runs on — see `extensions.ts` and `extensions-journal.ts`. */
   extensions: Extensions;
+  save?: BlockPersisterConfig["save"];
 }): Editor | null {
   const { toast } = useToast();
   const rows = useMemo(() => blocks.map(toBlockDocumentRow), [blocks]);
@@ -302,6 +304,7 @@ export function useSingleBlockEditor({
       debounceMs,
       ensurePage: ensurePageRef.current ? () => ensurePageRef.current!() : undefined,
       deleteWhenEmpty,
+      save,
       onPersisted: async () => {
         await db.execute(`UPDATE pages SET updated_at = ${SQL_UTC_NOW_EXPRESSION} WHERE id = ?`, [pageId]);
       },
@@ -313,7 +316,7 @@ export function useSingleBlockEditor({
       persister.dispose();
       persisterRef.current = null;
     };
-  }, [pageId, debounceMs, deleteWhenEmpty, hydrate]);
+  }, [pageId, debounceMs, deleteWhenEmpty, hydrate, save]);
 
   // Schedule a debounced save on genuine edits only. Skip programmatic
   // transactions: the id-stamping pass (STAMP_META) and the remote-reconcile

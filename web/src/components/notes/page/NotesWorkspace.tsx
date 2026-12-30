@@ -315,7 +315,7 @@ export function NotesWorkspace() {
     {
       onSwipeLeft: () => setIsPagesDrawerOpen(true),
       onSwipeRight: () => {
-        if (note?.isReady) setIsOutlineOpen(true);
+        if (note?.isReady && note.lock !== "shut") setIsOutlineOpen(true);
       },
     },
   );
@@ -362,6 +362,8 @@ export function NotesWorkspace() {
     folderId: allPages.find((page) => page.id === selectedPageId)?.folder_id ?? null,
     onMoveToFolder: moveOpenNote,
     isReady: isNoteReady,
+    lock: note?.lock ?? "none",
+    onChangeLock: (task) => note?.changeLock(task),
     isPagesOpen,
     onTogglePages,
     onOpenOutline: () => setIsOutlineOpen(true),
@@ -457,7 +459,7 @@ export function NotesWorkspace() {
             phoneTools={
               <NoteTools
                 key={selectedPageId}
-                isReady={isNoteReady}
+                isReady={isNoteReady && note?.lock !== "shut"}
                 canUndo={canUndo}
                 canRedo={canRedo}
                 tagIds={note?.tagIds ?? []}

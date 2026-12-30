@@ -23,6 +23,7 @@ In `android/app/src/main/kotlin/com/athul/dash/`:
 - `RouteMapper`: finds the exported file for a route
 - `BackupPlugin`, `BackupZip`: write and read the backup zip through Android's file screen
 - `WebFetchPlugin`, `BoundedRead`: read other sites for bookmark titles and images
+- `KeyVault`, `KeyVaultPlugin`, `KeyVaultLogic`: keep a copy of the locked notes' keys that only a fingerprint or face opens, and hide the screen from screenshots while such a note is open. `res/xml/data_extraction_rules.xml` keeps that copy from moving to another phone
 - `DashWidgetPlugin`: lets the web code redraw widgets and take their taps
 - `DashWidget`: what all widgets share. `TaskWidget`, `RingWidget`, `MoodWidget`, `QuoteWidget` and `QuickAddWidget` extend it
 - `Live.kt`: the thread all widgets are drawn on, the clock alarm that redraws them, and `DashReceiver`, which takes Dash's alarms and Android's restart and clock messages

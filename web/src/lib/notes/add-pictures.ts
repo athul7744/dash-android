@@ -6,6 +6,11 @@ import { createNoteDocumentFromText } from "@/lib/notes/notes-content";
 import { db } from "@/lib/powersync/db";
 import { discardStoredBytes, insertAttachmentRow, storeFileBytes, type StoredBytes } from "@/lib/storage/attachments";
 
+async function isLockedPage(pageId: string): Promise<boolean> {
+  const row = await db.getOptional<{ locked: number | null }>("SELECT json_extract(properties, '$.locked') AS locked FROM pages WHERE id = ?", [pageId]);
+  return Boolean(row?.locked);
+}
+
 /** The rank after a note's last top-level block. */
 async function endRank(pageId: string): Promise<LexoRank> {
   const last = await db.getOptional<{ sort_rank: string }>(
@@ -33,6 +38,8 @@ export async function addPicturesToNote(note: { id: string } | { title: string }
       const blockId = uuidv4();
       stored.push({ blockId, bytes: await storeFileBytes(file, { blockId }) });
     }
+    // Checked here too: these would be stored as they are, in a note that promises otherwise.
+    if ("id" in note && (await isLockedPage(note.id))) throw new Error("That note is locked");
     const pageId = "id" in note ? note.id : await createUniqueNotePage(note.title);
     let rank = await endRank(pageId);
     const blocks = [

@@ -11,6 +11,7 @@ import {
 } from "@/hooks/use-notes";
 import { useBacklinks } from "@/hooks/use-links";
 import { usePropertyDefinitions } from "@/hooks/use-property-definitions";
+import { useLockedNote } from "@/hooks/use-locked-note";
 import { useSettled } from "@/hooks/use-settled";
 import { useSettledTimestamp } from "@/hooks/use-settled-timestamp";
 import { useEntityTagsState, useOptimisticTagIds } from "@/hooks/use-entity-tags";
@@ -18,10 +19,16 @@ import { useEntityTagsState, useOptimisticTagIds } from "@/hooks/use-entity-tags
 import { NoteFoot } from "./NoteFoot";
 import { LINKED_FROM_ID, NoteOutlineMargin, NoteOutlineSheet, type OutlineTarget } from "./NoteOutline";
 import { NotesEditorContent } from "./NotesEditorContent";
+import { LockDialog, type LockTask } from "@/components/notes/locked/LockDialog";
+import { LockedNoteGate } from "@/components/notes/locked/LockedNoteGate";
+import { NoteStoreContext } from "@/components/notes/locked/note-store-context";
 import { useToast } from "@/components/toast/ToastProvider";
 import { EmptyState } from "@/components/shell/EmptyState";
 import { NotesEditorMainSkeleton } from "@/components/notes/NotesPageSkeleton";
 import { openInsertMenu, startLink, toggleChecklist } from "@/lib/notes/editor/note-tools";
+import { closeSession } from "@/lib/encryption/session";
+import { NOTE_KEYS } from "@/lib/notes/locked/content";
+import { PLAIN_NOTE } from "@/lib/notes/note-store";
 import { setPageFolder } from "@/lib/notes/folders";
 import { buildNoteBlockTree, flattenNoteBlockTree } from "@/lib/notes/notes-tree";
 import { useNotePageActions, type CopyFormat } from "./useNotePageActions";
@@ -71,8 +78,17 @@ export function NotePageShell({
 }: NotePageShellProps) {
   const { toast } = useToast();
   // ─── Queries (gate rendering) ──────────────────────────────────────────────
-  const { page, blocks: selectedBlocks, isLoading: isLoadingPage } = useNotePageWithBlocks(pageId);
-  const { attachments, isLoading: isLoadingAttachments } = usePageAttachments(pageId);
+  const { page, blocks: plainBlocks, isLoading: isLoadingRows } = useNotePageWithBlocks(pageId);
+  const lock = useLockedNote(pageId);
+  const { opened } = lock;
+  const isShut = lock.isLocked && !opened;
+  // Plain text on a locked page, from a device that didn't know, moves in when it opens.
+  const selectedBlocks = opened ? opened.blocks : lock.isLocked ? NO_BLOCKS : plainBlocks;
+  // A lock just taken off: the page says so before its blocks are read.
+  const isLoadingPage = isLoadingRows || lock.isLoading || (!lock.isLocked && lock.blockCount > 0 && plainBlocks.length === 0);
+  const store = opened?.store ?? PLAIN_NOTE;
+  const [lockTask, setLockTask] = useState<LockTask | null>(null);
+  const { attachments: fileRows, isLoading: isLoadingAttachments } = usePageAttachments(pageId);
   const { references: linkedReferences } = useLinkedNoteReferences(pageId);
   // Notes are left out: `linkedReferences` has them, with the text around each link.
   const backlinks = useBacklinks(pageId);
@@ -82,9 +98,11 @@ export function NotePageShell({
   const { tags: availableTags, isLoading: isLoadingTags } = useAllTags();
 
   // ─── Page-level derived state ──────────────────────────────────────────────
-  const pageProperties = useMemo(
-    () => parseProperties(page?.properties ?? null),
-    [page?.properties]
+  const attachments = useMemo(() => (opened ? opened.note.describeFiles(fileRows) : fileRows), [opened, fileRows]);
+  const hiddenProperties = opened?.content.properties;
+  const pageProperties = useMemo<Record<string, unknown>>(
+    () => ({ ...parseProperties(page?.properties ?? null), ...hiddenProperties }),
+    [page?.properties, hiddenProperties]
   );
   const { tagIds: entityTags, isLoading: isLoadingPageTags } = useEntityTagsState(useMemo(() => [pageId], [pageId]));
   const pageTagIds = useMemo(() => entityTags.get(pageId) ?? [], [entityTags, pageId]);
@@ -112,9 +130,11 @@ export function NotePageShell({
 
   // ─── Hydration on page data arrival ────────────────────────────────────────
   // During render, so the note never shows a frame without its title.
-  const [hydratedPageId, setHydratedPageId] = useState<string | null>(null);
-  if (page && page.id === pageId && hydratedPageId !== pageId) {
-    setHydratedPageId(pageId);
+  // Again when its lock opens, which is when it has a summary to show.
+  const [hydratedAs, setHydratedAs] = useState<string | null>(null);
+  const hydrateAs = `${pageId}:${opened ? "open" : isShut ? "shut" : ""}`;
+  if (page && page.id === pageId && hydratedAs !== hydrateAs) {
+    setHydratedAs(hydrateAs);
     setPageTitleDraft(page.title ?? "");
     setPageTitleError(null);
     setPageEmojiDraft(undefined);
@@ -260,6 +280,7 @@ export function NotePageShell({
     setIsEmojiPickerOpen,
     onCloseDeleteDialog,
     onDeleteSuccess,
+    store,
   });
 
   // ─── Outline ───────────────────────────────────────────────────────────────
@@ -326,18 +347,20 @@ export function NotePageShell({
     toggleChecklist: () => runTool(toggleChecklist),
     undo: runUndo,
     redo: runRedo,
+    changeLock: (task: LockTask | "close") => (task === "close" ? void closeSession(NOTE_KEYS) : setLockTask(task)),
   }), [runTool, runUndo, runRedo]);
 
   const isFavorite = pageProperties.favorite === true;
   const shellHandle = useMemo<NotePageShellHandle>(() => ({
     pageId,
     isReady,
+    lock: opened ? "open" : isShut ? "shut" : "none",
     isFavorite,
     title: pageTitleDraft,
     tagIds: selectedTagIdsDraft,
     updatedTimestamp: stableUpdatedTimestamp,
     ...actions,
-  }), [pageId, isReady, isFavorite, pageTitleDraft, selectedTagIdsDraft, stableUpdatedTimestamp, actions]);
+  }), [pageId, isReady, opened, isShut, isFavorite, pageTitleDraft, selectedTagIdsDraft, stableUpdatedTimestamp, actions]);
 
   useEffect(() => {
     onStateChange?.(shellHandle);
@@ -370,10 +393,27 @@ export function NotePageShell({
 
   const title = pageTitleDraft || page!.title || "Untitled";
 
+  const lockDialog = <LockDialog task={lockTask} pageId={pageId} note={opened?.note ?? null} onClose={() => setLockTask(null)} />;
+
+  if (isShut) {
+    return (
+      <>
+        <div className={NOTE_COLUMN}>
+          <LockedNoteGate title={title} emoji={activePageEmoji} tags={pageTags} isOpening={lock.isOpening} problem={lock.problem} />
+        </div>
+        {lockDialog}
+      </>
+    );
+  }
+
   return (
-    <>
+    <NoteStoreContext value={store}>
       <div className={NOTE_COLUMN}>
         <NotesEditorContent
+          // Another editor for each way of saving, never one that changes over.
+          key={opened ? "locked" : "plain"}
+          locked={opened}
+          onOtherPassword={() => setLockTask("other")}
           pageId={pageId}
           blocks={selectedBlocks}
           attachments={attachments}
@@ -437,9 +477,12 @@ export function NotePageShell({
         linkedCount={linkedCount}
         onPick={goToOutlineTarget}
       />
-    </>
+      {lockDialog}
+    </NoteStoreContext>
   );
 }
+
+const NO_BLOCKS: NoteBlockRow[] = [];
 
 /** The note at reading width, with a margin beside it for the outline where there is room. */
 const NOTE_COLUMN =
@@ -449,6 +492,8 @@ const NOTE_COLUMN =
 export type NotePageShellHandle = {
   pageId: string;
   isReady: boolean;
+  /** Whether it has a lock, and whether that is open now. */
+  lock: "none" | "shut" | "open";
   isFavorite: boolean;
   title: string;
   tagIds: string[];
@@ -464,4 +509,5 @@ export type NotePageShellHandle = {
   toggleChecklist: () => void;
   undo: () => void;
   redo: () => void;
+  changeLock: (task: LockTask | "close") => void;
 };

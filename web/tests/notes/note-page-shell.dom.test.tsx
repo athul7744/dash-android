@@ -35,7 +35,8 @@ vi.mock("@/hooks/use-settled-timestamp", () => ({
 }));
 vi.mock("@/lib/notes/notes", () => ({
   deletePage: vi.fn(async () => undefined),
-  updatePageProperties: vi.fn(),
+  updateNotePageProperties: vi.fn(),
+  updateNotePageCustomValue: vi.fn(),
   updatePageTitle: vi.fn(),
   normalizeNotePageTitle: (t: string) => t.trim(),
 }));

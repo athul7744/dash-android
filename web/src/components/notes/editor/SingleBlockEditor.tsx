@@ -20,6 +20,7 @@ import { EditorContent } from "@tiptap/react";
 
 import { NotesEditorBodySkeleton } from "@/components/notes/NotesPageSkeleton";
 import { useNoteBlocks, type NoteBlockRow } from "@/hooks/use-notes";
+import type { BlockPersisterConfig } from "@/lib/notes/editor/block-persister";
 
 import { useSingleBlockEditor, type SingleBlockEditorHandlers } from "./useSingleBlockEditor";
 import { BlockMenuLayer } from "./BlockMenuLayer";
@@ -44,6 +45,7 @@ export function SingleBlockEditor({
   loadingFallback,
   animateEntrance = true,
   extensions,
+  save,
 }: {
   pageId: string;
   /** The page's rows, loaded and live, from a parent that reads them anyway. Without them the editor reads its own. */
@@ -72,6 +74,8 @@ export function SingleBlockEditor({
    * list it needs — the journal's leaves out syntax highlighting.
    */
   extensions: Extensions;
+  /** Where changes go instead of `blocks` (see BlockPersisterConfig.save). */
+  save?: BlockPersisterConfig["save"];
 }) {
   const own = useNoteBlocks(givenBlocks ? null : pageId);
   const blocks = givenBlocks ?? own.blocks;
@@ -79,7 +83,7 @@ export function SingleBlockEditor({
   if (!givenBlocks && own.isLoading) {
     return <div className={SURFACE_CLASS}>{loadingFallback ?? <NotesEditorBodySkeleton />}</div>;
   }
-  return <SingleBlockEditorInner key={pageId} pageId={pageId} blocks={blocks} handlers={handlers} onEditorChange={onEditorChange} autoFocus={autoFocus} enableSlash={enableSlash} slashScope={slashScope} debounceMs={debounceMs} ensurePage={ensurePage} deleteWhenEmpty={deleteWhenEmpty} animateEntrance={animateEntrance} extensions={extensions} />;
+  return <SingleBlockEditorInner key={pageId} pageId={pageId} blocks={blocks} handlers={handlers} onEditorChange={onEditorChange} autoFocus={autoFocus} enableSlash={enableSlash} slashScope={slashScope} debounceMs={debounceMs} ensurePage={ensurePage} deleteWhenEmpty={deleteWhenEmpty} animateEntrance={animateEntrance} extensions={extensions} save={save} />;
 }
 
 function SingleBlockEditorInner({
@@ -95,6 +99,7 @@ function SingleBlockEditorInner({
   deleteWhenEmpty,
   animateEntrance,
   extensions,
+  save,
 }: {
   pageId: string;
   blocks: NoteBlockRow[];
@@ -108,8 +113,9 @@ function SingleBlockEditorInner({
   deleteWhenEmpty?: boolean;
   animateEntrance: boolean;
   extensions: Extensions;
+  save?: BlockPersisterConfig["save"];
 }) {
-  const editor = useSingleBlockEditor({ pageId, blocks, handlers, autoFocus, debounceMs, ensurePage, deleteWhenEmpty, extensions });
+  const editor = useSingleBlockEditor({ pageId, blocks, handlers, autoFocus, debounceMs, ensurePage, deleteWhenEmpty, extensions, save });
   const surfaceRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {

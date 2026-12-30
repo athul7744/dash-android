@@ -12,6 +12,7 @@ import { FORM_HEADLINE, FORM_ICON, FORM_INPUT, FORM_ROW, FORM_SUBMIT, PILL, PILL
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAllNotePages } from "@/hooks/use-notes";
 import { addPicturesToNote } from "@/lib/notes/add-pictures";
+import { isLocked, parsePageProperties } from "@/lib/notes/locked/content";
 import { getApp } from "@/lib/shared/apps";
 import { dropSharedPictures, readSharedPictures } from "@/lib/shared/shared-pictures";
 import { cn } from "@/lib/shared/utils";
@@ -58,7 +59,7 @@ export function SharedPictures({ shareId, title: sharedTitle, text: sharedText }
 
   const found = useMemo(() => {
     const wanted = search.trim().toLowerCase();
-    return pages.filter((page) => (page.title ?? "").toLowerCase().includes(wanted));
+    return pages.filter((page) => !isLocked(parsePageProperties(page.properties)) && (page.title ?? "").toLowerCase().includes(wanted));
   }, [pages, search]);
   const chosen = existing ? pages.find((page) => page.id === noteId) : undefined;
 

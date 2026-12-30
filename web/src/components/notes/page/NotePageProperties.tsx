@@ -47,7 +47,7 @@ import {
   parseCustomPropertyValues,
   updatePropertyDefinitionConfig,
 } from "@/lib/notes/properties";
-import { updateNotePageCustomValue } from "@/lib/notes/notes";
+import { useNoteStore } from "@/components/notes/locked/note-store-context";
 import type { JsonValue } from "@/lib/notes/notes";
 
 import {
@@ -717,6 +717,7 @@ export function NotePageProperties({
     [definitions, customValues]
   );
 
+  const store = useNoteStore();
   /** `undefined` takes the property off the page. */
   const setValue = useCallback(
     (definitionId: string, value: unknown) => {
@@ -725,9 +726,9 @@ export function NotePageProperties({
       // Before the next render, so a second change in the same tick builds on it.
       customValuesRef.current = next;
       setOptimisticCustomValues(next);
-      updateNotePageCustomValue(pageId, definitionId, value as JsonValue | undefined);
+      store.setCustomValue(pageId, definitionId, value as JsonValue | undefined);
     },
-    [pageId, setOptimisticCustomValues]
+    [pageId, setOptimisticCustomValues, store]
   );
 
   const handleRemoveProperty = useCallback((definitionId: string) => setValue(definitionId, undefined), [setValue]);

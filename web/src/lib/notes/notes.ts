@@ -199,6 +199,8 @@ export async function deleteNotePage(pageId: string) {
       [pageId],
     );
     await tx.execute(`DELETE FROM blocks WHERE page_id = ?`, [pageId]);
+    // A locked note's text, which no foreign key ties to the page.
+    await tx.execute(`DELETE FROM encrypted_items WHERE item_type = 'note' AND item_id = ?`, [pageId]);
     await tx.execute(`DELETE FROM pages WHERE id = ?`, [pageId]);
   });
 }

@@ -1,0 +1,59 @@
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+
+const calls = vi.hoisted(() => ({ forgot: [] as string[], erased: 0, works: true }));
+vi.mock("@/lib/powersync/db", async () => (await import("./locked.helpers")).dbModule);
+vi.mock("@/lib/shared/logger", async () => (await import("./locked.helpers")).loggerModule);
+vi.mock("@/lib/search/search-index", () => ({ forgetNoteText: async (id: string) => void calls.forgot.push(id) }));
+vi.mock("@/lib/powersync/erase", () => ({ overwriteDeleted: async () => {}, eraseDeleted: async () => { calls.erased++; return calls.works; } }));
+
+import { clearLockedCopies } from "@/lib/notes/locked/clear-copies";
+
+import { aBlock, addBlock, addPage, device, PAGE, useNewDevice, words } from "./locked.helpers";
+
+const item = (id: string) => device.db.insert("encrypted_items", { id, item_type: "note", item_id: PAGE, key_id: "k", version: 1, data: "x" });
+const downloaded = (type: string, id: string, data: unknown) => device.db.execute("INSERT INTO ps_oplog (row_type, row_id, data) VALUES (?, ?, ?)", [type, id, JSON.stringify(data)]);
+
+beforeEach(async () => {
+  useNewDevice();
+  Object.assign(calls, { forgot: [], erased: 0, works: true });
+  await device.db.execute("CREATE TABLE ps_oplog (row_type TEXT, row_id TEXT, data TEXT)");
+  addPage(device.db, { locked: true });
+});
+afterEach(() => vi.clearAllMocks());
+
+it("clears a note another device locked, once", async () => {
+  item("i1");
+  expect(await clearLockedCopies()).toBe(true);
+  item("i2");
+  expect(await clearLockedCopies()).toBe(true);
+  expect(calls).toMatchObject({ forgot: [PAGE], erased: 1 });
+});
+
+it("waits while its plain rows, or the downloaded copies of them, are still here", async () => {
+  item("i1");
+  addBlock(device.db, aBlock("b1", words("marmalade")));
+  await downloaded("blocks", "b1", { page_id: PAGE, content: "marmalade" });
+  await downloaded("pages", PAGE, { properties: '{"summary":"marmalade"}' });
+  expect(await clearLockedCopies()).toBe(false);
+  await device.db.execute("DELETE FROM blocks");
+  expect(await clearLockedCopies()).toBe(false);
+  await device.db.execute("DELETE FROM ps_oplog WHERE row_type = 'blocks'");
+  expect(await clearLockedCopies()).toBe(false);
+  expect(calls.erased).toBe(0);
+  await device.db.execute(`UPDATE ps_oplog SET data = '{"properties":"{\\"locked\\":true}"}'`);
+  expect(await clearLockedCopies()).toBe(true);
+  expect(calls.erased).toBe(1);
+});
+
+it("tries again after a failure, and starts over when a lock came off and went back on", async () => {
+  item("i1");
+  calls.works = false;
+  expect(await clearLockedCopies()).toBe(false);
+  calls.works = true;
+  expect(await clearLockedCopies()).toBe(true);
+  await device.db.execute("DELETE FROM encrypted_items");
+  expect(await clearLockedCopies()).toBe(true);
+  item("i2");
+  expect(await clearLockedCopies()).toBe(true);
+  expect(calls.erased).toBe(3);
+});

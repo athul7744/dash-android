@@ -16,7 +16,9 @@ import { REF_KIND_APP, REF_KIND_ICON, type RefKind } from "@/lib/links/tokens";
 import { readPageBanner, writePageBanner } from "@/lib/notes/banner";
 import { nearScreen } from "@/lib/shared/near-screen";
 import { formatRelativeTime } from "@/lib/shared/utils";
-import { attachFile, deleteAttachment, MAX_ATTACHMENT_BYTES } from "@/lib/storage/attachments";
+import { useNoteStore } from "@/components/notes/locked/note-store-context";
+import { whilePicking } from "@/lib/encryption/session";
+import { MAX_ATTACHMENT_BYTES } from "@/lib/storage/attachments";
 
 import { LINKED_FROM_ID } from "./NoteOutline";
 import { attachmentLabel, getPageDescription } from "./utils";
@@ -183,6 +185,7 @@ function WhenNear({ className, children }: { className?: string; children: React
 
 function FilesSection({ pageId, pageProperties, attachments, isLoading }: { pageId: string; pageProperties: Record<string, unknown>; attachments: NoteAttachmentRow[]; isLoading: boolean }) {
   const banner = readPageBanner(pageProperties);
+  const store = useNoteStore();
   const inputRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -195,7 +198,7 @@ function FilesSection({ pageId, pageProperties, attachments, isLoading }: { page
     try {
       for (const file of files) {
         try {
-          await attachFile(file, { pageId });
+          await store.attach(pageId, file, {});
         } catch {
           setError(`Couldn't add "${file.name}". Files can be up to ${Math.round(MAX_ATTACHMENT_BYTES / 1024 / 1024)} MB, images or documents only.`);
         }
@@ -218,9 +221,9 @@ function FilesSection({ pageId, pageProperties, attachments, isLoading }: { page
                 attachment={attachment}
                 isBanner={attachment.id === banner?.attachmentId}
                 onDelete={() => {
-                  void deleteAttachment(attachment);
+                  void store.deleteFile(attachment.id);
                   // Otherwise the page keeps pointing at a file that is gone.
-                  if (attachment.id === banner?.attachmentId) writePageBanner(pageId, null);
+                  if (attachment.id === banner?.attachmentId) writePageBanner(pageId, null, store);
                 }}
               />
             ))}
@@ -232,7 +235,7 @@ function FilesSection({ pageId, pageProperties, attachments, isLoading }: { page
         <button
           type="button"
           disabled={busy}
-          onClick={() => inputRef.current?.click()}
+          onClick={() => inputRef.current && pickWith(inputRef.current)}
           className={`flex h-11 items-center gap-2 rounded-md pr-3 text-sm font-medium text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60 ${attachments.length > 0 ? "mt-1" : "mt-4"}`}
         >
           <Plus className="size-4" aria-hidden />
@@ -241,6 +244,19 @@ function FilesSection({ pageId, pageProperties, attachments, isLoading }: { page
       ) : null}
       {error ? <p role="alert" className="mt-1 text-sm text-red-700 dark:text-red-300">{error}</p> : null}
     </section>
+  );
+}
+
+/** The picker hides Dash on a phone, which mustn't shut the locked note it was opened from. */
+function pickWith(input: HTMLInputElement) {
+  void whilePicking(
+    () =>
+      new Promise<void>((resolve) => {
+        const done = () => resolve();
+        input.addEventListener("change", done, { once: true });
+        input.addEventListener("cancel", done, { once: true });
+        input.click();
+      }),
   );
 }
 

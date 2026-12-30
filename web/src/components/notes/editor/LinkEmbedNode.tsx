@@ -21,11 +21,8 @@ import { useState } from "react";
 import { useImageSource } from "@/hooks/use-image-source";
 import { BLOCK_CONTENT_GROUP } from "@/lib/notes/editor/block-schema";
 import { refetchLinkEmbed } from "@/lib/notes/editor/link-embed-insert";
-import {
-  deleteEntityAttachments,
-  insertAttachmentRow,
-  keepOnlyBlockAttachment,
-} from "@/lib/storage/attachments";
+import { fileKeeperOf } from "@/lib/notes/editor/file-keeper";
+import { deleteEntityAttachments, keepOnlyBlockAttachment } from "@/lib/storage/attachments";
 import {
   isEmbeddableUrl,
   LINK_EMBED_NODE_TYPE,
@@ -77,19 +74,21 @@ function LinkEmbedCard({ node, deleteNode, updateAttributes, editor, getPos }: R
 
     const addressChanged = nextUrl !== url;
     const blockId = owningBlockId();
+    const keeper = fileKeeperOf(editor.state);
     setSaving(true);
     try {
       // Only a changed address is worth a round trip; a relabel is local.
-      const refetch = addressChanged ? await refetchLinkEmbed(nextUrl, blockId) : null;
+      const refetch = addressChanged ? await refetchLinkEmbed(nextUrl, blockId, keeper) : null;
       const next = mergeLinkEmbedEdit(attrs, { url: nextUrl, title: draft.title }, refetch);
       updateAttributes(next);
-      if (refetch?.stored) await insertAttachmentRow(refetch.stored);
+      if (refetch?.stored) await keeper.record(refetch.stored);
 
       // Leave the block owning just this card's thumbnail. Not only the one id
       // being replaced: a card edited before this cleaned up still carries those
       // earlier versions, and nothing else will ever reclaim them — the orphan
       // sweep only looks for files with no row, and the rail won't delete a
       // block-owned file because that would strand the block pointing at it.
+      if (keeper.tidies) return setEditing(false);
       if (blockId && next.image) await keepOnlyBlockAttachment(blockId, next.image);
       // A new address with no picture of its own: the block should now own none.
       else if (blockId && attrs.image) await deleteEntityAttachments(blockId);

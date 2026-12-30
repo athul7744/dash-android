@@ -4,6 +4,7 @@ import { AppSchema } from "@/lib/powersync/AppSchema";
 import { db, reconnectCloud } from "@/lib/powersync/db";
 import { SupabaseConnector } from "@/lib/powersync/SupabaseConnector";
 import { flushAllBlockDocumentPersisters } from "@/lib/notes/editor/block-persister";
+import { flushLockedNotes } from "@/lib/notes/locked/open-note";
 import { flushAllUpdates } from "@/lib/shared/debounced-update";
 import { resetSearchIndex } from "@/lib/search/search-index";
 import { logger } from "@/lib/shared/logger";
@@ -72,6 +73,7 @@ export async function replaceDeviceRows(ctx: Writer, { rows, standIns }: Partial
 
 export async function saveOpenEdits(): Promise<void> {
   await flushAllBlockDocumentPersisters();
+  await flushLockedNotes();
   await flushAllUpdates();
 }
 

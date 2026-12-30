@@ -28,6 +28,7 @@
 import { useEffect } from "react";
 
 import { flushAllBlockDocumentPersisters, hasUnsavedBlockEdits } from "@/lib/notes/editor/block-persister";
+import { flushLockedNotes, hasUnsavedLockedNotes } from "@/lib/notes/locked/open-note";
 import { flushAllUpdates, hasPendingWrites } from "@/lib/shared/debounced-update";
 
 export function FlushOnHide() {
@@ -36,6 +37,7 @@ export function FlushOnHide() {
       // The editors' own persisters are separate from the field-level queue, and
       // a note's body lives in the first — so both, always.
       void flushAllBlockDocumentPersisters();
+      void flushLockedNotes();
       if (hasPendingWrites()) void flushAllUpdates();
     };
 
@@ -44,7 +46,7 @@ export function FlushOnHide() {
     };
 
     const onBeforeUnload = (event: BeforeUnloadEvent) => {
-      if (!hasPendingWrites() && !hasUnsavedBlockEdits()) return;
+      if (!hasPendingWrites() && !hasUnsavedBlockEdits() && !hasUnsavedLockedNotes()) return;
       flush();
       event.preventDefault();
     };

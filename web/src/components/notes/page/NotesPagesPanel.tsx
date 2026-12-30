@@ -4,6 +4,7 @@ import { useId, type ReactNode } from "react";
 import Link from "next/link";
 import { ChevronDown, ChevronRight, ChevronsDownUp, ChevronsUpDown, Folder, History, Plus, Search, Star, Tags, type LucideIcon } from "lucide-react";
 
+import { LockMark } from "@/components/notes/locked/LockMark";
 import type { FolderPlace } from "@/components/notes/folders/FolderBar";
 import { dragProps } from "@/components/notes/folders/folder-drag";
 import { FolderPanelGroup, type FolderPage } from "@/components/notes/folders/FolderPanelGroup";
@@ -211,7 +212,7 @@ function PageRow({ page, isCurrent, onSelectPage }: { page: PageLink; isCurrent:
       )}
     >
       <PageIcon emoji={page.emoji} size={18} className="size-[18px] w-[22px] shrink-0" fallbackClassName="text-muted-foreground" />
-      <span className="min-w-0 flex-1 truncate">{page.title || "Untitled note"}</span>
+      <span className="min-w-0 flex-1 truncate">{page.title || "Untitled note"}<LockMark page={page} /></span>
     </Link>
   );
 }

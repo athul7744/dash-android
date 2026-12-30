@@ -6,6 +6,8 @@ This folder holds the project's Vitest suites and lightweight test helpers.
 
 - `tests/notes/` — notes-specific logic and write-path tests.
 - `tests/notes/folders.test.ts`, `folder-screens.dom.test.tsx` — the folder tree and its writes, and the folder screens over a real SQLite.
+- `tests/encryption/*` — the encryption, keys, encrypted rows, open session and fingerprint calls, with nothing about notes.
+- `tests/notes/locked/*` — locked notes: no plain text left anywhere after locking, two devices saving at once, text from an older Dash, files, and the screens.
 - `tests/notes/import/` — the Logseq/markdown importer (normalizer, property and tag mapping, title allocation, the scan, the writes).
 - `tests/notes/page/` — note-page surfaces rendered in jsdom.
 - `tests/tasks/` — task-specific test entry points and notes about where task suites belong.

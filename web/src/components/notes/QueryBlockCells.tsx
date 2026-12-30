@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Check } from "lucide-react";
+import { Check, Lock } from "lucide-react";
 import { format, isValid, parseISO } from "date-fns";
 
 import { Calendar } from "@/components/ui/calendar";
@@ -267,6 +267,7 @@ export function InlineCellValue({
   definitions,
   allTags,
   tagIds = [],
+  locked = false,
 }: {
   pageId: string;
   propertyId: string;
@@ -274,6 +275,8 @@ export function InlineCellValue({
   definitions: PropertyDefinitionRow[];
   allTags: (TagRecord & { id: string })[];
   tagIds?: string[];
+  /** Its values are encrypted: a table can neither show nor change them. */
+  locked?: boolean;
 }) {
   const propType = getPropertyType(propertyId, definitions);
 
@@ -293,6 +296,8 @@ export function InlineCellValue({
   if (propertyId === "__tags__") {
     return <InlineTagsCell pageId={pageId} tagIds={tagIds} allTags={allTags} />;
   }
+
+  if (locked) return <Lock role="img" aria-label="Locked" className="size-3.5 text-muted-foreground" />;
 
   const updateValue = (nextValue: unknown) => {
     setOptimisticValue(nextValue);
