@@ -52,6 +52,9 @@ This folder holds the project's Vitest suites and lightweight test helpers.
 - `tests/shell/focus-rings.dom.test.tsx`
   Focus rings show for the Tab key alone.
 
+- `tests/notes/query-block-cells.dom.test.tsx`
+  A query table's cells: an empty one pressed and left saves nothing, typing is saved when the table goes away, and text that is no date shows as it is.
+
 - `tests/notes/block-menu.dom.test.tsx`
   The block menu names its actions and turns a line into another kind; a query's filter holds several options and can be removed.
 
