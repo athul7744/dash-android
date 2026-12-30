@@ -1,5 +1,5 @@
 -- Folders for notes: a tree by parent_id, and the folder each note is in.
--- Safe to run twice. Then add this to the `user_content` stream in PowerSync:
+-- Safe to run twice. Then add this to the `user_metadata` stream in PowerSync:
 --   - SELECT * FROM folders WHERE folders.user_id = auth.user_id()
 
 CREATE TABLE IF NOT EXISTS public.folders (

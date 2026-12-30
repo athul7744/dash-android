@@ -455,14 +455,14 @@ streams:
       - SELECT * FROM daily_ratings WHERE daily_ratings.user_id = auth.user_id()
       - SELECT * FROM moods WHERE moods.user_id = auth.user_id()
       - SELECT * FROM property_definitions WHERE property_definitions.user_id = auth.user_id()
+      - SELECT * FROM folders WHERE folders.user_id = auth.user_id()
+      - SELECT * FROM encryption_keys WHERE encryption_keys.user_id = auth.user_id()
 
   # Bucket B: High Churn Content (Compacts perfectly with CLEAR because operations churn out)
   user_content:
     auto_subscribe: true
     queries:
-      - SELECT * FROM encryption_keys WHERE encryption_keys.user_id = auth.user_id()
       - SELECT * FROM encrypted_items WHERE encrypted_items.user_id = auth.user_id()
-      - SELECT * FROM folders WHERE folders.user_id = auth.user_id()
       - SELECT * FROM pages WHERE pages.user_id = auth.user_id()
       - SELECT * FROM blocks WHERE blocks.user_id = auth.user_id()
       - SELECT * FROM edges WHERE edges.user_id = auth.user_id()

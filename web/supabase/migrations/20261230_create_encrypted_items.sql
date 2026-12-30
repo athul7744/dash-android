@@ -1,6 +1,7 @@
 -- Encrypted text, such as locked notes, and the keys that open it.
--- Safe to run twice. Then add these to the `user_content` stream in PowerSync:
+-- Safe to run twice. Then add this to the `user_metadata` stream in PowerSync:
 --   - SELECT * FROM encryption_keys WHERE encryption_keys.user_id = auth.user_id()
+-- and this to `user_content`:
 --   - SELECT * FROM encrypted_items WHERE encrypted_items.user_id = auth.user_id()
 
 -- Keys that encrypt items, each encrypted under the user's password. The server
