@@ -59,21 +59,20 @@ internal abstract class DashWidget : AppWidgetProvider() {
         try {
             WidgetData.open(context).use { data ->
                 val now = Calendar.getInstance()
-                for (id in ids) manager.updateAppWidget(id, build(context, data, sizeOf(context, manager, id), now))
+                val portrait = context.resources.configuration.orientation != Configuration.ORIENTATION_LANDSCAPE
+                for (id in ids) {
+                    val options = manager.getAppWidgetOptions(id)
+                    val size = Size(
+                        options.getInt(if (portrait) AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH else AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH),
+                        options.getInt(if (portrait) AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT else AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT),
+                    )
+                    manager.updateAppWidget(id, build(context, data, size, now))
+                }
             }
         } catch (e: Exception) {
             Log.e("DashWidget", "${javaClass.simpleName} failed", e)
             for (id in ids) manager.updateAppWidget(id, message(context, R.string.widget_error, "/"))
         }
-    }
-
-    private fun sizeOf(context: Context, manager: AppWidgetManager, id: Int): Size {
-        val options = manager.getAppWidgetOptions(id)
-        val portrait = context.resources.configuration.orientation != Configuration.ORIENTATION_LANDSCAPE
-        return Size(
-            options.getInt(if (portrait) AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH else AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH),
-            options.getInt(if (portrait) AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT else AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT),
-        )
     }
 
     /** Calls onTap with `what`. */

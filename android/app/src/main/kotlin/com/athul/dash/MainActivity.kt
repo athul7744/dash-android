@@ -64,12 +64,9 @@ class MainActivity : BridgeActivity() {
         (bridge.getPlugin("DashWidget").instance as DashWidgetPlugin).open(route)
     }
 
-    /** The screen a widget or a share from another app asks for, if any. */
-    private fun wantedRoute(intent: Intent) = Share.route(this, intent) ?: widgetRoute(intent)
-
-    /** Where a widget asked to go. Any app can start this activity, so only known routes count. */
-    private fun widgetRoute(intent: Intent) =
-        intent.data?.takeIf { it.scheme == "dash-widget" }?.schemeSpecificPart?.takeIf { it in WIDGET_ROUTES }
+    /** The screen a widget or a share from another app asks for, if any. Any app can start this activity, so only known routes count. */
+    private fun wantedRoute(intent: Intent) =
+        Share.route(this, intent) ?: intent.data?.takeIf { it.scheme == "dash-widget" }?.schemeSpecificPart?.takeIf { it in WIDGET_ROUTES }
 
     private class RoutedClient(bridge: Bridge) : BridgeWebViewClient(bridge) {
 

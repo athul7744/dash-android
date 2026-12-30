@@ -93,15 +93,13 @@ class BackupPlugin : Plugin() {
             deleteQuietly(target)
             return call.reject("This place doesn't let Dash write there again later. Choose another.")
         }
-        call.resolve(JSObject().put("uri", target.toString()).put("place", placeName(target)))
-    }
-
-    /** "Drive", "this phone", or the name of the app whose place it is. */
-    private fun placeName(target: Uri): String {
+        // "Drive", "this phone", or the name of the app whose place it is.
         val authority = target.authority.orEmpty()
-        if (authority.startsWith("com.android.externalstorage") || authority.startsWith("com.android.providers.")) return "this phone"
         val apps = context.packageManager
-        return apps.resolveContentProvider(authority, 0)?.applicationInfo?.loadLabel(apps)?.toString() ?: "another app"
+        val place =
+            if (authority.startsWith("com.android.externalstorage") || authority.startsWith("com.android.providers.")) "this phone"
+            else apps.resolveContentProvider(authority, 0)?.applicationInfo?.loadLabel(apps)?.toString() ?: "another app"
+        call.resolve(JSObject().put("uri", target.toString()).put("place", place))
     }
 
     @PluginMethod

@@ -106,11 +106,7 @@ internal object Reminders {
                 Kind.QUOTE -> quote(context, data, now)
             }
         }
-        if (notification == null) manager.cancel(kind.id) else notify(context, kind, notification)
-    }
-
-    private fun notify(context: Context, kind: Kind, notification: Notification) {
-        val manager = context.getSystemService(NotificationManager::class.java)
+        if (notification == null) return manager.cancel(kind.id)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             manager.createNotificationChannel(NotificationChannel(kind.channel, context.getString(kind.channelName), NotificationManager.IMPORTANCE_DEFAULT))
         }
