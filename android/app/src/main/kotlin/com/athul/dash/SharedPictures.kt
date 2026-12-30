@@ -112,6 +112,8 @@ internal object SharedPictures {
             }
         }
         file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, 88, it) }
+        // Up to 64 MB each, and ten may follow one another.
+        bitmap.recycle()
         return Picture(file, name.substringBeforeLast('.') + ".jpg", "image/jpeg")
     }
 
