@@ -352,6 +352,9 @@ This folder holds the project's Vitest suites and lightweight test helpers.
 - `tests/search/match-query.test.ts`
   Covers the pure query layer (`src/lib/search/match-query.ts`): `toMatchQuery` prefixing + operator stripping, `escapeLike`, the highlight marker helpers (`toHighlightSegments`/`stripHighlight`/`markLike`), `parseSearchQuery` (`kind:` filters incl. aliases, `"exact phrases"`, unknown-kind passthrough), `buildMatch` (phrase adjacency + term prefixing), and the fuzzy matcher (`levenshtein`, `fuzzyThreshold`, `fuzzyMatchTitle` with prefix-as-exact and threshold rejection).
 
+- `tests/search/reconcile.test.ts`
+  A row changed while the index catches up is indexed the next time.
+
 - `tests/search/tag-rename.test.ts`
   Covers a tag rename reaching the index: the items that carry the tag are read again, and no others.
 
