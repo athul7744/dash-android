@@ -34,8 +34,8 @@ function barProps(over: Partial<NoteBarProps> = {}): NoteBarProps {
     isFavorite: false,
     folderId: null,
     onMoveToFolder: vi.fn(),
-    isLocked: false,
-    onToggleLock: vi.fn(),
+    isReadOnly: false,
+    onToggleReadOnly: vi.fn(),
     onFind: vi.fn(),
     getFolding: () => ({ any: true, folded: false }),
     onFoldAll: vi.fn(),
@@ -107,7 +107,7 @@ describe("the bars", () => {
       };
       await open();
       const items = screen.getAllByRole("menuitem").map((item) => item.textContent);
-      expect(items.slice(0, 9)).toEqual(["Find in note", "Fold all", "Lock note", "Log an event", "Move to folder", "Lock note", "Copy as text", "Copy as Markdown", "Copy as image"]);
+      expect(items.slice(0, 9)).toEqual(["Find in note", "Fold all", "Make read-only", "Log an event", "Move to folder", "Lock with password", "Copy as text", "Copy as Markdown", "Copy as image"]);
       // Only the phone's holds the rest of the app: a desktop's header has it.
       expect(items.includes("Settings")).toBe(label === "More");
       await act(async () => { fireEvent.click(screen.getByRole("menuitem", { name: "Copy as image" })); });
@@ -123,22 +123,22 @@ describe("the bars", () => {
   });
 });
 
-describe("a locked note", () => {
-  it("can be unlocked from the menu and the tools, which hold nothing else", async () => {
-    const props = barProps({ isLocked: true, getFolding: () => ({ any: false, folded: false }) });
+describe("a read-only note", () => {
+  it("can be edited again from the menu and the tools, which hold nothing else", async () => {
+    const props = barProps({ isReadOnly: true, getFolding: () => ({ any: false, folded: false }) });
     render(<NoteDesktopBar {...props} />);
     expect(screen.getByRole<HTMLButtonElement>("button", { name: "Text color" }).disabled).toBe(true);
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Note actions" })); });
-    expect(screen.queryByRole("menuitem", { name: /fold/i })).toBeNull();
-    await act(async () => { fireEvent.click(screen.getByRole("menuitem", { name: "Unlock note" })); });
-    expect(props.onToggleLock).toHaveBeenCalledOnce();
+    expect(screen.queryByRole("menuitem", { name: /fold all/i })).toBeNull();
+    await act(async () => { fireEvent.click(screen.getByRole("menuitem", { name: "Allow editing" })); });
+    expect(props.onToggleReadOnly).toHaveBeenCalledOnce();
     cleanup();
 
-    const onUnlock = vi.fn();
-    render(<NoteTools isLocked onUnlock={onUnlock} isReady canUndo canRedo tagIds={[]} onTagIdsChange={() => {}} getInk={noInk} onInk={() => {}} onInsert={() => {}} onLink={() => {}} onChecklist={() => {}} onUndo={() => {}} onRedo={() => {}} />);
-    expect(screen.getAllByRole("button").map((button) => button.textContent)).toEqual(["Unlock"]);
+    const onAllowEditing = vi.fn();
+    render(<NoteTools isReadOnly onAllowEditing={onAllowEditing} isReady canUndo canRedo tagIds={[]} onTagIdsChange={() => {}} getInk={noInk} onInk={() => {}} onInsert={() => {}} onLink={() => {}} onChecklist={() => {}} onUndo={() => {}} onRedo={() => {}} />);
+    expect(screen.getAllByRole("button").map((button) => button.textContent)).toEqual(["Allow editing"]);
     fireEvent.click(screen.getByRole("button"));
-    expect(onUnlock).toHaveBeenCalledOnce();
+    expect(onAllowEditing).toHaveBeenCalledOnce();
   });
 });
 
@@ -148,7 +148,7 @@ describe("the phone's tools", () => {
   it("runs the matching command, without taking the caret out of the text", () => {
     const run = { onInsert: vi.fn(), onLink: vi.fn(), onChecklist: vi.fn(), onUndo: vi.fn(), onRedo: vi.fn() };
     const onTagIdsChange = vi.fn();
-    render(<NoteTools isLocked={false} onUnlock={() => {}} isReady canUndo canRedo tagIds={["t1"]} onTagIdsChange={onTagIdsChange} getInk={noInk} onInk={() => {}} {...run} />);
+    render(<NoteTools isReadOnly={false} onAllowEditing={() => {}} isReady canUndo canRedo tagIds={["t1"]} onTagIdsChange={onTagIdsChange} getInk={noInk} onInk={() => {}} {...run} />);
     Object.values(run).forEach((action, index) => {
       const button = screen.getByRole("button", { name: LABELS[index] });
       const press = createEvent.pointerDown(button);
@@ -163,7 +163,7 @@ describe("the phone's tools", () => {
 
   it("colours words and what is behind them, and shows what is there now", async () => {
     const onInk = vi.fn();
-    render(<NoteTools isLocked={false} onUnlock={() => {}} isReady canUndo canRedo tagIds={[]} onTagIdsChange={() => {}} getInk={() => ({ text: "red", highlight: null })} onInk={onInk} onInsert={() => {}} onLink={() => {}} onChecklist={() => {}} onUndo={() => {}} onRedo={() => {}} />);
+    render(<NoteTools isReadOnly={false} onAllowEditing={() => {}} isReady canUndo canRedo tagIds={[]} onTagIdsChange={() => {}} getInk={() => ({ text: "red", highlight: null })} onInk={onInk} onInsert={() => {}} onLink={() => {}} onChecklist={() => {}} onUndo={() => {}} onRedo={() => {}} />);
     const open = () => act(async () => { fireEvent.click(screen.getByRole("button", { name: "Text color" })); });
     await open();
     expect(screen.getByRole("button", { name: "Text red" }).getAttribute("aria-pressed")).toBe("true");
@@ -175,7 +175,7 @@ describe("the phone's tools", () => {
   });
 
   it("waits for the note, and for something to undo", () => {
-    render(<NoteTools isLocked={false} onUnlock={() => {}} isReady={false} canUndo={false} canRedo={false} tagIds={[]} onTagIdsChange={() => {}} getInk={noInk} onInk={() => {}} onInsert={() => {}} onLink={() => {}} onChecklist={() => {}} onUndo={() => {}} onRedo={() => {}} />);
+    render(<NoteTools isReadOnly={false} onAllowEditing={() => {}} isReady={false} canUndo={false} canRedo={false} tagIds={[]} onTagIdsChange={() => {}} getInk={noInk} onInk={() => {}} onInsert={() => {}} onLink={() => {}} onChecklist={() => {}} onUndo={() => {}} onRedo={() => {}} />);
     for (const label of LABELS) expect(screen.getByRole<HTMLButtonElement>("button", { name: label }).disabled).toBe(true);
   });
 });

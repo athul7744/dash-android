@@ -152,10 +152,11 @@ export function NotePageShell({
 
   // Both drafts stand in until the page has them, then give way.
   if (page && pageEmojiDraft !== undefined && pageEmojiDraft === pageEmoji) setPageEmojiDraft(undefined);
-  const [lockDraft, setLockDraft] = useState<boolean | undefined>(undefined);
-  const isLockSaved = pageProperties.locked === true;
-  if (page && lockDraft === isLockSaved) setLockDraft(undefined);
-  const isLocked = lockDraft ?? isLockSaved;
+  const [readOnlyDraft, setReadOnlyDraft] = useState<boolean | undefined>(undefined);
+  // `locked` means read-only: Dash 1.5 and 1.6 stored it so. A note locked with a password is `encrypted`.
+  const isReadOnlySaved = pageProperties.locked === true;
+  if (page && readOnlyDraft === isReadOnlySaved) setReadOnlyDraft(undefined);
+  const isReadOnly = readOnlyDraft ?? isReadOnlySaved;
 
   // Counts the times find was asked for; 0 is closed.
   const [findAsked, setFindAsked] = useState(0);
@@ -318,8 +319,8 @@ export function NotePageShell({
   // ─── Global Ctrl+Z / Ctrl+Y keyboard shortcuts for page-level undo/redo ───
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
-      // A locked note's text can't take the focus, so every press would land here.
-      if (!isReady || isLocked) return;
+      // A read-only note's text can't take the focus, so every press would land here.
+      if (!isReady || isReadOnly) return;
 
       const isUndo = (e.ctrlKey || e.metaKey) && !e.shiftKey && e.key === "z";
       const isRedo = (e.ctrlKey || e.metaKey) && (e.key === "y" || (e.shiftKey && e.key === "z") || (e.shiftKey && e.key === "Z"));
@@ -341,7 +342,7 @@ export function NotePageShell({
 
     document.addEventListener("keydown", handler);
     return () => document.removeEventListener("keydown", handler);
-  }, [isReady, isLocked, runUndo, runRedo]);
+  }, [isReady, isReadOnly, runUndo, runRedo]);
 
   // Ctrl+F finds in the note, whose folded parts the browser's own find can't see.
   useEffect(() => {
@@ -355,11 +356,11 @@ export function NotePageShell({
     return () => document.removeEventListener("keydown", handler);
   }, [isReady, isShut, openFind]);
 
-  const handleToggleLock = () => {
+  const handleToggleReadOnly = () => {
     // A title half typed is saved before its field closes.
-    if (!isLocked) void commitPageTitleDraft();
-    setLockDraft(!isLocked);
-    updateNotePageProperties(pageId, { locked: isLocked ? undefined : true });
+    if (!isReadOnly) void commitPageTitleDraft();
+    setReadOnlyDraft(!isReadOnly);
+    updateNotePageProperties(pageId, { locked: isReadOnly ? undefined : true });
   };
 
   const handleSelectedTagIdsChange = (nextTagIds: string[]) => {
@@ -371,9 +372,9 @@ export function NotePageShell({
   // The parent draws the bars from this handle, held in its state. The actions
   // are new functions on every render, so they go through a ref: passed straight
   // in, they would give the handle a new identity each time and loop.
-  const latestActionsRef = useRef({ handleToggleFavorite, handleCopyDocument, noteAs, handleDeletePage, handleSelectedTagIdsChange, handleToggleLock });
+  const latestActionsRef = useRef({ handleToggleFavorite, handleCopyDocument, noteAs, handleDeletePage, handleSelectedTagIdsChange, handleToggleReadOnly });
   useEffect(() => {
-    latestActionsRef.current = { handleToggleFavorite, handleCopyDocument, noteAs, handleDeletePage, handleSelectedTagIdsChange, handleToggleLock };
+    latestActionsRef.current = { handleToggleFavorite, handleCopyDocument, noteAs, handleDeletePage, handleSelectedTagIdsChange, handleToggleReadOnly };
   });
 
   const actions = useMemo(() => ({
@@ -382,7 +383,7 @@ export function NotePageShell({
     asText: () => latestActionsRef.current.noteAs("text"),
     deletePage: () => latestActionsRef.current.handleDeletePage(),
     setTagIds: (tagIds: string[]) => latestActionsRef.current.handleSelectedTagIdsChange(tagIds),
-    toggleLock: () => latestActionsRef.current.handleToggleLock(),
+    toggleReadOnly: () => latestActionsRef.current.handleToggleReadOnly(),
     find: openFind,
     getFolding: () => (singleEditorRef.current ? foldingIn(singleEditorRef.current.state) : { any: false, folded: false }),
     foldAll: (folded: boolean) => {
@@ -404,12 +405,12 @@ export function NotePageShell({
     isReady,
     lock: opened ? "open" : isShut ? "shut" : "none",
     isFavorite,
-    isLocked,
+    isReadOnly,
     title: pageTitleDraft,
     tagIds: selectedTagIdsDraft,
     updatedTimestamp: stableUpdatedTimestamp,
     ...actions,
-  }), [pageId, isReady, opened, isShut, isFavorite, isLocked, pageTitleDraft, selectedTagIdsDraft, stableUpdatedTimestamp, actions]);
+  }), [pageId, isReady, opened, isShut, isFavorite, isReadOnly, pageTitleDraft, selectedTagIdsDraft, stableUpdatedTimestamp, actions]);
 
   useEffect(() => {
     onStateChange?.(shellHandle);
@@ -472,7 +473,7 @@ export function NotePageShell({
           blocks={selectedBlocks}
           attachments={attachments}
           pageProperties={pageProperties}
-          isLocked={isLocked}
+          isReadOnly={isReadOnly}
           selectedTagIdsDraft={selectedTagIdsDraft}
           titleDraft={pageTitleDraft}
           titleError={pageTitleError}
@@ -511,7 +512,7 @@ export function NotePageShell({
                 isLoadingAttachments={isLoadingAttachments}
                 createdAt={createdTimestamp?.absolute ?? null}
                 blocks={displayBlocks}
-                isLocked={isLocked}
+                isReadOnly={isReadOnly}
                 onOpenPage={onNavigateToPage}
               />
             ) : null
@@ -551,12 +552,12 @@ export type NotePageShellHandle = {
   /** Whether it has a lock, and whether that is open now. */
   lock: "none" | "shut" | "open";
   isFavorite: boolean;
-  isLocked: boolean;
+  isReadOnly: boolean;
   title: string;
   tagIds: string[];
   updatedTimestamp: { relative: string; absolute: string } | null;
   toggleFavorite: () => void;
-  toggleLock: () => void;
+  toggleReadOnly: () => void;
   find: () => void;
   getFolding: () => { any: boolean; folded: boolean };
   foldAll: (folded: boolean) => void;

@@ -42,7 +42,7 @@ The encryption, the keys, the unlocking and the fingerprint prompt live in `lib/
 
 - `encryption_keys`: `purpose` (`notes`), the wrapped key, its salt and settings.
 - `encrypted_items`: `item_type`, `item_id`, `key_id`, `version` (the format), `data`. `item_id` has no foreign key, so the app deletes the rows when the item is deleted for good.
-- `pages.properties.locked = true` marks the page. Its `blocks` and `edges` rows go.
+- `pages.properties.encrypted = true` marks the page. (`locked` was taken: Dash 1.5 stores a read-only note so.) Its `blocks` and `edges` rows go.
 - Each save adds a new `encrypted_items` row and deletes the one it was based on. Two devices editing at once then leave two rows, and both texts are shown on the next unlock, so neither is lost.
 - Each save encrypts and uploads the whole note, so saves wait for a pause in typing, as other notes do.
 - If the server refuses an encrypted row, uploading stops until that is put right: the deletes behind it would remove the plain text it replaces.

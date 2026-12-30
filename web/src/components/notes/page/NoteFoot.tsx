@@ -40,7 +40,7 @@ export type NoteFootProps = {
   isLoadingAttachments: boolean;
   createdAt: string | null;
   blocks: Pick<NoteBlockRow, "content">[];
-  isLocked?: boolean;
+  isReadOnly?: boolean;
   onOpenPage: (pageId: string) => void;
 };
 
@@ -49,7 +49,7 @@ export type NoteFootProps = {
  * graph, its files, and what was logged against it. A section with nothing to
  * show isn't there, except the way to add a file.
  */
-export const NoteFoot = memo(function NoteFoot({ pageId, title, pageProperties, linkedReferences, linkedItems, attachments, isLoadingAttachments, createdAt, blocks, isLocked = false, onOpenPage }: NoteFootProps) {
+export const NoteFoot = memo(function NoteFoot({ pageId, title, pageProperties, linkedReferences, linkedItems, attachments, isLoadingAttachments, createdAt, blocks, isReadOnly = false, onOpenPage }: NoteFootProps) {
   const words = useMemo(() => wordCountLabel(countWords(blocks.map((block) => block.content))), [blocks]);
 
   return (
@@ -58,7 +58,7 @@ export const NoteFoot = memo(function NoteFoot({ pageId, title, pageProperties, 
       <WhenNear>
         <NoteMentions pageId={pageId} title={title} onOpenPage={onOpenPage} />
       </WhenNear>
-      <FilesSection pageId={pageId} pageProperties={pageProperties} attachments={attachments} isLoading={isLoadingAttachments} isLocked={isLocked} />
+      <FilesSection pageId={pageId} pageProperties={pageProperties} attachments={attachments} isLoading={isLoadingAttachments} isReadOnly={isReadOnly} />
       <LoggedHereSection pageId={pageId} />
       <p className="mt-5 text-[13px] text-muted-foreground">
         {createdAt ? `Created ${createdAt}. ` : null}
@@ -141,7 +141,7 @@ function WhenNear({ className, children }: { className?: string; children: React
 
 // ─── Files ───────────────────────────────────────────────────────────────────
 
-function FilesSection({ pageId, pageProperties, attachments, isLoading, isLocked }: { pageId: string; pageProperties: Record<string, unknown>; attachments: NoteAttachmentRow[]; isLoading: boolean; isLocked: boolean }) {
+function FilesSection({ pageId, pageProperties, attachments, isLoading, isReadOnly }: { pageId: string; pageProperties: Record<string, unknown>; attachments: NoteAttachmentRow[]; isLoading: boolean; isReadOnly: boolean }) {
   const banner = readPageBanner(pageProperties);
   const store = useNoteStore();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -178,7 +178,7 @@ function FilesSection({ pageId, pageProperties, attachments, isLoading, isLocked
                 key={attachment.id}
                 attachment={attachment}
                 isBanner={attachment.id === banner?.attachmentId}
-                isLocked={isLocked}
+                isReadOnly={isReadOnly}
                 onDelete={() => {
                   void store.deleteFile(attachment.id);
                   // Otherwise the page keeps pointing at a file that is gone.
@@ -190,7 +190,7 @@ function FilesSection({ pageId, pageProperties, attachments, isLoading, isLocked
         </>
       ) : null}
       <input ref={inputRef} type="file" multiple className="hidden" onChange={(event) => void addFiles(event)} aria-label="Files to add" tabIndex={-1} />
-      {!isLoading && !isLocked ? (
+      {!isLoading && !isReadOnly ? (
         <button
           type="button"
           disabled={busy}
@@ -219,7 +219,7 @@ function pickWith(input: HTMLInputElement) {
   );
 }
 
-function FileRow({ attachment, isBanner, isLocked, onDelete }: { attachment: NoteAttachmentRow; isBanner: boolean; isLocked: boolean; onDelete: () => void }) {
+function FileRow({ attachment, isBanner, isReadOnly, onDelete }: { attachment: NoteAttachmentRow; isBanner: boolean; isReadOnly: boolean; onDelete: () => void }) {
   const url = useAttachmentUrl(attachment);
   const isImage = (attachment.mime_type ?? "").startsWith("image/");
   const label = attachment.file_name || attachmentLabel(attachment.file_path);
@@ -249,7 +249,7 @@ function FileRow({ attachment, isBanner, isLocked, onDelete }: { attachment: Not
             <Download className="size-[17px]" aria-hidden />
           </a>
         ) : null}
-        {!inline && !isLocked ? (
+        {!inline && !isReadOnly ? (
           <button type="button" onClick={onDelete} title="Delete" aria-label={`Delete ${label}`} className={`${action} hover:text-red-700 dark:hover:text-red-300`}>
             <Trash2 className="size-[17px]" aria-hidden />
           </button>

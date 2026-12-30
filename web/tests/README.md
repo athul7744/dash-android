@@ -130,7 +130,7 @@ This folder holds the project's Vitest suites and lightweight test helpers.
 - `tests/notes/page/notes-list.dom.test.tsx`
   Covers the list of notes: the tag strip with true counts, narrowing to a tag and letting go, and the layout switch being remembered and sitting on the first group's heading. Neither group is drawn until both are read, and then without an entrance of its own.
 - `tests/notes/page/note-page-properties.dom.test.tsx`
-  Covers the properties on a note: how each kind reads, typing in place, an emptied number, removing with Undo, adding from the Properties dialog, and a locked note.
+  Covers the properties on a note: how each kind reads, typing in place, an emptied number, removing with Undo, adding from the Properties dialog, and a read-only note.
 - `tests/notes/manage-properties.dom.test.tsx`
   Covers the Properties sheet: how many notes have each one (the real SQL), adding, a name that is taken, renaming, options, and what the delete question says.
 

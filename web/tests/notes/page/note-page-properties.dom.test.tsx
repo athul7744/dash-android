@@ -118,8 +118,8 @@ describe("NotePageProperties", () => {
     expect(screen.getByRole("checkbox", { name: "Paid", hidden: true })).toBeTruthy();
   });
 
-  it("offers no way to change a locked note's", () => {
-    open({ isLocked: true });
+  it("offers no way to change a read-only note's", () => {
+    open({ isReadOnly: true });
     expect(screen.getByText("By the old crane").closest("[inert]")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Remove Where" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Add a property" })).toBeNull();

@@ -323,8 +323,8 @@ export function NotesWorkspace() {
 
   const mainAction = { label: isCreatingPage ? "Creating…" : "New note", onClick: openNewNote, disabled: isCreatingPage };
   const isNoteReady = note?.isReady === true;
-  const canUndo = isNoteReady && !note?.isLocked && undoState.canUndo;
-  const canRedo = isNoteReady && !note?.isLocked && undoState.canRedo;
+  const canUndo = isNoteReady && !note?.isReadOnly && undoState.canUndo;
+  const canRedo = isNoteReady && !note?.isReadOnly && undoState.canRedo;
 
   const pagesPanel = (
     <NotesPagesPanel
@@ -364,8 +364,8 @@ export function NotesWorkspace() {
     isFavorite: note?.isFavorite === true,
     folderId: allPages.find((page) => page.id === selectedPageId)?.folder_id ?? null,
     onMoveToFolder: moveOpenNote,
-    isLocked: note?.isLocked === true,
-    onToggleLock: () => note?.toggleLock(),
+    isReadOnly: note?.isReadOnly === true,
+    onToggleReadOnly: () => note?.toggleReadOnly(),
     onFind: () => note?.find(),
     getFolding: () => note?.getFolding() ?? { any: false, folded: false },
     onFoldAll: (folded) => note?.foldAll(folded),
@@ -470,8 +470,8 @@ export function NotesWorkspace() {
               <NoteTools
                 key={selectedPageId}
                 isReady={isNoteReady && note?.lock !== "shut"}
-                isLocked={note?.isLocked === true && note.lock !== "shut"}
-                onUnlock={() => note?.toggleLock()}
+                isReadOnly={note?.isReadOnly === true && note.lock !== "shut"}
+                onAllowEditing={() => note?.toggleReadOnly()}
                 canUndo={canUndo}
                 canRedo={canRedo}
                 tagIds={note?.tagIds ?? []}

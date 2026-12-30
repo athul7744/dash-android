@@ -40,7 +40,7 @@ function LinkEmbedCard({ node, deleteNode, updateAttributes, editor, getPos }: R
   const { url, title, description, host } = attrs;
   const image = useImageSource(attrs.image);
   const { toast } = useToast();
-  // Held here so opening it draws the card again, and with it what a locked note leaves out.
+  // Held here so opening it draws the card again, and with it what a read-only note leaves out.
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [editing, setEditing] = useState(false);
 

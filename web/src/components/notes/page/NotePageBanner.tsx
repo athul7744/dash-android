@@ -52,7 +52,7 @@ const HINT_CLASS =
 
 // ─── The banner ──────────────────────────────────────────────────────────────
 
-export function NotePageBanner({ pageId, pageProperties, attachments, isLocked = false }: BannerProps & { isLocked?: boolean }) {
+export function NotePageBanner({ pageId, pageProperties, attachments, isReadOnly = false }: BannerProps & { isReadOnly?: boolean }) {
   const banner = readPageBanner(pageProperties);
   const store = useNoteStore();
   const { url, isPreview, isLoading, isMissing } = useImageSource(banner?.attachmentId);
@@ -139,7 +139,7 @@ export function NotePageBanner({ pageId, pageProperties, attachments, isLocked =
         </div>
       )}
 
-      <div className="note-banner-controls" hidden={isLocked}>
+      <div className="note-banner-controls" hidden={isReadOnly}>
         {repositioning ? (
           <>
             <span className={HINT_CLASS}>

@@ -92,8 +92,8 @@ describe("NoteFoot", () => {
     expect(container.textContent).toContain("1 block. 700 words, 3 min read.");
   });
 
-  it("offers nothing that changes the files of a locked note", () => {
-    foot({ isLocked: true, attachments: [file("plan")] });
+  it("offers nothing that changes the files of a read-only note", () => {
+    foot({ isReadOnly: true, attachments: [file("plan")] });
     expect(screen.getByRole("link", { name: "Open plan.pdf" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Delete plan.pdf" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Add a file" })).toBeNull();

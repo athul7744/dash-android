@@ -36,6 +36,7 @@ export interface LockedContent {
 }
 
 /** The properties anyone may read. Every other one is private, so a new kind is hidden until it is listed here. */
+// `locked` is a read-only note, which has nothing to do with encryption.
 const VISIBLE = new Set(["emoji", "favorite", "locked", "encrypted"]);
 
 type Properties = Record<string, unknown>;
