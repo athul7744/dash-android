@@ -21,6 +21,7 @@ export const blobStoreModule = {
   get: async (id: string) => (elsewhere.has(id) ? null : (files.get(id) ?? null)),
   has: async (id: string) => files.has(id) && !elsewhere.has(id),
   remove: async (id: string) => void files.delete(id),
+  storedBefore: async () => [...files.keys()],
   persistStorage: async () => {},
 };
 export const authModule = { getCurrentUserId: async () => "u" };

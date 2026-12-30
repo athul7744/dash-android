@@ -2,13 +2,14 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const calls = vi.hoisted(() => ({ forgot: [] as string[], erased: 0, works: true }));
 vi.mock("@/lib/powersync/db", async () => (await import("./locked.helpers")).dbModule);
+vi.mock("@/lib/storage/local-blob-store", async () => (await import("./locked.helpers")).blobStoreModule);
 vi.mock("@/lib/shared/logger", async () => (await import("./locked.helpers")).loggerModule);
 vi.mock("@/lib/search/search-index", () => ({ forgetNoteText: async (id: string) => void calls.forgot.push(id) }));
 vi.mock("@/lib/powersync/erase", () => ({ overwriteDeleted: async () => {}, eraseDeleted: async () => { calls.erased++; return calls.works; } }));
 
 import { clearLockedCopies } from "@/lib/notes/locked/clear-copies";
 
-import { aBlock, addBlock, addPage, device, PAGE, useNewDevice, words } from "./locked.helpers";
+import { aBlock, addBlock, addFile, addPage, device, files, PAGE, useNewDevice, words } from "./locked.helpers";
 
 const item = (id: string) => device.db.insert("encrypted_items", { id, item_type: "note", item_id: PAGE, key_id: "k", version: 1, data: "x" });
 const downloaded = (type: string, id: string, data: unknown) => device.db.execute("INSERT INTO ps_oplog (row_type, row_id, data) VALUES (?, ?, ?)", [type, id, JSON.stringify(data)]);
@@ -27,6 +28,17 @@ it("clears a note another device locked, once", async () => {
   item("i2");
   expect(await clearLockedCopies()).toBe(true);
   expect(calls).toMatchObject({ forgot: [PAGE], erased: 1 });
+});
+
+it("removes files whose rows are gone, and keeps those in use or refused by the server", async () => {
+  addFile(device.db, "used", { page_id: PAGE }, "a.png", "a");
+  for (const id of ["old", "refused"]) files.set(id, new Blob([id]));
+  device.db.insert("rejected_uploads", { id: "r1", table_name: "attachments", row_id: "refused" });
+  await clearLockedCopies();
+  expect([...files.keys()]).toEqual(["used", "old", "refused"]);
+  item("i1");
+  await clearLockedCopies();
+  expect([...files.keys()]).toEqual(["used", "refused"]);
 });
 
 it("waits while its plain rows, or the downloaded copies of them, are still here", async () => {
