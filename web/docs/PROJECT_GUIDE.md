@@ -449,7 +449,7 @@ Additional notes editor behavior:
 - **Markdown shortcuts** — every block type can be created by typing its markdown (`#`, `>`, ` ``` `, `---`, `[]`, `![]()`, `!color`, …); `[[` autocompletes page links and `{date}` renders a date token. The full list is under "Shortcuts" in the page menu.
 - **Date tokens** — typing `{May 2, 2025}` or the date slash commands (`/today`, `/tomorrow`, `/date`) inserts an inline date chip, styled as a link-underline in tracker teal (dates read as time, matching the reference-chip link treatment). Date chips, reference chips and inline math are `selectable: false`: the caret steps over them, since a selected one would be replaced by the next letter typed.
 - **Hover grip** — a drag/menu handle appears in the left margin on hover; clicking it opens the block menu.
-- **Emoji icons** — pages and property definitions use a Fluent Emoji Flat picker for visual identity.
+- **Emoji icons** — pages, properties and highlights take a Fluent Emoji by name, or any emoji character, drawn by the device. Each Fluent one is its own small file in `public/icons/emoji` (`bun run generate:icons`), so a page loads only the ones it shows; the web app's service worker keeps those, and the Android app has them all. `findIcons` (`IconPickerPanel.tsx`) searches names first, then related words, adds country flags, leaves skin tones out until asked for ("waving hand dark"), and takes a typed or pasted emoji as it is.
 
 Conventions:
 
