@@ -47,9 +47,9 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
    Write a backslash in the password twice. Without this file the release build comes out unsigned.
 
-3. Raise `versionCode` and `versionName` in `android/app/build.gradle`.
+3. Raise `versionCode` and `versionName` in `android/app/build.gradle`, and add the version to `web/src/lib/shared/version-history.ts`, which Dash shows as What's new. A test fails without it.
 4. Build the web code as above, then run `./gradlew :app:assembleRelease`. The app is `app/build/outputs/apk/release/app-release.apk`. For Play, `:app:bundleRelease` makes the `.aab`.
-5. Tag the commit you built from, so the release matches its source.
+5. Tag the commit you built from `v` and the `versionName`, such as `v1.7`, and publish a GitHub release for it with the `.apk`. Installed copies of Dash look there for a newer version.
 
 A release can't install over a debug build, as their keys differ. Make a backup in Dash first, then uninstall the debug build, which deletes its data.
 
@@ -93,7 +93,7 @@ cd ../android
 
 ## Bring in changes from Dash
 
-`web/` is a copy of the [Dash](https://github.com/athul7744/dash) repo with the Android changes on top. To update it:
+Dash is developed in this repo first, and changes are then ported to the [Dash](https://github.com/athul7744/dash) web repo. `web/` is a git subtree of that repo with the Android changes on top. To bring in a change made there:
 
 ```bash
 git subtree pull --prefix=web https://github.com/athul7744/dash.git main --squash

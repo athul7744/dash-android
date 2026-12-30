@@ -1,4 +1,4 @@
-// Serves the static export with the same path rules as RouteMapper.java.
+// Serves the static export with the same path rules as RouteMapper.kt.
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import path from "node:path";

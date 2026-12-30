@@ -9,7 +9,7 @@ How this repo is laid out and what the native code does. The app's own code, and
 - `scripts/`: `fake-account.mjs`, a stand-in server for trying sync, and `preview-export.mjs`, which serves the export
 - `docs/screenshots/`: pictures of the native parts. The app's screens are in `web/docs/screenshots/`
 
-A change that suits the web app too belongs in the Dash repo first, so the next subtree pull brings it here.
+Make every change here first. One that suits the web app too is then ported to the Dash repo.
 
 ## Native Code
 
@@ -24,7 +24,7 @@ In `android/app/src/main/kotlin/com/athul/dash/`:
 - `BackupPlugin`, `BackupZip`: write and read the backup zip through Android's file screen
 - `WebFetchPlugin`, `BoundedRead`: read other sites for bookmark titles and images
 - `KeyVault`, `KeyVaultPlugin`, `KeyVaultLogic`: keep a copy of the locked notes' keys that only a fingerprint or face opens, and hide the screen from screenshots while such a note is open. `res/xml/data_extraction_rules.xml` keeps that copy from moving to another phone
-- `DashWidgetPlugin`: lets the web code redraw widgets and take their taps
+- `DashWidgetPlugin`: lets the web code redraw widgets, take their taps, read the app's version and say what may run while Dash is closed
 - `DashWidget`: what all widgets share. `TaskWidget`, `RingWidget`, `MoodWidget`, `QuoteWidget` and `QuickAddWidget` extend it
 - `Live.kt`: the thread all widgets are drawn on, the clock alarm that redraws them, and `DashReceiver`, which takes Dash's alarms and Android's restart and clock messages
 - `Reminders.kt`, `ReminderLogic.kt`, `RemindersPlugin.kt`: the reminders, when they are due, and their settings

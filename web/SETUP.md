@@ -21,10 +21,10 @@ graph LR
 ```
 
 **How it works:**
-1. The app reads/writes directly to a local SQLite database (via WASM in the browser)
-2. PowerSync streams changes bidirectionally between local SQLite and Supabase Postgres
-3. The service worker caches all app assets so the UI and database logic load without internet
-4. CRUD uploads are debounced to batch rapid edits into fewer network calls while task, tracker, and notes views keep the UI responsive with optimistic or local-first state
+1. The app reads and writes a local SQLite database (WASM in the browser)
+2. PowerSync downloads changes from Supabase Postgres into it, and queues your own. The app uploads that queue to Supabase
+3. The service worker caches the app's files, so it opens without internet
+4. Uploads run at most once every 2 seconds, so quick edits go up together
 
 ---
 
@@ -52,8 +52,8 @@ CREATE TABLE public.tasks (
   completed_at TEXT
 );
 
--- A database created before `completed_at` needs it added, or the first time a
--- task is ticked the upload is rejected (42703) and that batch is discarded:
+-- A database created before `completed_at` needs it added, or the server refuses
+-- the change each time a task is ticked:
 --   ALTER TABLE public.tasks ADD COLUMN completed_at TEXT;
 -- The sync stream selects *, so no PowerSync change goes with it.
 
@@ -337,10 +337,10 @@ CREATE PUBLICATION powersync FOR TABLE public.tasks, public.tags, public.time_lo
 
 ### File storage bucket
 
-File bytes (note images and attachments, bookmark preview images) live in a private
-Supabase Storage bucket — only the metadata rides the `attachments` table above. Objects
-are namespaced by user id (`{userId}/{entityId}/{uuid}.{ext}`), and the policies restrict
-each user to their own top-level folder.
+The files themselves (note images and attachments, bookmark preview images) live in a private
+Supabase Storage bucket, and the `attachments` table above holds only their details. A locked
+note's files are encrypted before they are stored. Paths start with the user's id
+(`{userId}/{entityId}/{uuid}.{ext}`), and the policies keep each user to their own folder.
 
 ```sql
 -- Private bucket for user files.
@@ -474,11 +474,11 @@ streams:
 
 4. Note your **PowerSync Instance URL**
 
-This needs to stay aligned with the tables created in the Supabase SQL Editor. If you add or rename synced tables later, update both the publication and the PowerSync stream queries together.
+When you add or rename a synced table, update the SQL above, the publication and the stream queries together, and add a file to `supabase/migrations` for projects already set up.
 
 ### Update a project
 
-A project set up before a table was added needs that table once. In this order, so no row reaches the server before PowerSync sends it back:
+A project set up before a table was added needs that table once. Keep this order, so PowerSync has the table before it is asked to sync it:
 
 1. Run the newer files in [`supabase/migrations`](supabase/migrations), oldest first, in the Supabase SQL Editor. Each can be run twice without harm.
 2. Replace the PowerSync stream queries with the ones above, and deploy them.
@@ -490,9 +490,10 @@ A project set up before a table was added needs that table once. In this order, 
 
 Until then the rest of Dash syncs as before, and Dash refuses to make a folder or lock a note on a device that syncs. It can check the tables, but not the stream queries: without those, a folder or the text of a locked note disappears from the device after the next download, though Supabase has it.
 
-The `tags` table holds tag definitions (name, color). Tag membership is normalized in `entity_tags` — one row per `(entity_id, tag_id)` with an `entity_kind` (`task` | `bookmark` | `event` | `note`) — the single source of truth for tags across every app, and the join behind cross-app "everything under a tag" queries.
+### Tags and attachments
 
-Attachment ownership is explicit: each attachment belongs to either a page or a block. Use page-owned attachments for page-level assets like cover images, and block-owned attachments for embedded files inside note content.
+- `tags` holds each tag's name and color. `entity_tags` says what has it: one row per `(entity_id, tag_id)`, with an `entity_kind` of `task`, `bookmark`, `event` or `note`.
+- Each attachment belongs to a page or a block, never both. A cover image belongs to the page, a file inside the text to its block.
 
 ## 3. Local Development
 
@@ -521,28 +522,22 @@ bunx tsc --noEmit
 
 Development notes:
 
-- `bun run dev` and `bun run build` already use the repo's configured Webpack-based Next.js commands.
-- The `/share` route is wired as the PWA web share target (universal capture: shared links/text triage into Bookmarks/Tasks/Notes/Quotes), so mobile share-sheet flows can be exercised locally after sign-in. The same triage is reachable in-app via the dashboard Capture button or ⌘/Ctrl+I.
+- `bun run dev` and `bun run build` use Webpack, not Turbopack.
+- `/share` is where the phone's share list sends links and text, to save as a bookmark, task, note or quote. The dashboard's Capture button and ⌘/Ctrl+I open the same form in the app.
 - Settings → Logs keeps the latest 200 logger entries of the session and shows them. `NEXT_PUBLIC_ENABLE_LOG_VIEW=true` turns it on for anyone who has not chosen.
 
 ### Test layout
 
 Vitest is split by environment:
 
-- `bun run test` runs both layers: the node-based suites for pure logic and write-path behavior, then the jsdom-backed integration suites used for React hook and DOM-adjacent editor behavior.
-- `bun run test:node` runs only the node-based suites.
-- `bun run test:dom` runs only the jsdom-backed integration suites.
+- `bun run test` runs both parts once.
+- `bun run test:node` runs only the suites for logic and writes, in Node.
+- `bun run test:dom` runs only the suites for components and the editor, in jsdom.
+- `bun run test:watch` reruns the Node suites as you edit.
 
-Both layers are Vitest suites. `bun test` starts Bun's built-in runner, which does not support the `vi.mock` hoisting or the jsdom setup these files rely on; `bunfig.toml` stops it with that message before it reports false failures.
+Don't use `bun test`: it starts Bun's own runner, which can't run these suites. `bunfig.toml` stops it with a message.
 
-- `tests/notes/` holds notes-specific tests.
-- `tests/tasks/` holds task-specific tests.
-- `tests/tracker/` holds tracker-specific tests.
-- `tests/shared/` holds shared fixtures and assertion helpers used across app groups.
-
-See [tests/README.md](tests/README.md) for the current suite-level breakdown.
-
-Use `bun run test` for a one-shot run of both layers, `bun run test:node` or `bun run test:dom` for one layer, and `bun run test:watch` while developing.
+[tests/README.md](tests/README.md) lists what each folder in `tests/` covers.
 
 ### Feature implementation notes
 
@@ -554,11 +549,10 @@ Keep feature structure aligned with the existing ownership split:
 
 For notes specifically, `src/app/notes/layout.tsx` mounts `src/components/notes/page/NotesWorkspace.tsx`, which holds the screen together; put reusable sections and hooks beside it in `src/components/notes/page/`.
 
-If you change notes editing behavior, clipboard parsing, or block-merge semantics, keep the tests aligned with the intended visible-order editing rules and update the permanent project docs once that behavior is finalized.
-
-If you change route wiring or editor behavior, validate with both `bun run lint` and `bunx tsc --noEmit`.
-
-If you update Tiptap or KaTeX packages, keep versions aligned. The repo pins Tiptap packages together so schema extensions resolve consistently. KaTeX CSS is imported in `globals.css`.
+- Folders are in `src/components/notes/folders/` and `src/lib/notes/folders.ts`. Locked notes are in `src/components/notes/locked/` and `src/lib/notes/locked/`, and their encryption in `src/lib/encryption/`.
+- When you change how notes are edited, pasted or merged, update the tests and [docs/PROJECT_GUIDE.md](docs/PROJECT_GUIDE.md) too.
+- After any change, run `bun run lint` and `bunx tsc --noEmit`.
+- Keep all Tiptap packages on one version.
 
 ## 4. Deploy to Vercel
 
@@ -661,4 +655,4 @@ Expired/unsubscribed endpoints (HTTP `404`/`410` from the push service) are dele
 ## Additional Documentation
 
 - [README.md](README.md) — concise product overview and local quick start
-- [docs/PROJECT_GUIDE.md](docs/PROJECT_GUIDE.md) — detailed project structure, app/component map, data flow, and implementation notes for future contributors or coding agents
+- [docs/PROJECT_GUIDE.md](docs/PROJECT_GUIDE.md): how the code is laid out, how data flows, and the rules to keep
