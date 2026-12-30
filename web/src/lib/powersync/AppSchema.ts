@@ -237,7 +237,6 @@ export type Tag = Database['tags'];
 export type TimeLog = Database['time_logs'];
 export type ActivityType = Database['activity_types'];
 export type DailyRating = Database['daily_ratings'];
-export type FolderRecord = Database['folders'];
 export type PageRecord = Database['pages'];
 export type BlockRecord = Database['blocks'];
 export type EntityTagRecord = Database['entity_tags'];

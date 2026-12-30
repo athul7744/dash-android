@@ -233,6 +233,79 @@ describe("SupabaseConnector.uploadData", () => {
     expect(setAside.map((s) => s.id)).toEqual(["p1", "b1"]);
   });
 
+  describe("a folder another device deleted", () => {
+    const fk = { error: { code: "23503", message: "fk" } };
+    /** A server that has every folder it is sent, and never `gone`. */
+    const server = () => {
+      const folders = new Set<unknown>();
+      const saved: Row[] = [];
+      const upsert = (table: string, records: Row[]): Result => {
+        const link = table === "folders" ? "parent_id" : "folder_id";
+        if (records.some((row) => row[link] && !folders.has(row[link]))) return fk;
+        for (const row of records) {
+          if (table === "folders") folders.add(row.id);
+          saved.push(row);
+        }
+        return { error: null };
+      };
+      return { upsert, saved };
+    };
+
+    it("still takes a note made in it, in no folder", async () => {
+      const { upsert, saved } = server();
+      const { setAside } = await upload(
+        [
+          { op: PUT, table: "pages", id: "p1", opData: { title: "Made offline", folder_id: "gone" } },
+          { op: PUT, table: "pages", id: "p2", opData: { title: "Other" } },
+          { op: PUT, table: "blocks", id: "b1", opData: { page_id: "p1" } },
+        ],
+        upsert,
+        ["gone", "p1"],
+      );
+      expect(saved).toEqual([{ title: "Other", id: "p2" }, { title: "Made offline", folder_id: null, id: "p1" }, { page_id: "p1", id: "b1" }]);
+      expect(setAside).toEqual([]);
+    });
+
+    it("still takes the folders made in it, each in its place", async () => {
+      const { upsert, saved } = server();
+      const { setAside } = await upload(
+        [
+          { op: PUT, table: "folders", id: "deep", opData: { name: "Deep", parent_id: "sub" } },
+          { op: PUT, table: "folders", id: "sub", opData: { name: "Sub", parent_id: "gone" } },
+          { op: PUT, table: "pages", id: "p1", opData: { title: "In deep", folder_id: "deep" } },
+        ],
+        upsert,
+        ["gone", "sub", "deep"],
+      );
+      expect(saved).toEqual([
+        { name: "Sub", parent_id: null, id: "sub" },
+        { name: "Deep", parent_id: "sub", id: "deep" },
+        { title: "In deep", folder_id: "deep", id: "p1" },
+      ]);
+      expect(setAside).toEqual([]);
+    });
+
+    it("files a note in none when the folder went before the move arrived", async () => {
+      const { client, calls } = makeClient();
+      const update = client.from("pages").update;
+      const from = client.from;
+      client.from = (table: string) => ({
+        ...from(table),
+        update: (data: Row) => ({
+          eq: async (column: string, id: string) => {
+            const result = await update(data).eq(column, id);
+            return data.folder_id === "gone" ? { error: { code: "23503", message: "fk" } } : result;
+          },
+        }),
+      });
+      hoisted.client = client;
+      const { db, setAside } = makeDatabase([{ op: PATCH, table: "pages", id: "p1", opData: { folder_id: "gone" } }]);
+      await new SupabaseConnector().uploadData(db);
+      expect(calls.at(-1)).toEqual({ kind: "update", table: "pages", data: { folder_id: null, id: "p1" }, id: "p1" });
+      expect(setAside).toEqual([]);
+    });
+  });
+
   it("keeps everything queued while signed out", async () => {
     hoisted.signedIn = false;
     const { client, calls } = makeClient();
