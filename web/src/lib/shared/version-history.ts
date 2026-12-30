@@ -14,6 +14,20 @@ export interface VersionNotes {
 
 export const VERSION_HISTORY: readonly VersionNotes[] = [
   {
+    version: "1.6",
+    date: "2026-12-30",
+    summary: "More colors and emojis, icons that show at once, and simpler links in notes.",
+    changes: [
+      { name: "Icons at once", text: "The icons on your notes show with the notes, not a moment later." },
+      { name: "More emojis", text: "Search by name, pick a country's flag, or type any emoji you like." },
+      { name: "More colors", text: "Nine new ones for tags, moods and activities. In notes, words, highlights and lines share one larger set." },
+      { name: "Simpler links", text: "Press a link in a note to open, copy, edit or remove it. A link card keeps the same in one menu." },
+      { name: "Calmer keyboard", text: "In a query, it opens only for cells you type in. The add button stays away while you type." },
+      { name: "Open from a query", text: "Press a note's title in a query to go to it." },
+      { name: "Copy as an image", text: "Some notes came out as a blank picture. They don't any more." },
+    ],
+  },
+  {
     version: "1.5.1",
     date: "2026-12-30",
     summary: "Fixes for notes, queries, search, reminders and widgets.",
