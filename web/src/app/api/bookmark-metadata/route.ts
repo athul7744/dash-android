@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 
+import { fetchPublic } from "@/lib/web-fetch/fetch-public";
 import { fetchableUrl, PAGE_MAX_BYTES, PAGE_TIMEOUT_MS, readPageMetadata, type ReadText } from "@/lib/web-fetch/page-metadata";
 import { createClient } from "@/lib/supabase/server";
 
@@ -18,12 +19,11 @@ const read: ReadText = async (url, accept, { stopAtHead }) => {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), PAGE_TIMEOUT_MS);
   try {
-    const res = await fetch(url, {
+    const res = await fetchPublic(url, {
       signal: controller.signal,
-      redirect: "follow",
       headers: { "User-Agent": USER_AGENT, Accept: accept },
     });
-    if (!res.ok || !res.body) return null;
+    if (!res?.ok || !res.body) return null;
     const contentType = res.headers.get("content-type") ?? "";
 
     // Read up to the cap, then stop — metadata lives in <head>.

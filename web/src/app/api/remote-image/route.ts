@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
-import { fetchableUrl, IMAGE_MAX_BYTES, PAGE_TIMEOUT_MS } from "@/lib/web-fetch/page-metadata";
+import { fetchPublic } from "@/lib/web-fetch/fetch-public";
+import { IMAGE_MAX_BYTES, PAGE_TIMEOUT_MS } from "@/lib/web-fetch/page-metadata";
 import { createClient } from "@/lib/supabase/server";
 
 /**
@@ -21,17 +22,14 @@ export async function GET(request: Request) {
   } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const target = fetchableUrl(new URL(request.url).searchParams.get("url") ?? "");
-  if (!target) return NextResponse.json({ error: "Missing or refused url" }, { status: 400 });
-
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), PAGE_TIMEOUT_MS);
   try {
-    const res = await fetch(target.toString(), {
+    const res = await fetchPublic(new URL(request.url).searchParams.get("url") ?? "", {
       signal: controller.signal,
-      redirect: "follow",
       headers: { "User-Agent": USER_AGENT, Accept: "image/*" },
     });
+    if (!res) return NextResponse.json({ error: "Missing or refused url" }, { status: 400 });
     const contentType = res.headers.get("content-type") ?? "";
     if (!res.ok || !contentType.startsWith("image/")) {
       return NextResponse.json({ error: "Not an image" }, { status: 415 });

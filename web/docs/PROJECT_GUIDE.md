@@ -169,7 +169,7 @@ The header never waits for data. Draw loading states below the real one.
 - `src/app/trash/page.tsx`: the shared trash
 - `src/app/api/bookmark-metadata/route.ts`: reads a web page's title, description and image, for signed-in users only
 - `src/app/api/bookmark-page/route.ts`: passes a whole page's bytes through, as a file, for its text
-- `src/app/api/remote-image/route.ts`: passes a remote image's bytes through, under the same guards
+- `src/app/api/remote-image/route.ts`: passes a remote image's bytes through, under the same guards. All three read through `fetchPublic` (`src/lib/web-fetch/fetch-public.ts`), which checks each redirect too
 - `src/app/background/page.tsx`: the blank page Android loads for a [background run](#background-runs). The Android app has no server, so it reads other sites through `WebFetchPlugin` instead of the three routes above
 
 ### Shared components
