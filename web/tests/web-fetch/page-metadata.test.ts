@@ -7,10 +7,14 @@ const page = (text: string, contentType = "text/html; charset=utf-8") => ({ cont
 const target = new URL("https://example.com/post");
 
 describe("fetchableUrl", () => {
-  it.each(["ftp://example.com", "http://localhost:3000", "https://192.168.1.1/x.png", "http://127.0.0.1", "nonsense", ""])("refuses %s", (url) => {
+  it.each([
+    "ftp://example.com", "nonsense", "", "http://localhost:3000", "http://localhost./", "https://192.168.1.1/x.png", "http://127.0.0.1", "http://2130706433/", "http://169.254.169.254/latest",
+    "http://[::1]:3000/", "http://[::]/", "http://[fc00::1]/", "http://[fd00::1]/", "http://[fe80::1]/", "http://[::ffff:127.0.0.1]/", "http://[::ffff:10.0.0.1]/",
+  ])("refuses %s", (url) => {
     expect(fetchableUrl(url)).toBeNull();
   });
-  it("takes an ordinary address", () => expect(fetchableUrl("https://example.com/a?b=1")?.href).toBe("https://example.com/a?b=1"));
+  it.each(["https://example.com/a?b=1", "https://fcbarcelona.com/", "https://fdic.gov/", "https://february.com/", "https://feathericons.com/", "http://8.8.8.8/", "http://[2606:4700::1111]/"])("takes %s", (url) =>
+    expect(fetchableUrl(url)?.href).toBe(url));
 });
 
 describe("readPageMetadata", () => {
