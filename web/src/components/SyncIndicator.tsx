@@ -128,7 +128,7 @@ export function SyncIndicator({ compact = false, dotOnly = false }: { compact?: 
           )}
         </div>
         {label === "Offline" && !compact && !dotOnly ? <WifiOff className="h-3 w-3" aria-hidden /> : null}
-        {dotOnly ? null : <span className={cn("transition-opacity duration-500 ease-out", compact && "sm:max-md:hidden")}>{label}</span>}
+        {dotOnly ? null : <span className={cn("transition-opacity duration-500 ease-out", compact && "sm:max-lg:hidden")}>{label}</span>}
       </PopoverTrigger>
       <PopoverContent className={cn("p-3", offlineOnly ? "w-52" : "w-64")} align="start">
         {offlineOnly ? (
