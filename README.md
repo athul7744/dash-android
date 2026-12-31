@@ -59,16 +59,22 @@ Nested blocks, markdown shortcuts, slash commands, tables, code, math, images an
 <p align="center">
   <img src="web/docs/screenshots/folder-phone.webp" width="30%" alt="The Trips folder, with a folder inside it and its notes">
   <img src="web/docs/screenshots/locked-note-phone.webp" width="30%" alt="A locked note, showing its title and tag and asking for the password">
+  <img src="web/docs/screenshots/note-bookmark-phone.webp" width="30%" alt="A note with a bookmark shown as a card">
 </p>
 
 ### Quotes, bookmarks and events
 
-Keep lines worth remembering and links to read later; one of each comes back every day. An event keeps the history of something that repeats, works out when it is next due, and can add a task for it.
+Keep lines worth remembering and links to read later; one of each comes back every day. Read a saved page in Dash, even offline, and sort unread links one at a time. An event keeps the history of something that repeats, works out when it is next due, and can add a task for it.
 
 <p align="center">
   <img src="web/docs/screenshots/quotes-phone.webp" width="30%" alt="The quote of the day above the whole collection">
   <img src="web/docs/screenshots/bookmarks-phone.webp" width="30%" alt="A bookmark to revisit above the saved links">
   <img src="web/docs/screenshots/events-phone.webp" width="30%" alt="Events, each with how often it happens and when it is next due">
+</p>
+
+<p align="center">
+  <img src="web/docs/screenshots/read-phone.webp" width="30%" alt="The saved text of a bookmarked page, with its reading time, author and tags">
+  <img src="web/docs/screenshots/sort-phone.webp" width="30%" alt="Sorting bookmarks one at a time, with buttons to drop, mark as read or keep">
 </p>
 
 [Dash's README](https://github.com/athul7744/dash#readme) describes every feature in full. One is for the web only: push notifications sent from a server.
