@@ -18,6 +18,8 @@ class RouteMapperTest {
         assertEquals("/notes/_/__next._tree.txt", RouteMapper.map("/notes/3f2a/__next._tree.txt"))
         assertEquals("/notes/__next._tree.txt", RouteMapper.map("/notes/__next._tree.txt"))
         assertEquals("/day/_.html", RouteMapper.map("/day/2026-12-27"))
+        assertEquals("/read/_.html", RouteMapper.map("/read/3f2a"))
+        assertEquals("/bookmarks/sort.html", RouteMapper.map("/bookmarks/sort"))
         assertEquals("/_next/static/a.js", RouteMapper.map("/_next/static/a.js"))
         assertEquals("/icon.svg", RouteMapper.map("/icon.svg"))
     }

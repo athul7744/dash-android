@@ -10,7 +10,7 @@ const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/cs
 function map(p) {
   if (p === "/") return "/index.html";
   if (p.startsWith("/_next/")) return p;
-  const m = /^\/(notes|day|events|tags)\/([^/]+)(\/.*)?$/.exec(p);
+  const m = /^\/(notes|day|events|tags|read)\/([^/]+)(\/.*)?$/.exec(p);
   if (m && !m[2].startsWith("__next.")) return `/${m[1]}/_${m[3] ?? (m[2].endsWith(".txt") ? ".txt" : ".html")}`;
   return path.posix.basename(p).includes(".") ? p : `${p}.html`;
 }

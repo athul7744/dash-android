@@ -5,7 +5,7 @@ const h = vi.hoisted(() => ({ get: vi.fn() }));
 vi.mock("@capacitor/core", () => ({ registerPlugin: () => ({ get: h.get }) }));
 vi.mock("@/lib/shared/storage-mode", () => ({ IS_ANDROID_BUILD: true }));
 
-import { fetchImageBytes, fetchPageMetadata } from "@/lib/web-fetch/client";
+import { fetchImageBytes, fetchPageHtml, fetchPageMetadata } from "@/lib/web-fetch/client";
 
 const answer = (text: string, contentType: string, extra = {}) => ({ status: 200, contentType, base64: Buffer.from(text).toString("base64"), complete: true, ...extra });
 beforeEach(() => {
@@ -38,4 +38,24 @@ it("never asks for a private host, and takes a failure as nothing found", async 
   expect(h.get).not.toHaveBeenCalled();
   h.get.mockRejectedValue(new Error("offline"));
   expect((await fetchPageMetadata("https://example.com/"))?.title).toBeFalsy();
+});
+
+it("reads a whole page in the encoding it names, in its answer or in itself", async () => {
+  const latin = (text: string, type: string) => ({ ...answer("", type), base64: Buffer.from(text, "latin1").toString("base64") });
+  h.get.mockResolvedValueOnce(latin("<p>Café</p>", "text/html; charset=ISO-8859-1"));
+  expect(await fetchPageHtml("https://example.com/")).toEqual({ html: "<p>Café</p>" });
+  h.get.mockResolvedValueOnce(latin('<meta charset="windows-1252"><p>Café</p>', "text/html"));
+  expect((await fetchPageHtml("https://example.com/"))?.html).toContain("Café");
+  h.get.mockResolvedValueOnce(answer("<p>Café</p>", "text/html; charset=nonsense"));
+  expect((await fetchPageHtml("https://example.com/"))?.html).toContain("Café");
+  expect(h.get.mock.calls[0][0].stopAtHead).toBe(false);
+});
+
+it("tells a page that isn't there from no answer at all", async () => {
+  h.get.mockResolvedValueOnce(answer("", "text/html", { status: 404 }));
+  expect(await fetchPageHtml("https://example.com/")).toEqual({ html: "" });
+  h.get.mockResolvedValueOnce(answer("%PDF", "application/pdf"));
+  expect(await fetchPageHtml("https://example.com/a.pdf")).toEqual({ html: "" });
+  h.get.mockRejectedValueOnce(new Error("offline"));
+  expect(await fetchPageHtml("https://example.com/")).toBeNull();
 });

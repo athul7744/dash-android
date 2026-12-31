@@ -1,3 +1,4 @@
+import { saveArticle } from "@/lib/bookmarks/article";
 import { updateBookmark } from "@/lib/bookmarks/bookmarks";
 import { attachFile, deleteEntityAttachments } from "@/lib/storage/attachments";
 import { fetchPreviewImage } from "@/lib/storage/remote-image";
@@ -23,7 +24,7 @@ async function persistBookmarkImage(id: string, imageUrl: string): Promise<void>
 
 /**
  * Refetch a bookmark's page metadata from the proxy: persist the preview image
- * when found, and (when `setTitle`) fill in the title. Used both when a bookmark
+ * when found, and (when `setTitle`) fill in the title. The page's text is kept too. Used both when a bookmark
  * is first added and when the user hits "refresh". Best-effort throughout.
  */
 export async function refreshBookmarkMetadata(
@@ -31,6 +32,8 @@ export async function refreshBookmarkMetadata(
   url: string,
   opts: { setTitle?: boolean } = {},
 ): Promise<void> {
+  // Not waited for: the card is ready once it has its title and picture.
+  void saveArticle(id, url).catch(() => {});
   const meta = await fetchPageMetadata(url);
   if (!meta) return;
   if (opts.setTitle) {

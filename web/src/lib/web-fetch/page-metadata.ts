@@ -13,6 +13,9 @@ export const PAGE_TIMEOUT_MS = 5000;
 // mostly script — and those are common enough to matter: YouTube puts its og
 // tags 685 KB in, so at 512 KB a video link came back with nothing at all.
 export const PAGE_MAX_BYTES = 1024 * 1024;
+/** A whole page, for its text. Long ones with inline scripts and styles pass 1 MB. */
+export const ARTICLE_MAX_BYTES = 4 * 1024 * 1024;
+export const ARTICLE_TIMEOUT_MS = 15_000;
 export const IMAGE_MAX_BYTES = 5 * 1024 * 1024; // Previews and inline images, not large media.
 
 /** Fetches text. Null when the answer isn't a success; throws when there is none. */

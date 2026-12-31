@@ -3,13 +3,13 @@ package com.athul.dash
 /**
  * Maps an app address to its file in the static export.
  *
- * Notes, days, events and tags have one page each, `_`, which reads the real id
+ * Notes, days, events, tags and saved articles have one page each, `_`, which reads the real id
  * off the address (see `offline-shells.ts` in the web app). Next also fetches
  * `.txt` data for those pages, so those paths map the same way.
  */
 internal object RouteMapper {
 
-    private val SECTIONS = listOf("notes", "day", "events", "tags")
+    private val SECTIONS = listOf("notes", "day", "events", "tags", "read")
 
     fun map(path: String): String {
         val p = if (path.length > 1) path.removeSuffix("/") else path
