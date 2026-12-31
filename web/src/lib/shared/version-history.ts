@@ -14,6 +14,20 @@ export interface VersionNotes {
 
 export const VERSION_HISTORY: readonly VersionNotes[] = [
   {
+    version: "1.9",
+    date: "2026-12-31",
+    summary: "Read your bookmarks in Dash, sort them one by one, and put them in your notes.",
+    changes: [
+      { name: "Read in Dash", text: "A new bookmark keeps its page's text, to read with no connection. For one you have, choose Save offline in its menu, or save them all at once from the menu in Bookmarks. Videos and some sites have no text to keep." },
+      { name: "Search inside articles", text: "Search finds a bookmark by any word in its saved text." },
+      { name: "Sort one by one", text: "Clear a long list a card at a time: swipe right to keep, left to drop, or mark it read." },
+      { name: "Save as quote", text: "Select a line in an article to keep it. The quote links back to its bookmark." },
+      { name: "Bookmarks in notes", text: "Type /embed to add a link, or a bookmark you have. Press its picture to read it. An older link card can be made a bookmark from its menu." },
+      { name: "Back where you were", text: "Come back to your bookmarks, or to a note, and it is as you left it." },
+      { name: "Links that were refused", text: "Dash couldn't read sites whose names start with fc or fd, such as fcbarcelona.com. Now it can." },
+    ],
+  },
+  {
     version: "1.8",
     date: "2026-12-31",
     summary: "Pictures stay safe when you use Dash on more than one device, and a round of fixes.",

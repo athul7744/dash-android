@@ -49,7 +49,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 3. Raise `versionCode` and `versionName` in `android/app/build.gradle`, and add the version to `web/src/lib/shared/version-history.ts`, which Dash shows as What's new. A test fails without it.
 4. Build the web code as above, then run `./gradlew :app:assembleRelease`. The app is `app/build/outputs/apk/release/app-release.apk`. For Play, `:app:bundleRelease` makes the `.aab`.
-5. Tag the commit you built from `v` and the `versionName`, such as `v1.8`, and publish a GitHub release for it with the `.apk`. Installed copies of Dash look there for a newer version.
+5. Tag the commit you built from `v` and the `versionName`, such as `v1.9`, and publish a GitHub release for it with the `.apk`. Installed copies of Dash look there for a newer version.
 
 A release can't install over a debug build, as their keys differ. Make a backup in Dash first, then uninstall the debug build, which deletes its data.
 
