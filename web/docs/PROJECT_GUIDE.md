@@ -142,6 +142,7 @@ Start from these parts before writing new chrome. [The design reference](design/
 ### Route-level loading behavior
 
 - **No route draws a loading screen.** The pages ship inside the app, so the old screen stays the few hundredths of a second until the new one is ready. A loading screen between them would show for React's minimum of 300 ms, as a flash. Only `notes` and `tracker` have a `loading.tsx`, and it returns `null`, because their layouts hold the screen.
+- **The layouts of `notes`, `tracker` and `tags`** hold their screens with no `<Suspense>` around them. With one, a first visit shows its empty fallback, a blank screen, until the code arrives.
 - **A screen's first visit** shows its own skeleton, under the real header, while its queries run. The skeleton matches the layout that follows, and the screen waits for everything that decides its height.
 - **`src/components/AppBootSkeleton.tsx`** covers a cold start, while the local database opens. It picks a skeleton by pathname. A route without one, such as sign-in, gets `BrandLoader`.
 - **`src/components/ui/skeleton.tsx`** has `Skeleton`, a shimmer bone, and `SkeletonWave`, for a long list. `.skeleton-late` hides bones for the first 400 ms. Content then slides up a little (`.skeleton-settle-in`), without a fade.
