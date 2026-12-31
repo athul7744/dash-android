@@ -14,6 +14,21 @@ export interface VersionNotes {
 
 export const VERSION_HISTORY: readonly VersionNotes[] = [
   {
+    version: "1.8",
+    date: "2026-12-31",
+    summary: "Pictures stay safe when you use Dash on more than one device, and a round of fixes.",
+    changes: [
+      { name: "Pictures stay put", text: "A new picture could vanish if Dash was open on another device while it synced. Not any more, and one lost this way comes back from any device that still has it." },
+      { name: "Faster sync", text: "Changes, pictures and backups take less time and less data. A photo you pick as a banner is kept at a sensible size." },
+      { name: "No blank screen", text: "Notes, Tracker and Tags no longer go blank the first time you open them." },
+      { name: "Bookmarks count", text: "Search or pick a tag, and the heading shows how many match." },
+      { name: "Back from the Trash", text: "A finished task you restore stays finished." },
+      { name: "Undo keeps tags", text: "Bring back a highlight you removed, and its tags come with it." },
+      { name: "Note titles", text: "Letters with tails aren't cut off, and the dot stays beside the last word." },
+      { name: "Safer sign-in", text: "A sign-in link can't send you on to another site." },
+    ],
+  },
+  {
     version: "1.7",
     date: "2026-12-31",
     summary: "Folders for your notes, a password for the private ones, and a better import from Logseq.",
