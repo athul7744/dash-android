@@ -694,6 +694,8 @@ function ActivityCanvas({ framed, allDays, cellMap, highlightPins, onPinSelect, 
   }, [allDays, getCell, onDaySelect, scheduleHoverRedraw]);
 
   const selectedDateKey = selectedDay ? format(selectedDay, "yyyy-MM-dd") : null;
+  // Every other hour where two digits would touch the next two.
+  const hourStep = cellStride < 18 ? 2 : 1;
   /** What the pinned hours and days sit on, to hide the cells passing under them. */
   const surface = framed ? "bg-card" : "bg-background";
 
@@ -720,8 +722,8 @@ function ActivityCanvas({ framed, allDays, cellMap, highlightPins, onPinSelect, 
                     className={cn("sticky top-0 z-20 p-0 text-left font-medium text-muted-foreground tabular-nums", surface)}
                     style={{ width: cellStride, height: HEADER_HEIGHT }}
                   >
-                    {/* Out of the flow and sized to the column, so two digits never touch the next two. */}
-                    <span className="absolute top-1.5 left-0 text-center tracking-tight" style={{ width: cellSize, fontSize: Math.min(12, cellStride * 0.68) }}>{h}</span>
+                    {/* Out of the flow and centred on the column, which can be narrower than two digits. */}
+                    {h % hourStep === 0 ? <span className="absolute top-1.5 -translate-x-1/2" style={{ left: cellSize / 2 }}>{h}</span> : null}
                   </th>
                 ))}
               </tr>
@@ -741,7 +743,7 @@ function ActivityCanvas({ framed, allDays, cellMap, highlightPins, onPinSelect, 
                         isSelected && "font-bold text-foreground"
                       )}
                       // Never taller than its row, which would push the days off the cells beside them.
-                      style={{ left: frameInset, width: labelColWidth, fontSize: Math.min(12, cellStride - 1), ...(isFirstOfMonth && { top: HEADER_HEIGHT }) }}
+                      style={{ left: frameInset, width: labelColWidth, lineHeight: `${Math.min(12, cellStride)}px`, ...(isFirstOfMonth && { top: HEADER_HEIGHT }) }}
                     >
                       {isFirstOfMonth ? MONTH_NAMES[getMonth(day)] : day.getDate()}
                     </td>

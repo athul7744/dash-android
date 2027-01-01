@@ -343,7 +343,7 @@ export function TimeGrid({ days, data, colorMap, brush, onPaint, onStroke, ratin
     <div key={dayKeys[0]} ref={rootRef} onKeyDown={handleKeyDown} style={slideStyle} className={slide}>
       <div aria-hidden className="mb-1.5 ml-[138px] flex text-xs text-muted-foreground tabular-nums">
         {Array.from({ length: 24 }, (_, hour) => (
-          <span key={hour} className="min-w-0 flex-1 pl-[3px] max-lg:pl-px max-lg:text-[11px]">{hour}</span>
+          <span key={hour} className="min-w-0 flex-1 pl-[3px] max-lg:pl-px">{hour}</span>
         ))}
       </div>
       <div className="space-y-1">

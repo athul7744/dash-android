@@ -18,11 +18,19 @@ HTMLCanvasElement.prototype.getContext = (() => PEN) as unknown as typeof HTMLCa
 
 import { YearActivityGrid } from "@/components/tracker/YearActivityGrid";
 
-it("numbers every hour, and every day under its month", () => {
+const hoursAt = (width: number) => {
+  vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(width);
   const { container } = render(<YearActivityGrid year={2026} />);
-  const hours = [...container.querySelectorAll("thead th")].slice(1).map((th) => th.textContent);
-  expect(hours).toEqual(Array.from({ length: 24 }, (_, hour) => String(hour)));
+  return [...container.querySelectorAll("thead th")].slice(1).map((th) => th.textContent).filter(Boolean);
+};
 
+it("numbers every hour where two digits fit, and every other one where they would touch", () => {
+  expect(hoursAt(900)).toEqual(Array.from({ length: 24 }, (_, hour) => String(hour)));
+  expect(hoursAt(366)).toEqual(Array.from({ length: 12 }, (_, i) => String(i * 2)));
+});
+
+it("numbers every day under its month", () => {
+  const { container } = render(<YearActivityGrid year={2026} />);
   const days = [...container.querySelectorAll("tbody tr")].map((row) => row.firstElementChild!.textContent);
   expect(days).toHaveLength(365);
   expect(days.slice(0, 31)).toEqual(["Jan", ...Array.from({ length: 30 }, (_, i) => String(i + 2))]);
