@@ -35,6 +35,7 @@ vi.mock("@/components/capture/CaptureProvider", () => ({ useCapture: () => h.cap
 vi.mock("@/components/AppHeader", () => ({ AppHeader: () => null }));
 
 import GuidePage from "@/app/guide/page";
+import { GetStarted } from "@/components/dashboard/GetStarted";
 import { ToastProvider } from "@/components/toast/ToastProvider";
 import { Welcome } from "@/components/welcome/Welcome";
 import { clearRememberedQueries } from "@/hooks/use-cached-query";
@@ -150,6 +151,51 @@ describe("the welcome", () => {
     press("Add this set");
     await act(async () => press("Open Dash"));
     expect(screen.getByText("Couldn't add the starter set. Settings has it.")).toBeTruthy();
+  });
+});
+
+describe("the Get started list", () => {
+  it("shows only after the welcome", () => {
+    const { container } = render(<ToastProvider><GetStarted /></ToastProvider>);
+    expect(container.textContent).toBe("");
+  });
+
+  it("ticks what has been done, opens the rest where it is done, and hides for good", () => {
+    localStorage.setItem("first-run", "starting");
+    h.tried = { task: 1, hours: 0, mood: 1, note: 0, kept: 0, event: 0, tag: 0, link: 0 };
+    const { container } = render(<ToastProvider><GetStarted /></ToastProvider>);
+    expect(screen.getByText("2 of 9")).toBeTruthy();
+    expect(screen.getAllByRole("img", { name: "Done" })).toHaveLength(2);
+    expect(screen.getByRole("link", { name: /Write a note/ }).getAttribute("href")).toBe("/notes?new=1");
+    fireEvent.click(screen.getByRole("button", { name: /Keep a link/ }));
+    expect(h.capture).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole("button", { name: /daily backup/ }));
+    expect(screen.getByText("daily dialog")).toBeTruthy();
+    press("Hide this list");
+    expect(container.textContent).toBe("");
+    expect(stage()).toBe("done");
+  });
+
+  it("offers to remove the examples only while there are some", async () => {
+    localStorage.setItem("first-run", "starting");
+    const { unmount } = render(<ToastProvider><GetStarted /></ToastProvider>);
+    expect(screen.queryByRole("button", { name: "Remove the examples" })).toBeNull();
+    unmount();
+    clearRememberedQueries();
+    h.examples = 9;
+    render(<ToastProvider><GetStarted /></ToastProvider>);
+    press("Remove the examples");
+    fireEvent.click(await screen.findByRole("button", { name: "Remove it all" }));
+    expect(await screen.findByText("Starter set removed.")).toBeTruthy();
+    expect(h.removeSet).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks for no backup where the account keeps a copy, and says when all is done", () => {
+    localStorage.setItem("first-run", "starting");
+    Object.assign(h, { mode: "cloud", tried: { task: 1, hours: 1, mood: 1, note: 1, kept: 1, event: 1, tag: 1, link: 1 } });
+    render(<ToastProvider><GetStarted /></ToastProvider>);
+    expect(screen.getByText("8 of 8")).toBeTruthy();
+    expect(screen.getByRole("region", { name: "You know your way around" })).toBeTruthy();
   });
 });
 
