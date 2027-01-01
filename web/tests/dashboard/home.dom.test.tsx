@@ -35,6 +35,7 @@ import { AppBootSkeleton } from "@/components/AppBootSkeleton";
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.path = "/";
+  localStorage.setItem("first-run", "done");
 });
 
 describe("the dashboard page", () => {
@@ -82,6 +83,12 @@ describe("AppBootSkeleton", () => {
     mocks.path = path;
     render(<AppBootSkeleton />);
     expect(screen.getByText(text)).toBeTruthy();
+  });
+
+  it("does not draw the dashboard where the welcome may come next", () => {
+    localStorage.removeItem("first-run");
+    render(<AppBootSkeleton />);
+    expect(screen.queryByText("dash skeleton")).toBeNull();
   });
 
   it("does not flash the dashboard on a route with no shape of its own", () => {

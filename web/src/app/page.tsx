@@ -8,10 +8,19 @@ import { DashboardQuote } from "@/components/dashboard/DashboardQuote";
 import { DashFrame } from "@/components/dashboard/DashFrame";
 import { TodayTasks } from "@/components/dashboard/TodayTasks";
 import { TodayTracking } from "@/components/dashboard/TodayTracking";
+import { BrandLoader } from "@/components/skeletons/BrandLoader";
+import { Welcome } from "@/components/welcome/Welcome";
+import { useFirstRun } from "@/hooks/use-first-run";
 import { useEventMaterializer } from "@/hooks/use-events";
 import { useTodayHours } from "@/hooks/use-today-hours";
 
 export default function Home() {
+  const shown = useFirstRun();
+  if (shown === "asking") return <BrandLoader />;
+  return shown === "welcome" ? <Welcome /> : <Dashboard />;
+}
+
+function Dashboard() {
   const openSearch = useCommandPalette();
   const today = useTodayHours();
 
