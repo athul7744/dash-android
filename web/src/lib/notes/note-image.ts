@@ -12,6 +12,8 @@ export const NOT_IN_PICTURE = "not-in-picture";
 
 export class NoteTooLongError extends Error {}
 
+/** Room round the page, which meets its own edges on a screen. */
+const EDGE = 24;
 const MOST_SIDE = 16_000;
 const MOST_PIXELS = 40_000_000;
 
@@ -29,6 +31,8 @@ function copyOf(sheet: HTMLElement): HTMLElement {
     const text = document.createElement("div");
     text.className = field.className;
     text.style.whiteSpace = "pre-wrap";
+    // The title's lines are tight, and a field's box would cut the tail off a "g".
+    text.style.overflow = "visible";
     text.textContent = fields[i].value || fields[i].placeholder;
     field.replaceWith(text);
   });
@@ -41,7 +45,7 @@ function copyOf(sheet: HTMLElement): HTMLElement {
   copy.querySelectorAll("[contenteditable]").forEach((part) => part.removeAttribute("contenteditable"));
   copy.setAttribute("aria-hidden", "true");
   copy.inert = true;
-  copy.style.cssText = `position:fixed;top:0;left:-10000px;width:${sheet.offsetWidth}px;padding:20px 0 28px;background:${getComputedStyle(document.body).backgroundColor}`;
+  copy.style.cssText = `position:fixed;top:0;left:-10000px;box-sizing:border-box;width:${sheet.offsetWidth + EDGE * 2}px;padding:${EDGE}px;background:${getComputedStyle(document.body).backgroundColor}`;
   // The copy would start its entrance again, from nothing: a blank picture.
   for (const part of [copy, ...copy.querySelectorAll<HTMLElement>("*")]) {
     part.style.animation = "none";
