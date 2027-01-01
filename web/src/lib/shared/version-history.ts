@@ -14,6 +14,19 @@ export interface VersionNotes {
 
 export const VERSION_HISTORY: readonly VersionNotes[] = [
   {
+    version: "2.1",
+    date: "2027-01-02",
+    summary: "A tour for anyone new, a guide to every part of Dash, and shorter Settings.",
+    changes: [
+      { name: "How Dash works", text: "A guide to what each app is for and how to put things in it. It's in the menu, and opens at the app you are in." },
+      { name: "A first tour", text: "The first time Dash opens, it shows you around and offers a starter set. Then a list on the dashboard has one thing to try in each app." },
+      { name: "Examples to try", text: "Add an example to each app, with a note that shows most of what a note can do. Settings, under Data, adds them, and removes them all at once." },
+      { name: "Shorter Settings", text: "Settings is now a short menu, with a page for each part." },
+      { name: "A new look for titles", text: "Titles are in Bricolage Grotesque, unless you have picked a font. Settings, under Appearance, has the others." },
+      { name: "Cards in order", text: "On a wide screen, bookmarks, quotes and events read from left to right." },
+    ],
+  },
+  {
     version: "2.0",
     date: "2027-01-01",
     summary: "Reminders for your tasks, a better Events, and bookmarks in the order you like.",
