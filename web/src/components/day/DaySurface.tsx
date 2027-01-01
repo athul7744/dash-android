@@ -211,7 +211,7 @@ export function DaySurface() {
 
   return (
     <>
-      <AppHeader app={dayApp} />
+      <AppHeader app={dayApp} back="/" />
 
       <ViewTransition
         // The Android build has one page for every day, so nothing else tells them apart.
