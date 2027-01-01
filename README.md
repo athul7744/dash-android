@@ -64,7 +64,7 @@ Nested blocks, markdown shortcuts, slash commands, tables, code, math, images an
 
 ### Quotes, bookmarks and events
 
-Keep lines worth remembering and links to read later; one of each comes back every day. Read a saved page in Dash, even offline, and sort unread links one at a time. An event keeps the history of something that repeats, works out when it is next due, and can add a task for it. Skip a round you don't need.
+Keep lines worth remembering and links to read later; one of each comes back every day. Read a saved page in Dash, even offline, and sort unread links one at a time. An event keeps the history of something that repeats, works out when it is next due, and can add a task for it. Skip a round you don't need, and keep a cost or a distance with each entry.
 
 <p align="center">
   <img src="web/docs/screenshots/quotes-phone.webp" width="30%" alt="The quote of the day above the whole collection">
