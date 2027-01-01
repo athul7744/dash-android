@@ -14,6 +14,22 @@ export interface VersionNotes {
 
 export const VERSION_HISTORY: readonly VersionNotes[] = [
   {
+    version: "2.0",
+    date: "2027-01-01",
+    summary: "Reminders for your tasks, a better Events, and bookmarks in the order you like.",
+    changes: [
+      { name: "Remind me at a time", text: "Give a task a time under its due date, and your phone tells you then. Tap Done, or In 1 hour to hear about it later." },
+      { name: "Upcoming events", text: "See what is due next, soonest first, with anything late at the top." },
+      { name: "Skip this time", text: "Pass over one round of an event, with nothing logged. The next one comes as usual." },
+      { name: "Costs and distances", text: "Set what an event is measured in, such as ₹ or km, and each entry can hold an amount. Its page shows the last 12 months, the average and the total." },
+      { name: "Late means late", text: "An event whose task is still open says how many days late it is. Events you log only now and then are no longer called overdue by mistake." },
+      { name: "Sort your bookmarks", text: "Order them by date added, name, read or unread, or starred, either way round." },
+      { name: "Bookmark dates", text: "Each bookmark shows the day you added it, and a small mark when it is saved offline." },
+      { name: "One way back", text: "The back arrow works the same on every screen. In the graph, it closes an open group first." },
+      { name: "Small fixes", text: "Notes open without waiting for their icons, a note shared as a picture has a margin, and the hours in the year view no longer touch." },
+    ],
+  },
+  {
     version: "1.9",
     date: "2026-12-31",
     summary: "Read your bookmarks in Dash, sort them one by one, and put them in your notes.",
