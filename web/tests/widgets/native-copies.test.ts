@@ -42,19 +42,20 @@ it("picks the quotes the native widget is tested against", () => {
 
 /**
  * EventLogicTest.kt reads the same file. Each line: today, schedule, lead days, the
- * last day made, the last day logged, then the day due and its task's id.
+ * last day made, the last day logged, then the day due and its task's id, and in some the
+ * day skipped through.
  */
 it("finds the event tasks the native side is tested against", () => {
   const day = (key: string) => { const [y, m, d] = key.split("-").map(Number); return new Date(y, m - 1, d, 15); };
   const lines = readFileSync("tests/widgets/due-events.csv", "utf8").trim().split(/\r?\n/);
   expect(lines.length).toBeGreaterThan(100);
   for (const line of lines) {
-    const [today, freq, a, b, daysBefore, lastKey, last, ...wanted] = line.split(",");
+    const [today, freq, a, b, daysBefore, lastKey, last, key, id, skipped] = line.split(",");
     const schedule = {
       once: { freq, date: a }, weekly: { freq, weekday: +a }, monthly: { freq, day: +a }, yearly: { freq, month: +a, day: +b }, interval: { freq, days: +a },
     }[freq] as EventSchedule;
-    const due = dueOccurrence({ schedule, daysBefore: +daysBefore, lastMaterializedKey: lastKey || null, lastOccurrence: last ? day(last) : null }, day(today));
-    expect([line, due?.key ?? "", due ? uuidv5(`event-1:${due.key}`, SYSTEM_PAGE_NAMESPACE) : ""]).toEqual([line, ...wanted]);
+    const due = dueOccurrence({ schedule, daysBefore: +daysBefore, lastMaterializedKey: lastKey || null, lastOccurrence: last ? day(last) : null, skippedThrough: skipped || null }, day(today));
+    expect([line, due?.key ?? "", due ? uuidv5(`event-1:${due.key}`, SYSTEM_PAGE_NAMESPACE) : ""]).toEqual([line, key, id]);
   }
 });
 

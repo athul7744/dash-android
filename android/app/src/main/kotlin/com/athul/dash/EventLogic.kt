@@ -34,9 +34,10 @@ internal object EventLogic {
         return UUID(high, low).toString()
     }
 
-    /** The day whose task is due to be made, or null. */
-    fun due(schedule: Schedule, daysBefore: Int, lastKey: String?, today: Long, last: Long?): Long? {
-        val day = next(schedule, today, last) ?: return null
+    /** The day whose task is due to be made, or null. Rounds up to `skipped` were passed over. */
+    fun due(schedule: Schedule, daysBefore: Int, lastKey: String?, today: Long, last: Long?, skipped: Long? = null): Long? {
+        var day = next(schedule, today, last) ?: return null
+        if (skipped != null && day <= skipped) day = next(schedule, skipped + 1, skipped) ?: return null
         return if (key(day) != lastKey && today >= day - daysBefore) day else null
     }
 

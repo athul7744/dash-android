@@ -16,7 +16,7 @@ class EventLogicTest {
             val (today, freq, a, b, daysBefore) = line.split(",")
             val (lastKey, last, key, id) = line.split(",").drop(5)
             val schedule = EventLogic.Schedule(freq, a.toIntOrNull() ?: 0, b.toIntOrNull() ?: 0, EventLogic.day(a))
-            val due = EventLogic.due(schedule, daysBefore.toInt(), lastKey.ifEmpty { null }, EventLogic.day(today)!!, EventLogic.day(last))
+            val due = EventLogic.due(schedule, daysBefore.toInt(), lastKey.ifEmpty { null }, EventLogic.day(today)!!, EventLogic.day(last), EventLogic.day(line.split(",").getOrNull(9)))
             assertEquals(line, key, due?.let(EventLogic::key) ?: "")
             if (due != null) assertEquals(line, id, EventLogic.taskId("event-1", key))
         }

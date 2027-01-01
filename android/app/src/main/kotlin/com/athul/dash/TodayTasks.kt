@@ -40,6 +40,7 @@ internal object TodayTasks {
         if (title.isEmpty() || schedule == null || content.opt("active") == false) return emptyList()
         val daysBefore = (content.opt("daysBefore") as? Number)?.toInt()?.takeIf { it >= 0 } ?: 3
         val lastTask = content.text("lastTaskId")
+        val skipped = EventLogic.day(content.text("skippedThrough"))
         var lastKey: String? = content.text("lastMaterializedKey").ifEmpty { null }
         var last: Long? = null
         if (schedule.freq == "interval") {
@@ -58,7 +59,7 @@ internal object TodayTasks {
         val tasks = mutableListOf<Task>()
         // Goes on past those ticked here already, as Dash will once it has saved them.
         while (true) {
-            val day = EventLogic.due(schedule, daysBefore, lastKey, today, last) ?: return tasks
+            val day = EventLogic.due(schedule, daysBefore, lastKey, today, last, skipped) ?: return tasks
             if (day > today) return tasks
             val key = EventLogic.key(day)
             val taskId = EventLogic.taskId(id, key)
