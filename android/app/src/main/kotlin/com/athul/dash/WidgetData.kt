@@ -43,6 +43,13 @@ internal class WidgetData private constructor(val db: SQLiteDatabase) : Closeabl
         return read(sql, end, start) { Task(it.getString(0), WidgetLogic.stripRefs(it.getString(1)), it.getLong(2), it.getString(3) == "completed") }
     }
 
+    /** Open tasks with a time of their own. `dueTime` in `lib/tasks/tasks.ts` says how one is marked. */
+    fun timed(): List<ReminderLogic.Timed> {
+        val sql = "SELECT id, title, CAST(strftime('%s', due_date) AS INTEGER) FROM tasks" +
+            " WHERE parent_id IS NULL AND state = 'pending' AND strftime('%f', due_date) = '01.000'"
+        return read(sql) { ReminderLogic.Timed(it.getString(0), WidgetLogic.stripRefs(it.getString(1)), it.getLong(2) * 1000) }
+    }
+
     /** What each hour of the day holds. The tracker stores local clock time as if it were UTC. */
     fun hours(dateKey: String): Array<String?> {
         val hours = arrayOfNulls<String>(24)

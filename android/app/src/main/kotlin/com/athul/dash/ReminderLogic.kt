@@ -28,6 +28,15 @@ internal object ReminderLogic {
     fun next(now: Calendar, times: List<Int>): Long =
         (0..1).flatMap { day -> times.map { at(now, day, it) } }.filter { it > now.timeInMillis }.min()
 
+    /** An open task with a time of its own, and when that is, in ms. */
+    data class Timed(val id: String, val title: String, val due: Long)
+
+    /** When a task is to ring: its time, or later if it was put off since that time was set. Both are `until/due`, as `Reminders` keeps them. */
+    fun ringsAt(task: Timed, putOff: Map<String, String>): Long {
+        val (until, due) = putOff[task.id]?.split("/")?.mapNotNull { it.toLongOrNull() }?.takeIf { it.size == 2 } ?: return task.due
+        return if (due == task.due) until else task.due
+    }
+
     /** A quote in full, with who said it on a line of its own. */
     fun quoteText(text: String, author: String): String = if (author.isBlank()) text else "$text\n\u2014 $author"
 

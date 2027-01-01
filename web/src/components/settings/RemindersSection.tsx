@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { AlarmClock, BellOff, ListTodo, Quote, Timer } from "lucide-react";
 
 import { useToast } from "@/components/toast/ToastProvider";
 import { Switch } from "@/components/ui/switch";
+import { useReminderState } from "@/hooks/use-reminder-state";
 import { logger } from "@/lib/shared/logger";
-import { Reminders, type ReminderSettings, type ReminderState } from "@/lib/shared/reminders";
+import { Reminders, type ReminderSettings } from "@/lib/shared/reminders";
 
 import { ROW, RowAction, Rows, RowText, SettingsSection } from "./rows";
 
@@ -25,24 +26,9 @@ function TimeField({ label, value, onChange }: { label: string; value: string; o
 
 /** Android only: the reminders the phone makes, and what Android must allow for them. */
 export function RemindersSection() {
-  const [state, setState] = useState<ReminderState | null>(null);
+  const [state, setState] = useReminderState();
   const [refused, setRefused] = useState(false);
   const { toast } = useToast();
-
-  // Android's own settings pages change this too, so read it again on return.
-  useEffect(() => {
-    let active = true;
-    const read = () => {
-      if (document.visibilityState !== "visible") return;
-      Reminders.get().then((now) => active && setState(now)).catch((error) => logger.error("Reading reminders failed:", error));
-    };
-    read();
-    document.addEventListener("visibilitychange", read);
-    return () => {
-      active = false;
-      document.removeEventListener("visibilitychange", read);
-    };
-  }, []);
 
   const change = async (next: Partial<ReminderSettings>) => {
     try {

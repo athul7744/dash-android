@@ -8,14 +8,15 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.text.format.DateUtils
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import java.util.Calendar
 
 /**
- * The reminders Dash has, made on the phone: tasks due today, a nudge when
- * nothing is logged, and the quote of the day. They read the database as the widgets do, so
+ * The reminders Dash has, made on the phone: a task at the time it was given, tasks due
+ * today, a nudge when nothing is logged, and the quote of the day. They read the database as the widgets do, so
  * they need no server and work while Dash is closed.
  */
 internal object Reminders {
@@ -27,6 +28,12 @@ internal object Reminders {
         TIME(2, "time", R.string.reminder_time_channel),
         QUOTE(3, "quote", R.string.reminder_quote_channel),
     }
+
+    /** Tasks with a time of their own. Each has a notification to itself, tagged with its id. */
+    private const val TIMED_ID = 4
+    private const val TIMED_CHANNEL = "timed"
+    private const val PUT_OFF = "later-"
+    private const val PUT_OFF_MS = 3_600_000L
 
     /** A reminder the phone slept or was off through still shows if it is at most this late. */
     private const val LATE_MS = 2 * 3_600_000L
@@ -84,7 +91,7 @@ internal object Reminders {
                 }
             }
             following
-        }.minOrNull()
+        }.plus(listOfNotNull(planTimed(context, now.timeInMillis))).minOrNull()
         val alarm = DashReceiver.alarm(context, DashReceiver.REMIND)
         if (next == null) context.getSystemService(AlarmManager::class.java).cancel(alarm)
         else Live.setAlarm(context, AlarmManager.RTC_WAKEUP, next, alarm)
@@ -94,6 +101,69 @@ internal object Reminders {
     fun update(context: Context) {
         val shown = context.getSystemService(NotificationManager::class.java).activeNotifications.map { it.id }
         for (kind in Kind.entries) if (kind.id in shown) show(context, kind, Calendar.getInstance())
+        if (TIMED_ID in shown) updateTimed(context)
+    }
+
+    /** Tasks with a time that are still to do, and when each is to ring. A tick that Dash has still to save counts as done. */
+    private fun timed(context: Context): Map<ReminderLogic.Timed, Long> {
+        val ticks = WidgetActions.ticks(context)
+        val putOff = prefs(context).all.filterKeys { it.startsWith(PUT_OFF) }.map { (key, value) -> key.removePrefix(PUT_OFF) to value.toString() }.toMap()
+        val open = WidgetData.open(context)?.use { it.timed() }.orEmpty().filter { ticks[it.id] != true }
+        val edit = prefs(context).edit()
+        for (id in putOff.keys - open.map { it.id }.toSet()) edit.remove(PUT_OFF + id)
+        edit.apply()
+        return open.associateWith { ReminderLogic.ringsAt(it, putOff) }
+    }
+
+    /** Shows each task whose time came since the last look, and gives the next time. */
+    private fun planTimed(context: Context, now: Long): Long? {
+        val tasks = timed(context)
+        val since = maxOf(prefs(context).getLong("timedUntil", now), now - LATE_MS)
+        prefs(context).edit().putLong("timedUntil", now).commit()
+        for ((task, at) in tasks) if (at > since && at <= now) try {
+            showTimed(context, task)
+        } catch (e: Exception) {
+            Log.e("DashReminders", "Could not show a task", e)
+        }
+        return tasks.values.filter { it > now }.minOrNull()
+    }
+
+    private fun updateTimed(context: Context) {
+        val now = System.currentTimeMillis()
+        val due = timed(context).filterValues { it <= now }.keys.associateBy { it.id }
+        for (shown in context.getSystemService(NotificationManager::class.java).activeNotifications.filter { it.id == TIMED_ID }) {
+            val task = due[shown.tag]
+            if (task == null) NotificationManagerCompat.from(context).cancel(shown.tag, TIMED_ID) else showTimed(context, task)
+        }
+    }
+
+    /** Takes a task's reminder away for an hour. Its own time stays. */
+    fun putOff(context: Context, id: String) {
+        val due = timed(context).keys.find { it.id == id }?.due
+        if (due != null) prefs(context).edit().putString(PUT_OFF + id, "${System.currentTimeMillis() + PUT_OFF_MS}/$due").commit()
+        NotificationManagerCompat.from(context).cancel(id, TIMED_ID)
+        plan(context)
+    }
+
+    private fun showTimed(context: Context, task: ReminderLogic.Timed) {
+        val manager = NotificationManagerCompat.from(context)
+        if (!manager.areNotificationsEnabled()) return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            manager.createNotificationChannel(NotificationChannel(TIMED_CHANNEL, context.getString(R.string.reminder_timed_channel), NotificationManager.IMPORTANCE_HIGH))
+        }
+        fun button(action: String) = DashReceiver.send(context, Intent(action).setData(Uri.fromParts("task", task.id, null)))
+        val time = DateUtils.formatDateTime(context, task.due, DateUtils.FORMAT_SHOW_TIME)
+        manager.notify(
+            task.id, TIMED_ID,
+            builder(context, TIMED_CHANNEL, "/tasks")
+                .setContentTitle(task.title.ifEmpty { context.getString(R.string.task_untitled) })
+                .setContentText(context.getString(R.string.reminder_timed_text, time))
+                .setCategory(NotificationCompat.CATEGORY_REMINDER)
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .addAction(0, context.getString(R.string.reminder_done), button(DashReceiver.DONE))
+                .addAction(0, context.getString(R.string.reminder_later), button(DashReceiver.LATER))
+                .build(),
+        )
     }
 
     private fun show(context: Context, kind: Kind, now: Calendar) {
@@ -113,8 +183,8 @@ internal object Reminders {
         manager.notify(kind.id, notification)
     }
 
-    private fun builder(context: Context, kind: Kind, route: String) =
-        NotificationCompat.Builder(context, kind.channel)
+    private fun builder(context: Context, channel: String, route: String) =
+        NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.drawable.ic_notification)
             .setColor(context.getColor(R.color.ic_launcher_background))
             .setContentIntent(DashWidget.open(context, route))
@@ -134,7 +204,7 @@ internal object Reminders {
             else -> context.getString(R.string.reminder_both, due, overdue)
         }
         val names = open.map { it.title.ifEmpty { context.getString(R.string.task_untitled) } }
-        val builder = builder(context, Kind.TASKS, "/tasks").setContentTitle(title).setContentText(names.joinToString(", "))
+        val builder = builder(context, Kind.TASKS.channel, "/tasks").setContentTitle(title).setContentText(names.joinToString(", "))
         if (open.size == 1) {
             val done = Intent(DashReceiver.DONE).setData(Uri.fromParts("task", open[0].id, null)).putExtra(DashReceiver.FROM, open[0].from)
             builder.addAction(0, context.getString(R.string.reminder_done), DashReceiver.send(context, done))
@@ -149,7 +219,7 @@ internal object Reminders {
     private fun time(context: Context, data: WidgetData, now: Calendar): Notification? {
         val (from, before) = ReminderLogic.askedSpan(now)
         if (data.hasLog(from, before)) return null
-        return builder(context, Kind.TIME, "/tracker")
+        return builder(context, Kind.TIME.channel, "/tracker")
             .setContentTitle(context.getString(R.string.reminder_time_title))
             .setContentText(context.getString(R.string.reminder_time_text))
             .setTimeoutAfter(ReminderLogic.EVERY * 60_000L)
@@ -159,7 +229,7 @@ internal object Reminders {
     /** The quote the widget and the dashboard show, until the day is over. */
     private fun quote(context: Context, data: WidgetData, now: Calendar): Notification? {
         val quote = WidgetLogic.quoteOfTheDay(data.quotes(), WidgetLogic.dayNumber(now)) ?: return null
-        val builder = builder(context, Kind.QUOTE, "/quotes")
+        val builder = builder(context, Kind.QUOTE.channel, "/quotes")
             .setContentTitle(context.getString(R.string.reminder_quote_channel))
             .setContentText(quote.text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(ReminderLogic.quoteText(quote.text, quote.author)))

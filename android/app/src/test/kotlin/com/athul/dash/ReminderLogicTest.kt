@@ -22,6 +22,15 @@ class ReminderLogicTest {
     }
 
     @Test
+    fun ringsATaskLaterIfPutOffUnlessItsTimeChanged() {
+        val task = ReminderLogic.Timed("t", "Call", 1000)
+        assertEquals(1000, ReminderLogic.ringsAt(task, emptyMap()))
+        assertEquals(5000, ReminderLogic.ringsAt(task, mapOf("t" to "5000/1000")))
+        assertEquals(1000, ReminderLogic.ringsAt(task, mapOf("t" to "5000/900")))
+        assertEquals(1000, ReminderLogic.ringsAt(task, mapOf("t" to "odd")))
+    }
+
+    @Test
     fun asksEveryTwoHoursAlsoPastMidnight() {
         assertEquals(listOf(600, 720, 840), ReminderLogic.askTimes(600, 899))
         assertEquals(listOf(22 * 60, 0, 120), ReminderLogic.askTimes(22 * 60, 120))

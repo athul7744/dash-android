@@ -51,7 +51,11 @@ internal object Live {
         run(null) {
             waiting.remove(kind)
             when (kind) {
-                "tasks" -> TaskWidget().refresh(context)
+                "tasks" -> {
+                    TaskWidget().refresh(context)
+                    // A task may have a new time to ring at.
+                    Reminders.plan(context)
+                }
                 "tracker" -> {
                     RingWidget().refresh(context)
                     MoodWidget().refresh(context)
@@ -91,7 +95,7 @@ internal object Live {
         Build.VERSION.SDK_INT < Build.VERSION_CODES.S || context.getSystemService(AlarmManager::class.java).canScheduleExactAlarms()
 }
 
-/** Dash's alarms, the Done button, and what Android tells: a restart, an update, a changed clock. */
+/** Dash's alarms, the buttons on reminders, and what Android tells: a restart, an update, a changed clock. */
 class DashReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
@@ -100,6 +104,7 @@ class DashReceiver : BroadcastReceiver() {
         Live.run(goAsync()) {
             when (action) {
                 REMIND -> Reminders.plan(context)
+                LATER -> if (task != null) Reminders.putOff(context, task)
                 DONE -> if (task != null) {
                     WidgetActions.tick(context, task, true, intent.getStringExtra(FROM))
                     Reminders.update(context)
@@ -118,6 +123,8 @@ class DashReceiver : BroadcastReceiver() {
         const val TICK = "com.athul.dash.TICK"
         const val REMIND = "com.athul.dash.REMIND"
         const val DONE = "com.athul.dash.DONE"
+        /** A task's reminder again in an hour. */
+        const val LATER = "com.athul.dash.LATER"
         /** Extra on Done: the event a task comes from, as in `Task.from`. */
         const val FROM = "from"
 

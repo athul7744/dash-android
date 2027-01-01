@@ -603,6 +603,7 @@ Components:
   - Subtask progress is a bar in segments with "N of M". Finished subtasks fold behind a toggle; a trashed card shows them all.
   - A draft is saved through `createTask()` (`src/lib/tasks/create-task.ts`), the path capture, `/share` and events also use. If that fails, the draft and its text stay on screen with the error.
   - An unfinished draft's text is kept on the device and comes back if Dash was closed mid-way (`src/lib/shared/draft.ts`).
+- **A due date can hold a time** (`dueTime`, `withDueTime` in `src/lib/tasks/due-time.ts`), set in `DueTimeRow` under the calendar. It is in the same `due_date` column, marked by one second past the minute, so it needs no column of its own, and a plain day or the moment a task was made never reads as one. The Android app [reminds at it](#reminders).
 - `src/components/tasks/TaskMetadataEditor.tsx`: the due-date picker and due badge, used by the task card and the capture form. Both hide its tag picker (`showTags={false}`) and place tags themselves.
 
 **Completing a task** goes through `trackTaskCompletion` (`src/lib/tasks/undo-state.ts`), from the circle or a swipe to the right on a phone (`useSwipeAction`). Outside the Tasks page use `useCompleteTask` (`src/hooks/use-complete-task.ts`), which also completes the subtasks and shows the toast.
@@ -1014,10 +1015,11 @@ A static export (`bun run build:android`, `NEXT_PUBLIC_BUILD_TARGET=android`) in
 
 **What's new** (`src/lib/shared/version-history.ts`, `VersionHistoryDialog`; Settings → Updates): what each version brought, kept in the app so it reads offline. Every release adds its own entry, written for the person using it; a test fails when the `versionName` being built has none. Versions newer than the installed one are left out.
 
-**Reminders** (`Reminders.kt`; `src/lib/shared/reminders.ts`; `RemindersSection.tsx`): the web app's two notifications, and the quote of the day, made on the phone with no push server.
+<a id="reminders"></a>**Reminders** (`Reminders.kt`; `src/lib/shared/reminders.ts`; `RemindersSection.tsx`): the web app's two notifications, the quote of the day, and tasks with a time, made on the phone with no push server.
 
 - Settings live in the phone's own preferences, since they are needed while Dash is closed
-- One alarm covers them all. Each start of Dash, restart, update or clock change calls `Reminders.plan()`, which also shows one that is up to 2 hours late
+- A task with a time rings then, each in a notification of its own with Done and In 1 hour. There is no setting for it: `DueTimeRow` asks Android for notifications when a time is set. `timedUntil` is when the last look was, so one that came due since then shows, and none shows twice. Putting one off is kept on the phone and leaves the task's time alone
+- One alarm covers them all. Each start of Dash, restart, update, clock change or change to a task calls `Reminders.plan()`, which also shows one that is up to 2 hours late
 - A reminder on screen follows the data: it changes as tasks are ticked, and goes when none are left or an hour is logged. The quote goes at midnight, and is the one `quoteOfTheDay` gives the widget; with no quotes saved, none shows
 - Android 14 and later hold back alarms at a set minute until the user allows them, so Settings offers that while a reminder is on
 - An event's task exists only once `materializeDueEvents()` has run. Until then `TodayTasks.kt` works it out from the event, with the id the web code will give it, for the reminder and the tasks widget. A tick on one carries its event and day, and `materializeOccurrence()` makes the task first
