@@ -31,7 +31,7 @@ export function StorageSection() {
   }, []);
 
   return (
-    <SettingsSection title="Storage">
+    <SettingsSection>
       <Rows>
         {mode === "offline" ? (
           <>

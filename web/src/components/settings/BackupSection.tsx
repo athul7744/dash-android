@@ -22,6 +22,12 @@ function dailyHint(daily: DailyBackup | null): string {
   return daily.savedAt ? `On ${daily.place}. Last saved ${formatWhen(daily.savedAt)}.` : `On ${daily.place}. Nothing saved yet.`;
 }
 
+/** How the daily backup stands, in the Settings menu. */
+export const useBackupHint = () => {
+  const daily = useDaily();
+  return daily ? `Daily. ${dailyHint(daily)}` : "Daily backup is off.";
+};
+
 /** Android only: copies of everything, made by hand or once a day, and the way back. */
 export function BackupSection() {
   const mode = useStorageMode();
@@ -34,7 +40,7 @@ export function BackupSection() {
   };
 
   return (
-    <SettingsSection title="Backup">
+    <SettingsSection>
       <Rows>
         <RowAction icon={HardDriveUpload} label="Back up now" hint={backedUp ? `Last one ${formatWhen(backedUp)}.` : "To this phone, Drive or another place."} onClick={() => setOpen("now")} />
         <RowAction icon={CalendarSync} label="Daily backup" hint={dailyHint(daily)} onClick={() => setOpen("daily")} />

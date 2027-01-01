@@ -119,7 +119,7 @@ The phone makes them itself, so they need no server and work while Dash is close
 
 ### New versions
 
-Dash asks GitHub once a day if a newer version is out, and shows a link when there is. **Settings → Updates** turns this off.
+Dash asks GitHub once a day if a newer version is out, and shows a link when there is. **Settings → About** turns this off.
 
 ## How It Works
 

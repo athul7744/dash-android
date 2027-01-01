@@ -93,9 +93,10 @@ As the desktop header narrows, it gives up words before buttons. Give a header a
 | Below `md` | The current app's name |
 
 - `src/components/SyncIndicator.tsx`: PowerSync's state as a dot and a word. A retry after a failure still reads Offline. `compact` fits a header, `dotOnly` an open note's phone bar. Its popover also shows the search index's state.
-- `src/components/SettingsDialog.tsx`: one dialog, with groups for Appearance, Display font, Notifications, Motion, Data, Logs and Account.
-  - The Android app has Reminders in place of Notifications, Updates in place of Account, and also Storage and Backup (`src/components/settings/*`).
-  - Data lists changes the server refused, when there are any (see [PowerSync](#powersync)).
+- `src/components/SettingsDialog.tsx`: one dialog with a short menu and a page for each part of it: Appearance (theme, font, motion), Notifications, Data, About (updates, logs) and Account. Each page is a component in `src/components/settings/`.
+  - The menu also shows how things stand (sync, the daily backup) and links to the Trash and the guide. Back and Escape return from a page to the menu. A new setting goes on a page, never in the menu.
+  - The Android app has Reminders in place of Notifications, no Account, and also Storage and Backup.
+  - Changes the server refused come first in the menu, when there are any (see [PowerSync](#powersync)).
   - Logs (`src/components/settings/LogsSection.tsx`) keeps the newest 200 `logger` entries in memory while its switch is on. `keep-logs` in `localStorage` holds the choice; `NEXT_PUBLIC_ENABLE_LOG_VIEW` sets the default.
   - Reset asks first, wipes the local database and search index, and syncs again. Local-only rows, such as refused changes, are lost.
 - `src/components/toast/ToastProvider.tsx`: `toast({ message, kind, actionLabel, onAction, duration })`.
@@ -1021,7 +1022,7 @@ A static export (`bun run build:android`, `NEXT_PUBLIC_BUILD_TARGET=android`) in
 
 **New versions** (`src/lib/shared/releases.ts`; `ReleaseWatcher`, `UpdatesSection`): no store updates the app, so once a day, when Dash comes on screen, it asks GitHub for the latest release and offers its page if that is newer than the installed `versionName`. A failed try doesn't count. Settings → Updates can turn this off or check at once. A release's tag must be `v` and the `versionName`.
 
-**What's new** (`src/lib/shared/version-history.ts`, `VersionHistoryDialog`; Settings → Updates): what each version brought, kept in the app so it reads offline. Every release adds its own entry, written for the person using it; a test fails when the `versionName` being built has none. Versions newer than the installed one are left out.
+**What's new** (`src/lib/shared/version-history.ts`, `VersionHistoryDialog`; Settings → About): what each version brought, kept in the app so it reads offline. Every release adds its own entry, written for the person using it; a test fails when the `versionName` being built has none. Versions newer than the installed one are left out.
 
 <a id="reminders"></a>**Reminders** (`Reminders.kt`; `src/lib/shared/reminders.ts`; `RemindersSection.tsx`): the web app's two notifications, the quote of the day, and tasks with a time, made on the phone with no push server.
 
@@ -1220,7 +1221,7 @@ Tracker numbers also use `tabular-nums`.
 
 **Uploads the server refuses**
 
-- A refused change goes to the local-only table `rejected_uploads`, and the rest upload. Settings → Data lists it, to try again or discard (`src/lib/powersync/rejected-uploads.ts`).
+- A refused change goes to the local-only table `rejected_uploads`, and the rest upload. Settings lists it, to try again or discard (`src/lib/powersync/rejected-uploads.ts`).
 - `encryption_keys` and `encrypted_items` are never set aside. Uploading stops instead, because the deletes behind them remove the plain text they replace.
 
 **Tables that never sync:** `rejected_uploads` and `device_state`, which holds what this device remembers for itself. Reset clears both.
@@ -1243,7 +1244,7 @@ Tracker numbers also use `tabular-nums`.
 | Tags | `src/components/tags/*`, `src/lib/tags/*` |
 | The hour grid | `TimeGrid.tsx`, `use-hour-painting.ts`, `use-time-grid.ts` |
 | Start-up, sync | `powersync-provider.tsx`, `src/lib/powersync/db.ts`, `SupabaseConnector.ts` |
-| A change that never arrives | `rejected-uploads.ts`, Settings → Data |
+| A change that never arrives | `rejected-uploads.ts`, first in Settings |
 | Links, backlinks, graph | `src/lib/links/*`, `src/components/links/*`, `RefMenuLayer.tsx`, `use-note-graph.ts` |
 | Search, ⌘K | `src/lib/search/*`, `src/components/command/CommandPaletteProvider.tsx` |
 | Folders | `src/lib/notes/folders.ts`, `folder-tree.ts`, `src/components/notes/folders/*` |

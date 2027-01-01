@@ -48,7 +48,7 @@ export function RemindersSection() {
   const on = Boolean(state?.tasks || state?.time || state?.quote);
 
   return (
-    <SettingsSection title="Reminders">
+    <SettingsSection>
       <Rows>
         <div className={ROW}>
           <RowText icon={ListTodo} label="Tasks due today" hint="Once a day, with anything overdue." />

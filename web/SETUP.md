@@ -524,7 +524,7 @@ Development notes:
 
 - `bun run dev` and `bun run build` use Webpack, not Turbopack.
 - `/share` is where the phone's share list sends links and text, to save as a bookmark, task, note or quote. The dashboard's Capture button and ⌘/Ctrl+I open the same form in the app.
-- Settings → Logs keeps the latest 200 logger entries of the session and shows them. `NEXT_PUBLIC_ENABLE_LOG_VIEW=true` turns it on for anyone who has not chosen.
+- Settings → About keeps the latest 200 logger entries of the session and shows them. `NEXT_PUBLIC_ENABLE_LOG_VIEW=true` turns it on for anyone who has not chosen.
 
 [tests/README.md](tests/README.md) says how to run and add tests, and [docs/PROJECT_GUIDE.md](docs/PROJECT_GUIDE.md) where each part of the code lives.
 
