@@ -83,6 +83,11 @@ Keep lines worth remembering and links to read later; one of each comes back eve
 
 The first time you open Dash, a short tour shows what each app is for and offers a starter set: activities, moods, and an example in each app. **Settings → Data** removes it all at once. If you've used Dash before, restore a backup or set up cloud sync from its first page. A list on the dashboard then has one thing to try in each app, and **How Dash works** in the menu explains every part.
 
+<p align="center">
+  <img src="web/docs/screenshots/welcome-phone.webp" width="30%" alt="The first page of the tour, with a ring of colored hours">
+  <img src="web/docs/screenshots/guide-phone.webp" width="30%" alt="How Dash works, with a button for each part and what the dashboard is for">
+</p>
+
 ## Made For Your Phone
 
 ### Widgets
