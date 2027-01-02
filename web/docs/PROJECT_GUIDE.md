@@ -631,6 +631,9 @@ Components:
 
 - The caller records the task and subtasks first (`recordTaskState`); Undo writes those rows back.
 - A task whose title links an event logs that event (`logLinkedEvents`). Undo removes the log.
+- **Reminders ahead of the due date** (`RemindButton`, a bell beside the priority, with the next day next to it) are a `RemindPlan`: the days before of the first one, the days between (0 for once), and a clock time. They end the day before it is due. Only a task has them; an event holds a plan for the tasks it makes.
+  - `remind-plan.ts` has the rules, pure. `task-reminders.ts` saves a plan as a `reminder` block on a hidden system page (`kind: "reminder"`, key `"log"`), with the task as `subjectId`, so `tasks` needs no column. Its id is made from the task's. It goes with the task, in `deleteSubjectOccurrences`.
+  - A new task passes its plan to `createTask()` as `remind`.
 - Undo also takes back what the scheduler did (`trackCompletionLog` in `src/lib/events/materialize.ts`): the event log, and the next task if one was made. If you have changed that next task, both stay.
 - Completing a subtask, or reopening a task, shows no toast.
 - Completing or reopening writes the state and `completed_at` together (`setTaskState` in `src/lib/tasks/tasks.ts`), so the task shows on its day. Undo (`restoreTaskStates`) and the trash layer write their own.
@@ -922,7 +925,7 @@ Two block types share one hidden system page (`kind: "event"`, key `"log"`):
 
 - **Event** (`event`): a thing you track.
   - What it is: `title`, `link`, `priority`, `defaultPlace`, `unit` (what an entry's `amount` is in, such as ₹ or km; empty for none), `active`, `createdAt`.
-  - Its schedule: `schedule` (`null` means log only), `daysBefore`, and `taskTitle` and `taskLink`, which replace the event's own on the tasks it makes.
+  - Its schedule: `schedule` (`null` means log only), `daysBefore`, `remind` (the reminders its tasks start with), and `taskTitle` and `taskLink`, which replace the event's own on the tasks it makes.
   - What it tracks, when that is another item: `subjectKind`, `subjectId`.
   - The scheduler's notes: `lastMaterializedKey`, `lastTaskId`, `lastLoggedKey`, `skippedThrough`.
 - **Occurrence** (`occurrence`): one dated entry with `at` (an ISO time, or none for an undated entry), `action`, `place`, `note`, `amount` (a number or none), `source` (`manual`, `task`, `schedule`), `subjectId` and `subjectKind`.
@@ -938,7 +941,7 @@ Files in `src/lib/events/`:
   - **A task it made that is still to do is the round that counts** (`useOpenEventTasks`), so a late one reads "3 days late", not as the round after it.
   - With a schedule, only dates decide what is late. With none, "Overdue" needs entries on three different days and the usual gap to have passed; two entries on one day are one. After five gaps with no entry it has stopped, and says nothing.
   - **Deleting an item must also call `deleteSubjectOccurrences(subjectId)`,** or its log is left behind. `bookmarks.ts`, `quotes.ts`, `trash.ts` and `TaskCard` (a deleted subtask) do; `deleteNotePage` does it in SQL.
-- `schedule.ts`: when things repeat, pure. `EventSchedule` is `once`, `weekly`, `monthly`, `yearly` or `interval` (every 1 to 365 days, counted from the last entry). `nextOccurrenceOnOrAfter` clamps to the month's length; `dueOccurrence` applies the lead time. Both it and `nextScheduledOccurrence` leave out rounds up to `skippedThrough`.
+- `schedule.ts`: when things repeat, pure. `EventSchedule` is `once`, `weekly`, `monthly`, `yearly` or `interval` (every 1 to 365 days, counted from the last entry). `nextOccurrenceOnOrAfter` clamps to the month's length; `dueOccurrence` applies the lead time, which is `taskLead`: `daysBefore`, or more if the first reminder comes earlier. Both it and `nextScheduledOccurrence` leave out rounds up to `skippedThrough`.
 - `recall.ts`: what a card says, pure: `describeGap`, `dueStatus` (late, soon or later), `countByMonth`, `formatAmount` and `parseAmount`.
 - `actions.ts`: keeps action words from multiplying, pure. A match in all but case or spacing (`caseKey`) is reused without asking. Stems and typos (`stemKey`, `editDistance`) are only suggested; what you typed is never rewritten.
 - `materialize.ts`: `materializeDueEvents()`, the scheduler. It runs in the browser from the dashboard, `/events` and an event's page (`useEventMaterializer`), after a widget tap and in the Android app's [background runs](#background-runs), and is safe to run twice.
@@ -960,7 +963,7 @@ Components (`src/components/events/`):
 - `ActionInput`: suggests words already used. It is a plain `div`, not a popover, so it can sit inside one
 - `OccurrenceLog`: a thing's log by month. Undo puts a deleted entry back under the same id
 - `NewEventDialog`: a name, how it repeats, the place, a link, a unit and tags. It opens the new event's page
-- `ScheduleFields`: the repeat choices, in `NewEventDialog` and `EventScheduleDialog`. The latter adds the lead time, the task it makes and a pause switch
+- `ScheduleFields`: the repeat choices, in `NewEventDialog` and `EventScheduleDialog`. Both take the reminders of its tasks (`RemindFields`). The latter adds the lead time, the task it makes and a pause switch
 
 **Logging from other apps:** "Log an event" is in a note's menu (`NoteBars.tsx`) and on bookmark and quote cards. Each passes its own `{ subjectKind, subjectId }`.
 
@@ -1042,14 +1045,14 @@ A static export (`bun run build:android`, `NEXT_PUBLIC_BUILD_TARGET=android`) in
 
 **What's new** (`src/lib/shared/version-history.ts`, `VersionHistoryDialog`; Settings → About): what each version brought, kept in the app so it reads offline. Every release adds its own entry, written for the person using it; a test fails when the `versionName` being built has none. Versions newer than the installed one are left out.
 
-<a id="reminders"></a>**Reminders** (`Reminders.kt`; `src/lib/shared/reminders.ts`; `RemindersSection.tsx`): the web app's two notifications, the quote of the day, and tasks with a time, made on the phone with no push server.
+<a id="reminders"></a>**Reminders** (`Reminders.kt`; `src/lib/shared/reminders.ts`; `RemindersSection.tsx`): the web app's two notifications, the quote of the day, and tasks at their time or days ahead, made on the phone with no push server.
 
 - Settings live in the phone's own preferences, since they are needed while Dash is closed
-- A task with a time rings then, each in a notification of its own with Done and In 1 hour. There is no setting for it: `DueTimeRow` asks Android for notifications when a time is set. `timedUntil` is when the last look was, so one that came due since then shows, and none shows twice. Putting one off is kept on the phone and leaves the task's time alone
+- A task with a time rings then, and one with [reminders ahead](#tasks-app-structure) on each of those days, in a notification of its own with Done and In 1 hour. There is no setting for it: `ReminderAccess` asks Android for notifications when a time or a plan is set. `ReminderLogic.rings` gives every moment; `remind-days.csv` holds its days to the web code's. `timedUntil` is when the last look was, so one that came due since then shows, and none shows twice. Putting one off is kept on the phone and leaves the task's time alone
 - One alarm covers them all. Each start of Dash, restart, update, clock change or change to a task calls `Reminders.plan()`, which also shows one that is up to 2 hours late
 - A reminder on screen follows the data: it changes as tasks are ticked, and goes when none are left or an hour is logged. The quote goes at midnight, and is the one `quoteOfTheDay` gives the widget; with no quotes saved, none shows
 - Android 14 and later hold back alarms at a set minute until the user allows them, so Settings offers that while a reminder is on
-- An event's task exists only once `materializeDueEvents()` has run. Until then `TodayTasks.kt` works it out from the event, with the id the web code will give it, for the reminder and the tasks widget. A tick on one carries its event and day, and `materializeOccurrence()` makes the task first
+- An event's task exists only once `materializeDueEvents()` has run. Until then `TodayTasks.kt` works it out from the event, with the id the web code will give it, for the reminders and the tasks widget. For reminders ahead it looks past the lead time, so the alarm is set however long Dash stays closed. A tick on one carries its event and day, and `materializeOccurrence()` makes the task first
 
 **The cloud switch** (`src/lib/cloud-switch/`, `src/components/settings/`):
 

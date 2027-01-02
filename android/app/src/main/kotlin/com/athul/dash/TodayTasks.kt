@@ -6,7 +6,7 @@ import java.util.Calendar
 import org.json.JSONException
 import org.json.JSONObject
 
-/** What is due today and overdue, for the tasks widget and the reminder: saved tasks, and those events are about to add. */
+/** The tasks Dash has, with those its events are about to add: what is due today and overdue, for the widget and the daily reminder, and what reminds ahead. */
 internal object TodayTasks {
 
     fun read(context: Context, data: WidgetData, now: Calendar, held: Map<String, Boolean> = emptyMap()): List<Task> {
@@ -14,31 +14,45 @@ internal object TodayTasks {
         val today = WidgetLogic.midnight(now, 0) * 1000
 
         // `runMaterialize` in `lib/events/materialize.ts`, without writing anything.
-        val day = WidgetLogic.dayNumber(now)
-        val fromEvents = mutableListOf<Task>()
-        val owner = data.db.rawQuery("SELECT value FROM device_state WHERE id = 'owner'", emptyArray<String>()).use { if (it.moveToNext()) it.getString(0) else null }
-        val sql = "SELECT id, content FROM blocks WHERE page_id = ? AND type = 'event' AND deleted_at IS NULL"
-        if (owner != null) data.db.rawQuery(sql, arrayOf(EventLogic.page(owner))).use { rows ->
-            while (rows.moveToNext()) {
-                val content = try {
-                    JSONObject(rows.getString(1) ?: "{}")
-                } catch (e: JSONException) {
-                    continue
-                }
-                fromEvents += fromEvent(data, rows.getString(0), content, day, now, ticks)
-            }
-        }
-
+        val fromEvents = events(data).flatMap { (id, content) -> fromEvent(data, id, content, now, ticks) }
         return WidgetLogic.withTicks(data.today(now) + fromEvents, WidgetActions.ticks(context), held)
             // Ticked on an earlier day, and only waiting to be saved.
             .filter { !it.done || (ticks[it.id] ?: today) >= today }
     }
 
-    private fun fromEvent(data: WidgetData, id: String, content: JSONObject, today: Long, now: Calendar, ticks: Map<String, Long>): List<Task> {
+    /** The next task of each event whose tasks remind ahead, if Dash has still to make it, however far off. */
+    fun ahead(context: Context, data: WidgetData, now: Calendar): List<ReminderLogic.Ringing> {
+        val ticks = WidgetActions.tickTimes(context)
+        return events(data).flatMap { (id, content) ->
+            val ahead = WidgetData.ahead(content.optJSONObject("remind")) ?: return@flatMap emptyList()
+            fromEvent(data, id, content, now, ticks, isAnyDay = true)
+                .filter { ticks[it.id] == null }
+                .map { ReminderLogic.Ringing(it.id, it.title, it.due * 1000, hasTime = false, ahead, it.from) }
+        }
+    }
+
+    private fun events(data: WidgetData): List<Pair<String, JSONObject>> {
+        val owner = data.db.rawQuery("SELECT value FROM device_state WHERE id = 'owner'", emptyArray<String>()).use { if (it.moveToNext()) it.getString(0) else null } ?: return emptyList()
+        val sql = "SELECT id, content FROM blocks WHERE page_id = ? AND type = 'event' AND deleted_at IS NULL"
+        return data.db.rawQuery(sql, arrayOf(EventLogic.page(owner))).use { rows ->
+            buildList {
+                while (rows.moveToNext()) try {
+                    add(rows.getString(0) to JSONObject(rows.getString(1) ?: "{}"))
+                } catch (e: JSONException) {
+                    // One that can't be read makes no task in Dash either.
+                }
+            }
+        }
+    }
+
+    private fun fromEvent(data: WidgetData, id: String, content: JSONObject, now: Calendar, ticks: Map<String, Long>, isAnyDay: Boolean = false): List<Task> {
+        val today = WidgetLogic.dayNumber(now)
         val title = content.text("title").trim()
         val schedule = content.optJSONObject("schedule")?.let(::schedule)
         if (title.isEmpty() || schedule == null || content.opt("active") == false) return emptyList()
         val daysBefore = (content.opt("daysBefore") as? Number)?.toInt()?.takeIf { it >= 0 } ?: 3
+        // `taskLead` in `lib/events/events.ts`, or no limit.
+        val lead = if (isAnyDay) Int.MAX_VALUE else maxOf(daysBefore, WidgetData.ahead(content.optJSONObject("remind"))?.start ?: 0)
         val lastTask = content.text("lastTaskId")
         val skipped = EventLogic.day(content.text("skippedThrough"))
         var lastKey: String? = content.text("lastMaterializedKey").ifEmpty { null }
@@ -59,8 +73,8 @@ internal object TodayTasks {
         val tasks = mutableListOf<Task>()
         // Goes on past those ticked here already, as Dash will once it has saved them.
         while (true) {
-            val day = EventLogic.due(schedule, daysBefore, lastKey, today, last, skipped) ?: return tasks
-            if (day > today) return tasks
+            val day = EventLogic.due(schedule, lead, lastKey, today, last, skipped) ?: return tasks
+            if (day > today && !isAnyDay) return tasks
             val key = EventLogic.key(day)
             val taskId = EventLogic.taskId(id, key)
             if (data.hasTask(taskId)) return tasks

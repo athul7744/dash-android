@@ -4,6 +4,7 @@
 
 import { readFileSync } from "node:fs";
 
+import { differenceInCalendarDays } from "date-fns";
 import { v5 as uuidv5 } from "uuid";
 
 import { EVENTS_KEY } from "@/lib/events/events";
@@ -12,6 +13,7 @@ import { SYSTEM_PAGE_NAMESPACE, systemPageId } from "@/lib/notes/system-pages";
 import { pickDailyQuote } from "@/lib/quotes/daily";
 import type { Quote } from "@/lib/quotes/quotes";
 import { ITEM_COLOR_PALETTE } from "@/lib/shared/item-colors";
+import { remindTimes } from "@/lib/tasks/remind-plan";
 
 const NATIVE = "../android/app/src/main/kotlin/com/athul/dash";
 
@@ -56,6 +58,17 @@ it("finds the event tasks the native side is tested against", () => {
     }[freq] as EventSchedule;
     const due = dueOccurrence({ schedule, daysBefore: +daysBefore, lastMaterializedKey: lastKey || null, lastOccurrence: last ? day(last) : null, skippedThrough: skipped || null }, day(today));
     expect([line, due?.key ?? "", due ? uuidv5(`event-1:${due.key}`, SYSTEM_PAGE_NAMESPACE) : ""]).toEqual([line, key, id]);
+  }
+});
+
+/** ReminderLogicTest.kt reads the same file. Each line: days ahead of the first, days between, then how many days ahead each one is. */
+it("reminds of a task on the days the native side is tested against", () => {
+  const due = new Date(2027, 0, 15);
+  for (const line of readFileSync("tests/widgets/remind-days.csv", "utf8").trim().split(/\r?\n/)) {
+    const [start, every, days] = line.split(",");
+    const times = remindTimes({ start: +start, every: +every, at: "09:30" }, due);
+    expect(times.map((time) => differenceInCalendarDays(due, time)).join(" "), line).toBe(days);
+    expect(times.every((time) => time.getHours() === 9 && time.getMinutes() === 30)).toBe(true);
   }
 });
 

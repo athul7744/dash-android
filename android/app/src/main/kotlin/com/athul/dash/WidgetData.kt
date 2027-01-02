@@ -43,11 +43,19 @@ internal class WidgetData private constructor(val db: SQLiteDatabase) : Closeabl
         return read(sql, end, start) { Task(it.getString(0), WidgetLogic.stripRefs(it.getString(1)), it.getLong(2), it.getString(3) == "completed") }
     }
 
-    /** Open tasks with a time of their own. `dueTime` in `lib/tasks/tasks.ts` says how one is marked. */
-    fun timed(): List<ReminderLogic.Timed> {
-        val sql = "SELECT id, title, CAST(strftime('%s', due_date) AS INTEGER) FROM tasks" +
-            " WHERE parent_id IS NULL AND state = 'pending' AND strftime('%f', due_date) = '01.000'"
-        return read(sql) { ReminderLogic.Timed(it.getString(0), WidgetLogic.stripRefs(it.getString(1)), it.getLong(2) * 1000) }
+    /** Open tasks with a time of their own (`dueTime` in `lib/tasks/due-time.ts` says how one is marked) or with reminders ahead of their day. */
+    fun ringing(): List<ReminderLogic.Ringing> {
+        val ahead = read("SELECT content FROM blocks WHERE type = 'reminder' AND deleted_at IS NULL") {
+            try {
+                JSONObject(it.getString(0) ?: "{}").let { content -> content.optString("subjectId") to ahead(content) }
+            } catch (e: JSONException) {
+                "" to null
+            }
+        }.toMap()
+        val sql = "SELECT id, title, CAST(strftime('%s', due_date) AS INTEGER), strftime('%f', due_date) = '01.000' FROM tasks" +
+            " WHERE parent_id IS NULL AND state = 'pending' AND due_date <> ''"
+        return read(sql) { ReminderLogic.Ringing(it.getString(0), WidgetLogic.stripRefs(it.getString(1)), it.getLong(2) * 1000, it.getInt(3) == 1, ahead[it.getString(0)]) }
+            .filter { it.hasTime || it.ahead != null }
     }
 
     /** What each hour of the day holds. The tracker stores local clock time as if it were UTC. */
@@ -103,6 +111,13 @@ internal class WidgetData private constructor(val db: SQLiteDatabase) : Closeabl
         private const val FILE = "todo-app.sqliteSQLite.db"
 
         const val STILL_OPEN = -1L
+
+        /** Reminders ahead of a due date, as the web code saves them, or null. */
+        fun ahead(from: JSONObject?): ReminderLogic.Ahead? {
+            val start = (from?.opt("start") as? Number)?.toInt()?.takeIf { it in 1..365 } ?: return null
+            val every = (from.opt("every") as? Number)?.toInt()?.takeIf { it in 0..365 } ?: return null
+            return ReminderLogic.Ahead(start, every, ReminderLogic.parse(from.opt("at") as? String) ?: return null)
+        }
 
         /** Null until Dash has been opened once. */
         fun open(context: Context): WidgetData? {

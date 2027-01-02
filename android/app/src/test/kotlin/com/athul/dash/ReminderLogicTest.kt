@@ -1,5 +1,6 @@
 package com.athul.dash
 
+import java.io.File
 import java.util.Calendar
 import java.util.GregorianCalendar
 import java.util.TimeZone
@@ -21,13 +22,44 @@ class ReminderLogicTest {
         for (bad in listOf(null, "", "9:30", "24:00", "12:60", "12:30:00")) assertNull(bad, ReminderLogic.parse(bad))
     }
 
+    /** The web app's tests check the same lines (`native-copies.test.ts`). */
     @Test
-    fun ringsATaskLaterIfPutOffUnlessItsTimeChanged() {
-        val task = ReminderLogic.Timed("t", "Call", 1000)
-        assertEquals(1000, ReminderLogic.ringsAt(task, emptyMap()))
-        assertEquals(5000, ReminderLogic.ringsAt(task, mapOf("t" to "5000/1000")))
-        assertEquals(1000, ReminderLogic.ringsAt(task, mapOf("t" to "5000/900")))
-        assertEquals(1000, ReminderLogic.ringsAt(task, mapOf("t" to "odd")))
+    fun remindsOnTheSameDaysAsTheWebAppSays() {
+        for (line in File("../../web/tests/widgets/remind-days.csv").readLines()) {
+            val (start, every, days) = line.split(",")
+            assertEquals(line, days.split(" ").map { it.toInt() }, ReminderLogic.aheadDays(ReminderLogic.Ahead(start.toInt(), every.toInt(), 540)))
+        }
+    }
+
+    @Test
+    fun ringsAheadOfTheDayAndAtTheTimeOfATask() {
+        val due = time(4, 16, 5).timeInMillis
+        val ahead = ReminderLogic.Ahead(2, 1, 9 * 60)
+        val early = listOf(time(2, 9, 0).timeInMillis, time(3, 9, 0).timeInMillis)
+        assertEquals(early + due, ReminderLogic.rings(ReminderLogic.Ringing("t", "Call", due, true, ahead), emptyMap(), india))
+        assertEquals(early, ReminderLogic.rings(ReminderLogic.Ringing("t", "Call", due, false, ahead), emptyMap(), india))
+        assertEquals(listOf(due), ReminderLogic.rings(ReminderLogic.Ringing("t", "Call", due, true), emptyMap(), india))
+    }
+
+    @Test
+    fun ringsAgainLaterIfAskedUnlessItsDueDateChanged() {
+        val task = ReminderLogic.Ringing("t", "Call", 1000, true)
+        assertEquals(listOf(1000L, 5000L), ReminderLogic.rings(task, mapOf("t" to "5000/1000")))
+        for (old in listOf("5000/900", "odd")) assertEquals(listOf(1000L), ReminderLogic.rings(task, mapOf("t" to old)))
+    }
+
+    @Test
+    fun keepsTheHourOfAReminderAheadWhenClocksChange() {
+        val york = TimeZone.getTimeZone("America/New_York")
+        val task = ReminderLogic.Ringing("t", "Call", time(9, 0, 0, york).timeInMillis, false, ReminderLogic.Ahead(2, 1, 9 * 60))
+        assertEquals(listOf(time(7, 9, 0, york).timeInMillis, time(8, 9, 0, york).timeInMillis), ReminderLogic.rings(task, emptyMap(), york))
+    }
+
+    @Test
+    fun countsDaysByTheCalendar() {
+        assertEquals(1, ReminderLogic.daysBetween(time(4, 23, 50).timeInMillis, time(5, 0, 10).timeInMillis, india))
+        assertEquals(0, ReminderLogic.daysBetween(time(4, 0, 10).timeInMillis, time(4, 23, 50).timeInMillis, india))
+        assertEquals(-1, ReminderLogic.daysBetween(time(4, 1, 0).timeInMillis, time(3, 23, 0).timeInMillis, india))
     }
 
     @Test

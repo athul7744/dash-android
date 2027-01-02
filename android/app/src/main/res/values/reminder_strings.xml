@@ -3,6 +3,11 @@
     <string name="reminder_tasks_channel">Tasks due today</string>
     <string name="reminder_timed_channel">Tasks with a time</string>
     <string name="reminder_timed_text">Due at %1$s</string>
+    <string name="reminder_ahead_channel">Tasks coming up</string>
+    <string name="reminder_ahead_text">Due in %1$d days, %2$s</string>
+    <string name="reminder_tomorrow_text">Due tomorrow</string>
+    <string name="reminder_today_text">Due today</string>
+    <string name="reminder_past_text">Was due %1$s</string>
     <string name="reminder_later">In 1 hour</string>
     <string name="reminder_time_channel">Log your time</string>
     <string name="reminder_quote_channel">Quote of the day</string>

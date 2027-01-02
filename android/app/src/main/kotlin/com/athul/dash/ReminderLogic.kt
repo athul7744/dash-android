@@ -28,13 +28,33 @@ internal object ReminderLogic {
     fun next(now: Calendar, times: List<Int>): Long =
         (0..1).flatMap { day -> times.map { at(now, day, it) } }.filter { it > now.timeInMillis }.min()
 
-    /** An open task with a time of its own, and when that is, in ms. */
-    data class Timed(val id: String, val title: String, val due: Long)
+    /** When to tell of a task before it is due: `RemindPlan` in `lib/tasks/remind-plan.ts`. `at` is minutes after midnight. */
+    data class Ahead(val start: Int, val every: Int, val at: Int)
 
-    /** When a task is to ring: its time, or later if it was put off since that time was set. Both are `until/due`, as `Reminders` keeps them. */
-    fun ringsAt(task: Timed, putOff: Map<String, String>): Long {
-        val (until, due) = putOff[task.id]?.split("/")?.mapNotNull { it.toLongOrNull() }?.takeIf { it.size == 2 } ?: return task.due
-        return if (due == task.due) until else task.due
+    /** An open task that rings: at its own time if it has one, and ahead of its due date. `due` is in ms. `from` is as in `Task.from`. */
+    data class Ringing(val id: String, val title: String, val due: Long, val hasTime: Boolean, val ahead: Ahead? = null, val from: String? = null)
+
+    /** How many days ahead each reminder is, first to last. `remind-days.csv` holds this and `remindTimes` to the same answers. */
+    fun aheadDays(ahead: Ahead): List<Int> {
+        val step = if (ahead.every > 0) ahead.every else ahead.start
+        return if (ahead.start < 1) emptyList() else (ahead.start downTo 1 step step).toList()
+    }
+
+    /**
+     * Every moment a task is to ring. `putOff` holds `until/due` for one asked for again
+     * later, as `Reminders` keeps them: it counts while the due date is still that one.
+     */
+    fun rings(task: Ringing, putOff: Map<String, String>, zone: TimeZone = TimeZone.getDefault()): List<Long> {
+        val due = Calendar.getInstance(zone).apply { timeInMillis = task.due }
+        val later = putOff[task.id]?.split("/")?.mapNotNull { it.toLongOrNull() }?.takeIf { it.size == 2 && it[1] == task.due }?.first()
+        return task.ahead?.let { ahead -> aheadDays(ahead).map { at(due, -it, ahead.at) } }.orEmpty() +
+            listOfNotNull(task.due.takeIf { task.hasTime }, later)
+    }
+
+    /** Days from one moment's day to another's, by the calendar. */
+    fun daysBetween(from: Long, to: Long, zone: TimeZone = TimeZone.getDefault()): Int {
+        fun day(at: Long) = WidgetLogic.dayNumber(Calendar.getInstance(zone).apply { timeInMillis = at })
+        return (day(to) - day(from)).toInt()
     }
 
     /** A quote in full, with who said it on a line of its own. */

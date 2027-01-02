@@ -60,7 +60,11 @@ internal object Live {
                     RingWidget().refresh(context)
                     MoodWidget().refresh(context)
                 }
-                "quotes" -> QuoteWidget().refresh(context)
+                "quotes" -> {
+                    QuoteWidget().refresh(context)
+                    // These rows also hold events, and the reminders of tasks.
+                    Reminders.plan(context)
+                }
             }
             Reminders.update(context)
         }
