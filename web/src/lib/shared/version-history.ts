@@ -14,6 +14,15 @@ export interface VersionNotes {
 
 export const VERSION_HISTORY: readonly VersionNotes[] = [
   {
+    version: "2.1.1",
+    date: "2027-01-02",
+    summary: "Two fixes for setting up Dash on a new phone.",
+    changes: [
+      { name: "Straight to your dashboard", text: "Set up sync from the tour's first page, and Dash opens on your things. The tour used to come back." },
+      { name: "A calmer start", text: "The dashboard no longer shows for a moment before the tour." },
+    ],
+  },
+  {
     version: "2.1",
     date: "2027-01-02",
     summary: "A tour for anyone new, a guide to every part of Dash, and shorter Settings.",
