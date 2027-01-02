@@ -14,6 +14,19 @@ export interface VersionNotes {
 
 export const VERSION_HISTORY: readonly VersionNotes[] = [
   {
+    version: "2.2",
+    date: "2027-01-02",
+    summary: "Reminders days before a task is due, and a slimmer task card.",
+    changes: [
+      { name: "Remind me ahead", text: "Press the bell on a task with a later date. Choose how many days before to start, whether to repeat until it is due, and the time." },
+      { name: "Reminders for events", text: "Give an event's schedule reminders, and each task it makes comes with them." },
+      { name: "A slimmer task card", text: "The date, tags and buttons share one line. The bell shows the day of the next reminder." },
+      { name: "Edit inside the card", text: "A link or reminders open in the card itself, with an X to close. The trash icon is what removes a link." },
+      { name: "Pickers slide up", text: "On a phone, dates, icons and colors slide up from the bottom, as tags do." },
+      { name: "Update every device", text: "An older version of Dash that edits an event drops the reminders you gave it." },
+    ],
+  },
+  {
     version: "2.1.1",
     date: "2027-01-02",
     summary: "Two fixes for setting up Dash on a new phone.",
