@@ -24,7 +24,7 @@ Search covers every task, note, bookmark, quote, event and journal entry, includ
 
 ### Tasks and tags
 
-Subtasks, tags, due dates and priorities, grouped by when they are due. Give a task a time, and your phone reminds you then. Swipe a task right to finish it; Undo takes it back. One set of tags works across tasks, notes, bookmarks, events and highlighted days.
+Subtasks, tags, due dates and priorities, grouped by when they are due. Give a task a time, and your phone reminds you then. Press its bell to be reminded days ahead too, once or every few days until it is due. Swipe a task right to finish it; Undo takes it back. One set of tags works across tasks, notes, bookmarks, events and highlighted days.
 
 <p align="center">
   <img src="web/docs/screenshots/tasks-phone.webp" width="30%" alt="Open tasks grouped into overdue, today, upcoming and no date">
@@ -118,7 +118,7 @@ Hold Dash's icon for **New task**, **New note**, **Capture** and **Track time**.
 
 ### Reminders
 
-A task with a time reminds you at that time, with buttons for **Done** and **In 1 hour**. **Settings → Reminders** has three more, all off at first:
+A task reminds you at its time, and ahead of its due date on the days you choose, with buttons for **Done** and **In 1 hour**. **Settings → Reminders** has three more, all off at first:
 
 - **Tasks due today**: once a day at a time you choose, with anything overdue
 - **Log your time**: every 2 hours between two times you choose, if you logged nothing in them

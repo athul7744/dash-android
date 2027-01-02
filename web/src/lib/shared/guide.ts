@@ -40,7 +40,7 @@ const SECTIONS: readonly GuideSection[] = [
     about: "What you have to do, grouped by when it is due.",
     tips: [
       { name: "Add one", text: "Press New task. Give it a date, a priority, tags or subtasks if they help." },
-      { name: "Get reminded", text: "Add a time under the date, and your phone tells you then.", only: "android" },
+      { name: "Get reminded", text: "Press the bell on a task with a date to be told days ahead, once or again and again. Add a time under the date to be told then too.", only: "android" },
       { name: "Finish it", text: "Press its circle, or swipe it right on a phone. Undo brings it back." },
       { name: "Use it elsewhere", text: "Type /task in a note to show a task there. An event can add one before it is due." },
     ],
@@ -96,7 +96,7 @@ const SECTIONS: readonly GuideSection[] = [
     about: "Things that happen again and again: a haircut, a filter, a call home.",
     tips: [
       { name: "Log it", text: "Make an event once, then press Log each time it happens. Dash works out how often it does." },
-      { name: "Give it a schedule", text: "Dash then adds a task before each one is due, and logs the event when you finish the task." },
+      { name: "Give it a schedule", text: "Dash then adds a task before each one is due, with the reminders you choose, and logs the event when you finish the task." },
       { name: "Measure it", text: "Give it a unit, such as ₹ or km, and each entry can hold an amount. You see the total and the average." },
       { name: "See what is next", text: "Upcoming lists them by date. Skip a round when you don’t need it." },
     ],
