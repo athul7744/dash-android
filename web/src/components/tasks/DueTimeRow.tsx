@@ -14,7 +14,7 @@ export function DueTimeRow({ time, onChange }: { time: string | null; onChange: 
     <div className="sticky bottom-0 border-t border-border bg-popover px-3">
       <div className="flex h-11 items-center gap-2.5 text-sm">
         <AlarmClock className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-        <label htmlFor="due-time" className="flex-1">{IS_ANDROID_BUILD ? "Remind me at" : "Time"}</label>
+        <label htmlFor="due-time" className="flex-1">{IS_ANDROID_BUILD ? "Due at, with a reminder" : "Due at"}</label>
         <input
           id="due-time"
           type="time"
@@ -34,7 +34,7 @@ export function DueTimeRow({ time, onChange }: { time: string | null; onChange: 
 }
 
 /** Asks for notifications once there is a time to remind at, and offers Android's own page for what is still missing. */
-function ReminderAccess() {
+export function ReminderAccess() {
   const [state, setState] = useReminderState();
   const [asked, setAsked] = useState(false);
   useEffect(() => {
