@@ -5,6 +5,8 @@ const h = vi.hoisted(() => ({
   used: undefined as number | undefined,
   tried: {} as Record<string, number>,
   loading: false,
+  /** The query still gives its answer from before the first sync. */
+  answeredBefore: false,
   synced: true,
   mode: "offline",
   addStarters: vi.fn(async () => ({ activities: 5, moods: 5 })),
@@ -17,8 +19,8 @@ const h = vi.hoisted(() => ({
 
 vi.mock("@powersync/react", () => ({
   useStatus: () => ({ hasSynced: h.synced }),
-  useQuery: (sql: string) => ({
-    data: h.loading ? [] : sql === "STARTER_SET" ? [{ examples: h.examples, removable: h.examples }] : sql.includes("AS task") ? [h.tried] : sql.includes("AS used") ? [{ used: sql.startsWith("SELECT 1") ? 1 : h.used }] : [],
+  useQuery: (sql: string, params: unknown[] = []) => ({
+    data: h.loading ? [] : sql === "STARTER_SET" ? [{ examples: h.examples, removable: h.examples }] : sql.includes("AS task") ? [h.tried] : sql.includes("AS used") ? [{ used: sql.startsWith("SELECT 1") ? 1 : h.used, settled: h.answeredBefore ? 0 : params[0] }] : [],
     isLoading: h.loading,
   }),
 }));
@@ -51,7 +53,7 @@ beforeEach(() => {
   localStorage.clear();
   clearRememberedQueries();
   vi.clearAllMocks();
-  Object.assign(h, { used: 0, tried: {}, loading: false, synced: true, mode: "offline", examples: 0 });
+  Object.assign(h, { answeredBefore: false, used: 0, tried: {}, loading: false, synced: true, mode: "offline", examples: 0 });
 });
 afterEach(() => vi.useRealTimers());
 
@@ -80,6 +82,18 @@ describe("what the home screen opens on", () => {
     h.synced = true;
     rerender();
     expect(result.current).toBe("welcome");
+  });
+
+  it("opens the dashboard when the first sync brings things, though the last answer said there were none", () => {
+    Object.assign(h, { mode: "cloud", synced: false });
+    const { result, rerender } = first();
+    Object.assign(h, { synced: true, answeredBefore: true });
+    rerender();
+    expect(result.current).toBe("dashboard");
+    Object.assign(h, { answeredBefore: false, used: 1 });
+    rerender();
+    expect(result.current).toBe("dashboard");
+    expect(stage()).toBe("done");
   });
 
   it("stays when something is saved meanwhile, and never comes back", () => {
