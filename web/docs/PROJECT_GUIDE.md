@@ -145,7 +145,7 @@ Start from these parts before writing new chrome. [The design reference](design/
 - **No route draws a loading screen.** The pages ship inside the app, so the old screen stays the few hundredths of a second until the new one is ready. A loading screen between them would show for React's minimum of 300 ms, as a flash. Only `notes` and `tracker` have a `loading.tsx`, and it returns `null`, because their layouts hold the screen.
 - **The layouts of `notes`, `tracker` and `tags`** hold their screens with no `<Suspense>` around them. With one, a first visit shows its empty fallback, a blank screen, until the code arrives.
 - **A screen's first visit** shows its own skeleton, under the real header, while its queries run. The skeleton matches the layout that follows, and the screen waits for everything that decides its height.
-- **`src/components/AppBootSkeleton.tsx`** covers a cold start, while the local database opens. It picks a skeleton by pathname. On a device never welcomed the home screen gets `BrandLoader`, since the welcome may come next. A route without one, such as sign-in, gets `BrandLoader`.
+- **`src/components/AppBootSkeleton.tsx`** covers a cold start, while the local database opens. It picks a skeleton by pathname. On a device never welcomed the home screen shows `BrandLoader`, since the welcome may come next: both are in the page, and the layout's script picks one before the first paint (`data-maybe-new`). A route without one, such as sign-in, gets `BrandLoader`.
 - **`src/components/ui/skeleton.tsx`** has `Skeleton`, a shimmer bone, and `SkeletonWave`, for a long list. `.skeleton-late` hides bones for the first 400 ms. Content then slides up a little (`.skeleton-settle-in`), without a fade.
 
 The header never waits for data. Draw loading states below the real one.
@@ -571,7 +571,7 @@ The home route (`src/app/page.tsx`) is the dashboard and the app's `start_url`. 
 Someone new gets three things, each leading to the next.
 
 - **The welcome** (`src/components/welcome/Welcome.tsx`) takes the whole home screen: a page for each app in its color, one for days, one for tags and the graph, and one for capture, then the starter activities and moods, then light or dark. A page is a picture that moves in, a title and one line saying how things get in. It asks for no permission.
-  - `useFirstRun` (`src/hooks/use-first-run.ts`) decides what `/` shows. Only a database with nothing in it is welcomed, so an update, a restored backup and a second device are not. In cloud mode it waits for the first sync.
+  - `useFirstRun` (`src/hooks/use-first-run.ts`) decides what `/` shows. Only a database with nothing in it is welcomed, so an update, a restored backup and a second device are not. In cloud mode it waits for the first sync, and after 8 seconds without one shows the dashboard.
   - `first-run` in `localStorage` holds the stage: nothing, `starting`, then `done`.
   - The starter set is added at the end: activities and moods (`addStarters`), then examples (`addExamples`). Turning it down also stops `StarterOffer` from asking.
   - Android's first page has "I've used Dash before", for a backup or cloud sync.

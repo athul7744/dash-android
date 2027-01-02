@@ -17,7 +17,7 @@ import { useTodayHours } from "@/hooks/use-today-hours";
 
 export default function Home() {
   const shown = useFirstRun();
-  if (shown === "asking") return <BrandLoader />;
+  if (shown === "asking") return <BrandLoader isStill />;
   return shown === "welcome" ? <Welcome /> : <Dashboard />;
 }
 

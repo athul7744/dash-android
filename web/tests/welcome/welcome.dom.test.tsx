@@ -75,9 +75,12 @@ describe("what the home screen opens on", () => {
     expect(stage()).toBe("done");
   });
 
-  it("does not take an account that hasn't synced yet for an empty one", () => {
+  it("waits for an account's first sync to tell whether it is empty, but not for long", () => {
+    vi.useFakeTimers();
     Object.assign(h, { mode: "cloud", synced: false });
     const { result, rerender } = first();
+    expect(result.current).toBe("asking");
+    act(() => vi.advanceTimersByTime(8000));
     expect(result.current).toBe("dashboard");
     h.synced = true;
     rerender();
@@ -89,7 +92,7 @@ describe("what the home screen opens on", () => {
     const { result, rerender } = first();
     Object.assign(h, { synced: true, answeredBefore: true });
     rerender();
-    expect(result.current).toBe("dashboard");
+    expect(result.current).toBe("asking");
     Object.assign(h, { answeredBefore: false, used: 1 });
     rerender();
     expect(result.current).toBe("dashboard");
